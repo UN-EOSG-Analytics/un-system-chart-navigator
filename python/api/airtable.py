@@ -42,5 +42,5 @@ def fetch_airtable_table(
     if not records:
         raise ValueError(f"No records found in Airtable table {table_id}")
 
-    data = [record["fields"] for record in records]
+    data = [{**record["fields"], "record_id": record["id"]} for record in records]
     return pd.DataFrame(data)

@@ -22,18 +22,23 @@ from urllib.parse import quote
 
 from api.airtable import fetch_airtable_table
 from dotenv import load_dotenv
+from pathlib import Path
+from entity_reference import is_submission, write_reference
 
 # Load environment variables from .env file
 load_dotenv()
 
 df = fetch_airtable_table(os.environ["AIRTABLE_TABLE_ID"])
 
+# Publish identities before display/naming filters discard catalogue records.
+write_reference(df.to_dict(orient="records"), None, Path("public/entity-reference.json"))
+
 # Drop rows that are completely empty (in case of accidentially added empty rows in Airtable)
 df = df.dropna(how="all")
 
 # Filter out rows where 'added_via_form' is True (user submissions pending review)
 if "added_via_form" in df.columns:
-    df = df[df["added_via_form"] != "TRUE"]
+    df = df[~df.apply(lambda row: is_submission(row.to_dict()), axis=1)]
 
 # Drop rows where entity OR entity_long is NA
 df = df.dropna(subset=["entity", "entity_long"])
