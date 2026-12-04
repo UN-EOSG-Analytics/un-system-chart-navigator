@@ -11,11 +11,24 @@
  *   entityModal
  */
 
+// ─── Prototype bar (fixed strip above the header; tooling) ──────────────────
+// Its height is --proto-bar-h in globals.css; the header, the filter bar and
+// the page top padding add it. Remove both together when the prototype ends.
+
+export const prototypeBar = {
+  bar: "fixed top-0 right-0 left-0 z-45 h-(--proto-bar-h) bg-[#1b1a17] px-4 text-white sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  inner:
+    "mx-auto flex h-full w-full max-w-7xl items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  tag: "me-2 flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.12em] text-white/55 uppercase",
+  link: "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full px-3 text-xs whitespace-nowrap text-white/80 ring-1 ring-white/15 transition-colors duration-150 ring-inset hover:bg-white/10 hover:text-white aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#1b1a17]",
+  linkActive: "bg-white font-semibold text-[#1b1a17] hover:bg-white hover:text-[#1b1a17]",
+};
+
 // ─── Application header (fixed top bar) ────────────────────────────────────
 
 export const appHeader = {
   /** Outer fixed strip */
-  bar: "fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  bar: "fixed top-(--proto-bar-h) right-0 left-0 z-40 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Inner max-width row */
   inner:
     "mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3",
@@ -34,7 +47,7 @@ export const appHeader = {
 
 export const filterControls = {
   /** Outer fixed gradient bar */
-  bar: "fixed top-14 right-0 left-0 z-30 bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  bar: "fixed top-[calc(3.5rem+var(--proto-bar-h))] right-0 left-0 z-30 bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Inner flex row */
   inner: "mx-auto flex w-full max-w-7xl items-center gap-2 lg:gap-2",
   /** Shared base for icon/text toggle buttons (expand-all, PDF link) */
@@ -174,4 +187,94 @@ export const entityModal = {
     "-ml-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 pr-3 pl-2 text-un-blue transition-opacity duration-200 hover:bg-un-blue/10",
   /** Scrollable body content area */
   body: "space-y-6 px-5 pt-4 pb-6 sm:px-7 sm:pt-5 sm:pb-8",
+};
+
+// ─── Prototype lenses (?view=types|organizations|organs) ─────────────────────
+// The Results look (editorial titles, light figures, warm bands, cards).
+
+export const lens = {
+  main: "w-full grow pt-[calc(5.5rem+var(--proto-bar-h))] pb-16 sm:pt-[calc(6.5rem+var(--proto-bar-h))]",
+  container: "mx-auto flex w-full max-w-7xl flex-col",
+  eyebrow:
+    "text-xs leading-4 font-semibold tracking-[0.12em] text-[var(--data-ink-soft)] uppercase",
+  display:
+    "mt-2 max-w-4xl text-[clamp(2.25rem,1.2rem+3vw,3.5rem)] leading-[1.05] font-light tracking-[-0.025em] text-[#1a1a1a]",
+  displayLead: "font-bold",
+  intro:
+    "mt-4 max-w-3xl text-base leading-relaxed font-light text-slate-700 sm:text-lg",
+  note: "mt-2 max-w-3xl text-xs leading-relaxed text-[var(--data-ink-soft)]",
+  link: "text-[#00699b] underline decoration-1 underline-offset-2 hover:decoration-2",
+  /** The warm band that holds the glance (mini-map). */
+  glance:
+    "mt-8 rounded-[24px] bg-[var(--surface-warm)] p-3 sm:p-5",
+  glanceHead:
+    "mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1",
+  glanceTitle: "text-base font-semibold text-[#1a1a1a]",
+  bandTitle:
+    "mt-14 flex items-baseline gap-3 border-t border-[var(--data-track)] pt-4 text-xs font-semibold tracking-[0.12em] text-[var(--data-ink-soft)] uppercase",
+  bandCount: "text-sm font-light tracking-normal tabular-nums",
+  section: "mt-10 scroll-mt-[calc(6rem+var(--proto-bar-h))]",
+  sectionHead: "flex flex-wrap items-baseline gap-x-3 gap-y-1",
+  sectionTitle:
+    "text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-tight font-bold tracking-[-0.015em] text-[#1a1a1a]",
+  sectionCount:
+    "text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-tight font-light text-[var(--data-ink-soft)] tabular-nums",
+  swatch: "inline-block size-3 shrink-0 translate-y-[-0.1em] rounded-[3px]",
+  sectionDesc: "mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base",
+  subTitle:
+    "mt-6 mb-2 flex items-baseline gap-2 text-sm font-semibold text-[var(--data-ink)]",
+  subCount: "font-light tabular-nums text-[var(--data-ink-soft)]",
+  grid: "mt-4 grid grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] gap-2",
+  gridDense: "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-1.5",
+  card: "group flex min-h-[6.5rem] cursor-pointer flex-col gap-1 rounded-2xl bg-white p-4 text-left shadow-[var(--shadow-card)] ring-1 ring-black/5 transition-[box-shadow,transform] duration-150 hover:-translate-y-px hover:shadow-[var(--shadow-lift)]",
+  cardDense:
+    "group flex cursor-pointer flex-col gap-0.5 rounded-xl bg-white px-3 py-2.5 text-left ring-1 ring-black/8 transition-[box-shadow] duration-150 hover:shadow-[var(--shadow-card)]",
+  cardCode:
+    "flex items-center gap-1.5 text-[0.9375rem] leading-tight font-bold tracking-[-0.01em] text-[#1a1a1a]",
+  cardName: "line-clamp-3 text-[0.8125rem] leading-snug text-slate-600",
+  cardNameDense: "line-clamp-2 text-xs leading-snug text-slate-500",
+  cardMeta: "mt-auto flex flex-wrap gap-1 pt-2",
+  tag: "inline-flex h-5 items-center rounded-full bg-[var(--surface-warm-strong)] px-2 text-[0.6875rem] font-medium whitespace-nowrap text-[var(--data-ink)]",
+  tagCeb: "inline-flex h-5 items-center rounded-full bg-[#1a1a1a] px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-white",
+  dot: "inline-block size-2 shrink-0 rounded-full",
+  /** Segmented filter (PillToggle of the Results look). */
+  toggle:
+    "inline-flex rounded-full p-[3px] shadow-[inset_0_0_0_1px_var(--data-track)]",
+  toggleOption:
+    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap text-slate-600 transition-colors duration-150 hover:text-black aria-checked:bg-[#1a1a1a] aria-checked:text-white",
+  toggleCount: "font-light tabular-nums opacity-75",
+  /** "Not in this view" strip at the end of a lens. */
+  aside:
+    "mt-16 rounded-[24px] bg-[var(--surface-warm)] p-5 text-sm leading-relaxed text-slate-700 sm:p-6",
+  asideList: "mt-3 grid gap-2 sm:grid-cols-3",
+  asideItem:
+    "flex flex-col rounded-xl bg-white p-3 ring-1 ring-black/5 transition-shadow hover:shadow-[var(--shadow-card)]",
+  asideCount: "text-2xl leading-none font-light tabular-nums text-[#1a1a1a]",
+  /** Organs tree. */
+  organ: "mt-10 rounded-[24px] bg-white ring-1 ring-black/8",
+  organHead:
+    "flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-t-[24px] border-t-[6px] px-5 pt-4 pb-3 sm:px-6",
+  organBody: "px-5 pb-5 sm:px-6",
+  tree: "ms-1.5 border-s border-[var(--data-track)] ps-4",
+  treeNode: "relative py-1.5 before:absolute before:top-[1.05rem] before:-start-4 before:h-px before:w-3 before:bg-[var(--data-track)]",
+  treeSummary:
+    "flex cursor-pointer list-none items-baseline gap-2 text-sm font-semibold text-[var(--data-ink)] [&::-webkit-details-marker]:hidden",
+  treeLeaves: "mt-2 mb-1",
+  leaf: "flex w-full cursor-pointer items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-[var(--surface-warm)]",
+  leafCode: "shrink-0 font-semibold text-[#1a1a1a]",
+  leafName: "min-w-0 truncate text-slate-500",
+  leafNote: "shrink-0 text-[0.6875rem] text-[var(--data-ink-soft)]",
+  externalLink:
+    "inline-flex items-center gap-1 px-1.5 py-1 text-sm text-[#00699b] hover:underline",
+};
+
+// ─── "Across the sites" block in the entity panel ────────────────────────────
+
+export const acrossSites = {
+  wrapper: "rounded-2xl bg-[var(--surface-warm)] p-4",
+  intro: "mb-2 text-xs leading-relaxed text-gray-500",
+  item: "flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-white",
+  site: "text-sm font-semibold text-[#00699b]",
+  label: "text-xs text-gray-600",
+  none: "text-xs leading-relaxed text-gray-500",
 };

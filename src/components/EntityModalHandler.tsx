@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import EntityModal from "./EntityModal";
 import { getEntityBySlug } from "@/lib/entities";
 import { resolveEntityAlias } from "@/lib/entityAliases";
+import { homeVersions, selectVersion } from "@/components/prototype/registry";
 
 // Session storage key for return URL (set by EntitiesGrid before opening modal)
 const RETURN_URL_KEY = "entityModalReturnUrl";
@@ -58,5 +59,14 @@ export default function ModalHandler() {
   if (!entitySlug) return null;
 
   // Never loading: the lookup above is synchronous, so there is no pending state.
-  return <EntityModal entity={entity} onClose={handleClose} loading={false} />;
+  const showAcrossSites =
+    selectVersion(homeVersions, searchParams.get("view")) !== "current";
+  return (
+    <EntityModal
+      entity={entity}
+      onClose={handleClose}
+      loading={false}
+      showAcrossSites={showAcrossSites}
+    />
+  );
 }
