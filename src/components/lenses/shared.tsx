@@ -8,8 +8,8 @@ import { lens } from "@/lib/styles";
 import { cn, createEntitySlug } from "@/lib/utils";
 import type { Entity } from "@/types/entity";
 import { ExternalLink } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 
 const RETURN_URL_KEY = "entityModalReturnUrl";
 
@@ -79,19 +79,35 @@ export function LensHeader({
 /** `?pdf=1`: show only the rows that are on the official chart (PDF). */
 export const PDF_PARAM = "pdf";
 
+const PDF_EVENT = "pdf-change";
+const readPdf = () =>
+  new URLSearchParams(window.location.search).get(PDF_PARAM) === "1";
+function subscribePdf(onChange: () => void) {
+  window.addEventListener(PDF_EVENT, onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener(PDF_EVENT, onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
+/** Reads `?pdf=1` without `useSearchParams`: the Types view is also the
+ * static fallback of the version switch, which has no Suspense boundary
+ * around it. The static HTML shows all rows. */
 export function usePdfOnly() {
-  const router = useRouter();
-  const on = useSearchParams().get(PDF_PARAM) === "1";
-  const set = useCallback(
-    (next: boolean) => {
-      const params = new URLSearchParams(window.location.search);
-      if (next) params.set(PDF_PARAM, "1");
-      else params.delete(PDF_PARAM);
-      const query = params.toString();
-      router.replace(query ? `/?${query}` : "/", { scroll: false });
-    },
-    [router],
-  );
+  const on = useSyncExternalStore(subscribePdf, readPdf, () => false);
+  const set = useCallback((next: boolean) => {
+    const params = new URLSearchParams(window.location.search);
+    if (next) params.set(PDF_PARAM, "1");
+    else params.delete(PDF_PARAM);
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+    window.dispatchEvent(new Event(PDF_EVENT));
+  }, []);
   return [on, set] as const;
 }
 

@@ -139,6 +139,20 @@ export default function TypesView() {
   const cebOutside = rows.filter((e) => e.is_ceb_member && !isOrganization(e));
   return (
     <div className={lens.container}>
+      <div aria-hidden className={lens.typeChipsSpace} />
+      <nav aria-label="Types" className={lens.typeChips}>
+        {miniMap.groups.map((group) => (
+          <a
+            key={group.id}
+            href={`#type-${group.id}`}
+            className={lens.typeChip}
+          >
+            <Swatch color={group.color} />
+            {group.label}
+            <span className="font-light tabular-nums">{group.count}</span>
+          </a>
+        ))}
+      </nav>
       <LensHeader
         eyebrow="The UN System by type"
         lead={`${chartEntities.length} entities`}
@@ -164,20 +178,6 @@ export default function TypesView() {
         </Src>
         <PdfFilter rows={chartEntities} on={pdfOnly} onChange={setPdfOnly} />
       </LensHeader>
-
-      <nav aria-label="Types" className={lens.typeChips}>
-        {miniMap.groups.map((group) => (
-          <a
-            key={group.id}
-            href={`#type-${group.id}`}
-            className={lens.typeChip}
-          >
-            <Swatch color={group.color} />
-            {group.label}
-            <span className="font-light tabular-nums">{group.count}</span>
-          </a>
-        ))}
-      </nav>
 
       <div className={lens.glance}>
         <div className={lens.glanceHead}>

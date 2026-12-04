@@ -217,9 +217,12 @@ export const lens = {
   bandCount: "text-sm font-light tracking-normal tabular-nums",
   section:
     "mt-10 scroll-mt-[calc(7rem+var(--proto-bar-h))] sm:scroll-mt-[calc(6rem+var(--proto-bar-h))]",
-  /** Sticky row of type links on small screens (Types view). */
+  /** Row of type links fixed under the header on small screens (Types
+   * view). Fixed, not sticky: body is a scroll container (globals.css), so
+   * sticky does not hold. `typeChipsSpace` keeps the page top clear. */
+  typeChipsSpace: "h-12 sm:hidden",
   typeChips:
-    "sticky top-[calc(3.5rem+var(--proto-bar-h))] z-20 -mx-4 mt-6 flex gap-1.5 overflow-x-auto bg-white/95 px-4 py-2 backdrop-blur-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden",
+    "fixed top-[calc(3.5rem+var(--proto-bar-h))] right-0 left-0 z-30 flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden",
   typeChip:
     "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-warm)] px-3 text-xs font-medium whitespace-nowrap text-[var(--data-ink)]",
   sectionHead: "flex flex-wrap items-baseline gap-x-3 gap-y-1",
