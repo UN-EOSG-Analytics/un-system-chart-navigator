@@ -68,7 +68,7 @@
     "socials_linkedin":null,
     "socials_twitter":null,
     "socials_instagram":null,
-    "is_on_pdf":null,
+    "is_on_pdf":false,
     "review_needed":null
   },
   {
