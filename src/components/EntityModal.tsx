@@ -485,7 +485,7 @@ export default function EntityModal({
                 Across the sites
               </Src>
             </SubHeader>
-            <AcrossSites code={entity!.entity} />
+            <AcrossSites entity={entity!} />
           </div>
         )}
 
@@ -543,7 +543,11 @@ export default function EntityModal({
                     <LinkItem
                       href={mandateUrl}
                       icon={ScrollText}
-                      label="UN Mandate Source Registry"
+                      label={
+                        showAcrossSites
+                          ? `UN Mandate Source Registry: page for ${entity!.entity}`
+                          : "UN Mandate Source Registry"
+                      }
                     />
                   );
                 })()}

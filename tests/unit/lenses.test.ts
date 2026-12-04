@@ -7,7 +7,7 @@ import {
 } from "@/components/minimap/data";
 import { hiddenDisplayCategoryGroups } from "@/lib/constants";
 import { chartEntities, organizations, typeCounts } from "@/lib/lenses";
-import { cebCode, sisterLinks } from "@/lib/sisterSites";
+import { noLinkSentence, siteCode, sisterLinks } from "@/lib/sisterSites";
 
 // The official list as the current chart shows it: every row of the data
 // file except the groups that constants.ts hides on purpose.
@@ -67,19 +67,54 @@ describe("lenses keep the official list", () => {
 });
 
 describe("Across the sites", () => {
-  it("maps the one known alias", () => {
-    expect(cebCode("UN-Women")).toBe("UN Women");
-    expect(cebCode("UNDP")).toBe("UNDP");
+  const get = (code: string) => chartEntities.find((e) => e.entity === code)!;
+
+  it("maps the aliases per site", () => {
+    expect(siteCode("UN-Women", "open")).toBe("UN Women");
+    expect(siteCode("WORLD BANK GROUP", "mandates")).toBe("World Bank");
+    expect(siteCode("UNAIDS PCB", "results")).toBe("UNAIDS");
+    expect(siteCode("UNDP", "open")).toBe("UNDP");
   });
 
   it("links only where the code is published", () => {
-    expect(sisterLinks("UNDP").map((l) => l.site)).toEqual([
+    expect(sisterLinks(get("UNDP")).map((l) => l.site)).toEqual([
       "open",
       "results",
       "mandates",
     ]);
-    expect(sisterLinks("UN-Women")[0].href).toContain("#entity=UN%20Women");
-    expect(sisterLinks("DESA")).toEqual([]);
-    expect(sisterLinks("WORLD BANK GROUP")).toEqual([]);
+    expect(sisterLinks(get("UN-Women"))[0].href).toContain(
+      "#entity=UN%20Women",
+    );
+    expect(sisterLinks(get("WORLD BANK GROUP")).map((l) => l.site)).toEqual([
+      "mandates",
+    ]);
+    expect(sisterLinks(get("UNAIDS PCB")).map((l) => l.site)).toEqual([
+      "open",
+      "results",
+      "mandates",
+    ]);
+  });
+
+  it("labels the Mandates link as the directory", () => {
+    const mandates = sisterLinks(get("UNDP")).find(
+      (l) => l.site === "mandates",
+    )!;
+    expect(mandates.siteName).toBe("Mandate Registry: UN System directory");
+  });
+
+  it("gives rollup links with honest labels", () => {
+    const desa = sisterLinks(get("DESA"));
+    expect(desa).toHaveLength(1);
+    expect(desa[0]).toMatchObject({ site: "open", rollup: true });
+    expect(desa[0].label).toBe("Part of the UN Secretariat total on Open UN");
+    const unmiss = sisterLinks(get("UNMISS"));
+    expect(unmiss[0].label).toBe("Part of Peacekeeping Operations on Open UN");
+    // UNODC has its own code: no rollup.
+    expect(sisterLinks(get("UNODC"))[0].rollup).toBe(false);
+  });
+
+  it("has a fallback sentence by type", () => {
+    expect(sisterLinks(get("CSW"))).toEqual([]);
+    expect(noLinkSentence(get("CSW"))).toContain("not intergovernmental");
   });
 });

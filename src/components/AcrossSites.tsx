@@ -2,25 +2,26 @@
 
 import { Src } from "@/components/look/SourceOverlay";
 import { acrossSites } from "@/lib/styles";
-import { sisterLinks } from "@/lib/sisterSites";
+import { noLinkSentence, sisterLinks } from "@/lib/sisterSites";
+import type { Entity } from "@/types/entity";
 import { ArrowUpRight } from "lucide-react";
 
 /** "Across the sites": the same organization on Open UN, UN Results and the
- * Mandate Registry, only where that site publishes the code. */
-export default function AcrossSites({ code }: { code: string }) {
-  const links = sisterLinks(code);
+ * Mandate Registry, only where that site publishes the code (or a total
+ * that contains the entity, labelled as such). */
+export default function AcrossSites({ entity }: { entity: Entity }) {
+  const links = sisterLinks(entity);
   return (
     <div className={acrossSites.wrapper}>
       {links.length === 0 ? (
         <Src
           kind="agent"
           from="components/AcrossSites.tsx"
-          note="No code match in src/data/sister-sites.json"
+          note="No code, alias or rollup match in src/data/sister-sites.json; sentence by type (lib/sisterSites.ts noLinkSentence)"
           as="p"
           className={acrossSites.none}
         >
-          The sister sites have no page for this entity. Open UN and UN Results
-          cover the organizations that report to the Chief Executives Board.
+          {noLinkSentence(entity)}
         </Src>
       ) : (
         <ul className="space-y-0.5">
@@ -33,7 +34,11 @@ export default function AcrossSites({ code }: { code: string }) {
                 className={acrossSites.item}
                 data-src-kind="data"
                 data-src-from={link.from}
-                data-src-note="Link shown because the code is in the site's published list (scripts/prepare-sister-sites.mjs)."
+                data-src-note={
+                  link.rollup
+                    ? "Rollup: the entity has no own code; the link goes to the site's total that contains its type (lib/sisterSites.ts OPEN_ROLLUPS)."
+                    : "Link shown because the code (or its alias in lib/sisterSites.ts) is in the site's published list (scripts/prepare-sister-sites.mjs)."
+                }
               >
                 <ArrowUpRight
                   aria-hidden
