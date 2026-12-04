@@ -9,15 +9,23 @@ import {
   type SystemType,
 } from "@/components/minimap/data";
 import { SystemMiniMap } from "@/components/minimap/SystemMiniMap";
-import { chartEntities, entitiesOfType, groupBy } from "@/lib/lenses";
+import { chartEntities, classify, groupBy, isOrganization } from "@/lib/lenses";
 import { lens } from "@/lib/styles";
-import { EntityCard, LensHeader, Swatch } from "./shared";
-
-const miniMap = buildMiniMap(chartEntities, "type");
+import type { Entity } from "@/types/entity";
+import { useMemo } from "react";
+import {
+  displayCode,
+  EntityCard,
+  LensHeader,
+  onPdf,
+  PdfFilter,
+  Swatch,
+  useOpenEntity,
+  usePdfOnly,
+} from "./shared";
 
 /** Inside a type: the sub-groups that the data already has. */
-function subgroupsOf(type: SystemType) {
-  const rows = entitiesOfType(type.id);
+function subgroupsOf(type: SystemType, rows: Entity[]) {
   if (type.id === "secretariat")
     return groupBy(rows, (e) => e.category ?? "Departments and Offices", [
       "Departments and Offices",
@@ -36,9 +44,9 @@ function subgroupsOf(type: SystemType) {
 /** Types with dense cards: the long lists of offices, missions and bodies. */
 const DENSE = new Set(["secretariat", "peace-operations", "organ-bodies"]);
 
-function TypeSection({ type }: { type: SystemType }) {
-  const rows = entitiesOfType(type.id);
-  const subgroups = subgroupsOf(type);
+function TypeSection({ type, rows }: { type: SystemType; rows: Entity[] }) {
+  if (rows.length === 0) return null;
+  const subgroups = subgroupsOf(type, rows);
   const dense = DENSE.has(type.id);
   return (
     <section
@@ -70,8 +78,9 @@ function TypeSection({ type }: { type: SystemType }) {
         kind="agent"
         from="components/minimap/data.ts SYSTEM_TYPES.description"
         note={
-          type.band === "organizations" && type.id.endsWith("organizations")
-            ? "Paraphrase of chart footnote 3 (constants.ts)"
+          type.id === "specialized-agencies" ||
+          type.id === "related-organizations"
+            ? "Agent text: Charter Articles 57 and 63; the IAEA reports to the GA and the Security Council (not taken from the chart data)."
             : undefined
         }
         as="p"
@@ -118,6 +127,16 @@ const bands: SystemBand[] = ["organizations", "secretariat-organs"];
 
 /** "Types at a glance": the A/80/318 annex idea on the official list. */
 export default function TypesView() {
+  const [pdfOnly, setPdfOnly] = usePdfOnly();
+  const open = useOpenEntity();
+  const rows = useMemo(
+    () => (pdfOnly ? chartEntities.filter(onPdf) : chartEntities),
+    [pdfOnly],
+  );
+  const miniMap = useMemo(() => buildMiniMap(rows, "type"), [rows]);
+  const ofType = (id: string) => rows.filter((e) => classify(e) === id);
+  // CEB members outside the organization types (UNODC: Secretariat).
+  const cebOutside = rows.filter((e) => e.is_ceb_member && !isOrganization(e));
   return (
     <div className={lens.container}>
       <LensHeader
@@ -143,7 +162,22 @@ export default function TypesView() {
           entity is in exactly one type, from the chart fields “principal organ”
           and “category”. No entity is added or left out.
         </Src>
+        <PdfFilter rows={chartEntities} on={pdfOnly} onChange={setPdfOnly} />
       </LensHeader>
+
+      <nav aria-label="Types" className={lens.typeChips}>
+        {miniMap.groups.map((group) => (
+          <a
+            key={group.id}
+            href={`#type-${group.id}`}
+            className={lens.typeChip}
+          >
+            <Swatch color={group.color} />
+            {group.label}
+            <span className="font-light tabular-nums">{group.count}</span>
+          </a>
+        ))}
+      </nav>
 
       <div className={lens.glance}>
         <div className={lens.glanceHead}>
@@ -167,7 +201,28 @@ export default function TypesView() {
         <SystemMiniMap
           data={miniMap}
           hrefFor={(group) => `#type-${group.id}`}
+          onDotSelect={(dot) => open({ entity: dot.code })}
           label={`UN System chart: ${miniMap.total} entities by type`}
+          legendExtra={
+            cebOutside.length > 0 && (
+              <Src
+                kind="data"
+                from="un-entities.json: is_ceb_member, un_principal_organ"
+                note="Computed: CEB members whose type is not an organization type."
+              >
+                {cebOutside
+                  .map(
+                    (e) =>
+                      `${displayCode(e)} (${SYSTEM_TYPES.find((t) => t.id === classify(e))!.label})`,
+                  )
+                  .join(", ")}{" "}
+                {cebOutside.length === 1
+                  ? "is a CEB member"
+                  : "are CEB members"}{" "}
+                outside the organization types.
+              </Src>
+            )
+          }
           bandLabels={{
             organizations: SYSTEM_BANDS.organizations.label,
             "secretariat-organs": SYSTEM_BANDS["secretariat-organs"].label,
@@ -178,7 +233,7 @@ export default function TypesView() {
       {bands.map((band) => {
         const types = SYSTEM_TYPES.filter((type) => type.band === band);
         const count = types.reduce(
-          (sum, type) => sum + entitiesOfType(type.id).length,
+          (sum, type) => sum + ofType(type.id).length,
           0,
         );
         return (
@@ -196,7 +251,7 @@ export default function TypesView() {
               </Src>
             </p>
             {types.map((type) => (
-              <TypeSection key={type.id} type={type} />
+              <TypeSection key={type.id} type={type} rows={ofType(type.id)} />
             ))}
           </div>
         );

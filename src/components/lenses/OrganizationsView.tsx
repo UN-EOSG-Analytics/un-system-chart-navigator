@@ -9,24 +9,60 @@ import { useState } from "react";
 import {
   EntityCard,
   LensHeader,
+  onPdf,
+  PdfFilter,
   Segmented,
   Swatch,
   displayCode,
+  useOpenEntity,
+  usePdfOnly,
 } from "./shared";
 
 type Filter = "all" | "ceb";
 
 const orgTypes = SYSTEM_TYPES.filter((type) => type.band === "organizations");
-const cebAll = chartEntities.filter((entity) => entity.is_ceb_member);
-const cebHere = organizations.filter((entity) => entity.is_ceb_member);
-/** CEB members that are not organizations in the chart data (UNODC: Secretariat). */
-const cebElsewhere = cebAll.filter((entity) => !organizations.includes(entity));
 const otherTypes = SYSTEM_TYPES.filter((type) => type.band !== "organizations");
+const typeLabel = (entity: (typeof chartEntities)[number]) =>
+  SYSTEM_TYPES.find((t) => t.id === classify(entity))!.label;
+
+/** Secretariat entities with their own intergovernmental governing bodies
+ * (agent list, not a chart field): UNODC (CND, CCPCJ) and the five
+ * regional commissions. They stay in their chart type. */
+const OWN_GOVERNANCE_CODES = ["UNODC", "ECA", "ECE", "ECLAC", "ESCAP", "ESCWA"];
+const ownGovernance = OWN_GOVERNANCE_CODES.map((code) => {
+  const entity = chartEntities.find((e) => e.entity === code);
+  if (!entity)
+    throw new Error(`OrganizationsView: "${code}" is not in the chart data`);
+  return entity;
+});
+const [unodc, ...commissions] = ownGovernance;
+
+/** An inline link-style button that opens the entity panel. */
+function EntityLink({ entity }: { entity: (typeof chartEntities)[number] }) {
+  const open = useOpenEntity();
+  return (
+    <button
+      type="button"
+      onClick={(event) => open(entity, event.currentTarget)}
+      className={lens.link}
+    >
+      {displayCode(entity)}
+    </button>
+  );
+}
 
 /** "Organizations only": no organs, grouped by type, with a CEB filter. */
 export default function OrganizationsView() {
   const [filter, setFilter] = useState<Filter>("all");
-  const rows = filter === "ceb" ? cebHere : organizations;
+  const [pdfOnly, setPdfOnly] = usePdfOnly();
+  const base = pdfOnly ? chartEntities.filter(onPdf) : chartEntities;
+  const orgs = base.filter((entity) => organizations.includes(entity));
+  // The CEB filter uses is_ceb_member on all rows, not only organizations.
+  const cebAll = base.filter((entity) => entity.is_ceb_member);
+  const cebElsewhere = cebAll.filter(
+    (entity) => !organizations.includes(entity),
+  );
+  const rows = filter === "ceb" ? cebAll.filter((e) => orgs.includes(e)) : orgs;
   return (
     <div className={lens.container}>
       <LensHeader
@@ -41,6 +77,25 @@ export default function OrganizationsView() {
           organizations. The Secretariat, the field missions and the
           intergovernmental bodies are not in this view.
         </Src>
+        <Src
+          kind="agent"
+          from="components/lenses/OrganizationsView.tsx OWN_GOVERNANCE_CODES"
+          note="Agent list of Secretariat entities with their own governing bodies; the types come from the chart data."
+          as="p"
+          className={lens.note}
+        >
+          Some Secretariat entities have their own governing bodies but keep
+          their chart type: <EntityLink entity={unodc} /> ({typeLabel(unodc)})
+          and the five regional commissions{" "}
+          {commissions.map((entity, i) => (
+            <span key={entity.entity}>
+              {i > 0 && (i === commissions.length - 1 ? " and " : ", ")}
+              <EntityLink entity={entity} />
+            </span>
+          ))}{" "}
+          ({typeLabel(commissions[0])}).
+        </Src>
+        <PdfFilter rows={organizations} on={pdfOnly} onChange={setPdfOnly} />
       </LensHeader>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -52,14 +107,14 @@ export default function OrganizationsView() {
             {
               value: "all",
               label: "All organizations",
-              count: organizations.length,
+              count: orgs.length,
               from: "un-entities.json: organization rows",
             },
             {
               value: "ceb",
               label: "CEB members",
-              count: cebHere.length,
-              from: "un-entities.json: is_ceb_member = true, organization rows",
+              count: cebAll.length,
+              from: "un-entities.json: is_ceb_member = true, all rows",
             },
           ]}
         />
@@ -71,18 +126,13 @@ export default function OrganizationsView() {
             as="p"
             className="text-sm text-slate-600"
           >
-            The Chief Executives Board has {cebAll.length} members in the chart.{" "}
-            {cebElsewhere.length === 1
-              ? "One is"
-              : `${cebElsewhere.length} are`}{" "}
-            in another type:{" "}
-            {cebElsewhere
-              .map(
-                (entity) =>
-                  `${displayCode(entity)} (${SYSTEM_TYPES.find((t) => t.id === classify(entity))!.label})`,
-              )
-              .join(", ")}
-            .
+            {cebElsewhere.map(displayCode).join(", ")}{" "}
+            {cebElsewhere.length === 1 ? "is" : "are"} counted in the{" "}
+            {[...new Set(cebElsewhere.map(typeLabel))].join(" and ")} type, so{" "}
+            {cebElsewhere.length === 1 ? "it is" : "they are"} not in “All
+            organizations”.{" "}
+            {cebElsewhere.length === 1 ? "It shows" : "They show"} at the end of
+            this list.
           </Src>
         )}
       </div>
@@ -131,6 +181,33 @@ export default function OrganizationsView() {
           </section>
         );
       })}
+
+      {filter === "ceb" && cebElsewhere.length > 0 && (
+        <section className={lens.section}>
+          <div className={lens.sectionHead}>
+            <Src
+              kind="agent"
+              from="lens copy"
+              as="h3"
+              className={lens.sectionTitle}
+            >
+              CEB members in other types
+            </Src>
+            <Src
+              kind="data"
+              from="un-entities.json: count of rows"
+              className={lens.sectionCount}
+            >
+              {cebElsewhere.length}
+            </Src>
+          </div>
+          <div className={lens.grid}>
+            {cebElsewhere.map((entity) => (
+              <EntityCard key={entity.entity} entity={entity} showOrgan />
+            ))}
+          </div>
+        </section>
+      )}
 
       <aside className={lens.aside} aria-label="Not in this view">
         <Src

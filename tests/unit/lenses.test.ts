@@ -66,6 +66,31 @@ describe("lenses keep the official list", () => {
   });
 });
 
+describe("review round 8 fixes", () => {
+  it("counts CEB members on all rows, not only organizations", () => {
+    const ceb = chartEntities.filter((e) => e.is_ceb_member);
+    expect(ceb.length).toBe(
+      raw.filter((r) => (r as { is_ceb_member: boolean }).is_ceb_member).length,
+    );
+    expect(ceb.some((e) => e.entity === "UNODC")).toBe(true);
+    expect(classify(ceb.find((e) => e.entity === "UNODC")!)).toBe(
+      "secretariat",
+    );
+  });
+
+  it("gives each type its own description", () => {
+    const texts = SYSTEM_TYPES.map((t) => t.description);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it("keeps the PDF filter a subset that still adds up", () => {
+    const onPdf = chartEntities.filter((e) => e.is_on_pdf === true);
+    const map = buildMiniMap(onPdf, "type");
+    expect(map.total).toBe(onPdf.length);
+    expect(onPdf.length).toBeLessThan(chartEntities.length);
+  });
+});
+
 describe("Across the sites", () => {
   const get = (code: string) => chartEntities.find((e) => e.entity === code)!;
 

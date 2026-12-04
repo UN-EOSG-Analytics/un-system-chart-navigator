@@ -19,15 +19,13 @@ import {
 import { lens } from "@/lib/styles";
 import Link from "next/link";
 import type { Entity } from "@/types/entity";
-import { ExternalLink } from "lucide-react";
-import { LensHeader, displayCode, useOpenEntity } from "./shared";
+import { ChevronDown, ExternalLink } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { LensHeader, NotOnPdfTag, displayCode, useOpenEntity } from "./shared";
 
 const shown = chartEntities.filter((entity) => !isOrganization(entity));
 const dual = shown.filter((entity) => organsOf(entity).length > 1);
 const organizationCount = chartEntities.length - shown.length;
-
-/** Long lists start folded. */
-const FOLD_AT = 12;
 
 function categoryOrder(organ: string) {
   const order = categoryOrderByPrincipalOrgan[organ] ?? {};
@@ -39,7 +37,11 @@ function Leaf({ entity, organ }: { entity: Entity; organ: string }) {
   const others = organsOf(entity).filter((o) => o !== organ);
   return (
     <li>
-      <button type="button" className={lens.leaf} onClick={() => open(entity)}>
+      <button
+        type="button"
+        className={lens.leaf}
+        onClick={(event) => open(entity, event.currentTarget)}
+      >
         <Src
           kind="data"
           from="un-entities.json: entity"
@@ -56,17 +58,68 @@ function Leaf({ entity, organ }: { entity: Entity; organ: string }) {
             {entity.entity_long}
           </Src>
         )}
-        {others.length > 0 && (
-          <Src
-            kind="data"
-            from="un-entities.json: un_principal_organ"
-            className={lens.leafNote}
-          >
-            also under {others.join(", ")}
-          </Src>
+        {(others.length > 0 || !entity.is_on_pdf) && (
+          <span className={lens.leafMeta}>
+            {others.length > 0 && (
+              <Src
+                kind="data"
+                from="un-entities.json: un_principal_organ"
+                className={lens.leafNote}
+              >
+                also under {others.join(", ")}
+              </Src>
+            )}
+            <NotOnPdfTag entity={entity} />
+          </span>
         )}
       </button>
     </li>
+  );
+}
+
+/** One category under an organ: a disclosure button (open by default) with
+ * its count, and the list of rows. */
+function TreeGroup({
+  id,
+  title,
+  count,
+  children,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  const listId = `tree-${id.replace(/[^a-zA-Z0-9]+/g, "-")}`;
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(!open)}
+        className={lens.treeSummary}
+      >
+        <ChevronDown
+          aria-hidden
+          className={`size-4 shrink-0 self-center text-[var(--data-ink-soft)] transition-transform duration-150 ${open ? "" : "-rotate-90"}`}
+        />
+        <Src kind="data" from="un-entities.json: category">
+          {title}
+        </Src>
+        <Src
+          kind="data"
+          from="un-entities.json: count of rows"
+          className={lens.subCount}
+        >
+          {count}
+        </Src>
+      </button>
+      <ul id={listId} hidden={!open} className={lens.treeLeaves}>
+        {children}
+      </ul>
+    </>
   );
 }
 
@@ -133,34 +186,15 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
           <ul className={lens.tree}>
             {groups.map(([category, list]) => (
               <li key={category || "none"} className={lens.treeNode}>
-                <details open={list.length <= FOLD_AT}>
-                  <summary className={lens.treeSummary}>
-                    <Src kind="data" from="un-entities.json: category">
-                      {category || organ}
-                    </Src>
-                    <Src
-                      kind="data"
-                      from="un-entities.json: count of rows"
-                      className={lens.subCount}
-                    >
-                      {list.length}
-                    </Src>
-                    {list.length > FOLD_AT && (
-                      <Src
-                        kind="agent"
-                        from="lens copy"
-                        className="text-xs font-normal text-[#00699b]"
-                      >
-                        show or hide
-                      </Src>
-                    )}
-                  </summary>
-                  <ul className={lens.treeLeaves}>
-                    {list.map((entity) => (
-                      <Leaf key={entity.entity} entity={entity} organ={organ} />
-                    ))}
-                  </ul>
-                </details>
+                <TreeGroup
+                  id={`${organ}-${category || "none"}`}
+                  title={category || organ}
+                  count={list.length}
+                >
+                  {list.map((entity) => (
+                    <Leaf key={entity.entity} entity={entity} organ={organ} />
+                  ))}
+                </TreeGroup>
               </li>
             ))}
           </ul>

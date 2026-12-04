@@ -3,11 +3,12 @@
 import { Src } from "@/components/look/SourceOverlay";
 import { classify, SYSTEM_TYPES } from "@/components/minimap/data";
 import { chipDisplayNames, externalLinkEntities } from "@/lib/constants";
+import { rememberOpener } from "@/lib/modalOpener";
 import { lens } from "@/lib/styles";
 import { cn, createEntitySlug } from "@/lib/utils";
 import type { Entity } from "@/types/entity";
 import { ExternalLink } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 
 const RETURN_URL_KEY = "entityModalReturnUrl";
@@ -18,12 +19,13 @@ const RETURN_URL_KEY = "entityModalReturnUrl";
 export function useOpenEntity() {
   const router = useRouter();
   return useCallback(
-    (entity: Pick<Entity, "entity">) => {
+    (entity: Pick<Entity, "entity">, from?: HTMLElement | null) => {
       const external = externalLinkEntities[entity.entity];
       if (external) {
         window.open(external, "_blank", "noopener,noreferrer");
         return;
       }
+      rememberOpener(from ?? null);
       const params = new URLSearchParams(window.location.search);
       params.delete("entity");
       const back = params.toString();
@@ -74,6 +76,86 @@ export function LensHeader({
   );
 }
 
+/** `?pdf=1`: show only the rows that are on the official chart (PDF). */
+export const PDF_PARAM = "pdf";
+
+export function usePdfOnly() {
+  const router = useRouter();
+  const on = useSearchParams().get(PDF_PARAM) === "1";
+  const set = useCallback(
+    (next: boolean) => {
+      const params = new URLSearchParams(window.location.search);
+      if (next) params.set(PDF_PARAM, "1");
+      else params.delete(PDF_PARAM);
+      const query = params.toString();
+      router.replace(query ? `/?${query}` : "/", { scroll: false });
+    },
+    [router],
+  );
+  return [on, set] as const;
+}
+
+export const onPdf = (entity: Entity) => entity.is_on_pdf === true;
+
+/** "N of these are on the official chart (PDF)" and the PDF-only toggle. */
+export function PdfFilter({
+  rows,
+  on,
+  onChange,
+}: {
+  rows: readonly Entity[];
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const count = rows.filter(onPdf).length;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="text-sm text-slate-700">
+        <Src
+          kind="data"
+          from="un-entities.json: is_on_pdf = true"
+          note="Computed: rows of this view with is_on_pdf = true."
+          className="font-semibold tabular-nums"
+        >
+          {count}
+        </Src>{" "}
+        <Src kind="agent" from="lens copy">
+          {on
+            ? "entities on the official chart (PDF) are shown."
+            : `of these ${rows.length} are on the official chart (PDF).`}
+        </Src>
+      </p>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={() => onChange(!on)}
+        className={lens.pdfToggle}
+      >
+        <span aria-hidden className={lens.pdfToggleBox}>
+          {on ? "✓" : ""}
+        </span>
+        <Src kind="agent" from="lens copy">
+          Only entities on the PDF chart
+        </Src>
+      </button>
+    </div>
+  );
+}
+
+/** The small tag on cards and rows that are not on the PDF chart. */
+export function NotOnPdfTag({ entity }: { entity: Entity }) {
+  if (onPdf(entity)) return null;
+  return (
+    <Src
+      kind="data"
+      from="un-entities.json: is_on_pdf = false"
+      className={lens.tagNotPdf}
+    >
+      not on the PDF
+    </Src>
+  );
+}
+
 /** One entity as a card; opens the entity panel. */
 export function EntityCard({
   entity,
@@ -93,7 +175,7 @@ export function EntityCard({
   return (
     <button
       type="button"
-      onClick={() => open(entity)}
+      onClick={(event) => open(entity, event.currentTarget)}
       className={dense ? lens.cardDense : lens.card}
       aria-label={`${entity.entity_long || entity.entity}${external ? " (opens an external page)" : ""}`}
     >
@@ -121,30 +203,39 @@ export function EntityCard({
           {entity.entity_long}
         </Src>
       )}
-      {!dense && (entity.is_ceb_member || (showOrgan && organs.length > 0)) && (
-        <span className={lens.cardMeta}>
-          {entity.is_ceb_member && (
-            <Src
-              kind="data"
-              from="un-entities.json: is_ceb_member"
-              className={lens.tagCeb}
-            >
-              CEB
-            </Src>
-          )}
-          {showOrgan &&
-            organs.map((organ) => (
-              <Src
-                key={organ}
-                kind="data"
-                from="un-entities.json: un_principal_organ"
-                className={lens.tag}
-              >
-                {organ}
-              </Src>
-            ))}
+      {dense && !onPdf(entity) && (
+        <span className="mt-0.5 flex">
+          <NotOnPdfTag entity={entity} />
         </span>
       )}
+      {!dense &&
+        (entity.is_ceb_member ||
+          !onPdf(entity) ||
+          (showOrgan && organs.length > 0)) && (
+          <span className={lens.cardMeta}>
+            {entity.is_ceb_member && (
+              <Src
+                kind="data"
+                from="un-entities.json: is_ceb_member"
+                className={lens.tagCeb}
+              >
+                CEB
+              </Src>
+            )}
+            {showOrgan &&
+              organs.map((organ) => (
+                <Src
+                  key={organ}
+                  kind="data"
+                  from="un-entities.json: un_principal_organ"
+                  className={lens.tag}
+                >
+                  {organ}
+                </Src>
+              ))}
+            <NotOnPdfTag entity={entity} />
+          </span>
+        )}
     </button>
   );
 }

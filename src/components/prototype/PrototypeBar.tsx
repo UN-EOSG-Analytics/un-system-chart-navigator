@@ -23,14 +23,18 @@ export function PrototypeBar() {
       <div className={prototypeBar.inner}>
         <p className={prototypeBar.tag}>
           <FlaskConical aria-hidden className="size-3.5" />
-          Prototype
+          <span className="sr-only sm:not-sr-only">Prototype</span>
         </p>
-        {onHome && (
-          <Suspense fallback={<Links active={homeVersions.defaultId} />}>
-            <ActiveLinks />
-          </Suspense>
-        )}
-        <SourcesToggle className={cn(prototypeBar.link, "ms-auto")} />
+        {/* The version links scroll on small screens; the fade at the
+            right edge shows that there is more. Sources stays visible. */}
+        <div className={prototypeBar.scroller}>
+          {onHome && (
+            <Suspense fallback={<Links active={homeVersions.defaultId} />}>
+              <ActiveLinks />
+            </Suspense>
+          )}
+        </div>
+        <SourcesToggle className={cn(prototypeBar.link, "shrink-0")} />
       </div>
     </nav>
   );

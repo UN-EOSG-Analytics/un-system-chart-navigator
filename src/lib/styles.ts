@@ -17,9 +17,11 @@
 
 export const prototypeBar = {
   bar: "fixed top-0 right-0 left-0 z-45 h-(--proto-bar-h) bg-[#1b1a17] px-4 text-white sm:px-6 md:px-10 lg:px-12 xl:px-16",
-  inner:
-    "mx-auto flex h-full w-full max-w-7xl items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-  tag: "me-2 flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.12em] text-white/55 uppercase",
+  inner: "mx-auto flex h-full w-full max-w-7xl items-center gap-1.5",
+  /** The version links: scroll sideways with a fade cue on small screens. */
+  scroller:
+    "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pe-6 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:[mask-image:none] [&::-webkit-scrollbar]:hidden",
+  tag: "me-1 flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.12em] text-white/55 uppercase",
   link: "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full px-3 text-xs whitespace-nowrap text-white/80 ring-1 ring-white/15 transition-colors duration-150 ring-inset hover:bg-white/10 hover:text-white aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#1b1a17]",
   linkActive:
     "bg-white font-semibold text-[#1b1a17] hover:bg-white hover:text-[#1b1a17]",
@@ -213,7 +215,13 @@ export const lens = {
   bandTitle:
     "mt-14 flex items-baseline gap-3 border-t border-[var(--data-track)] pt-4 text-xs font-semibold tracking-[0.12em] text-[var(--data-ink-soft)] uppercase",
   bandCount: "text-sm font-light tracking-normal tabular-nums",
-  section: "mt-10 scroll-mt-[calc(6rem+var(--proto-bar-h))]",
+  section:
+    "mt-10 scroll-mt-[calc(7rem+var(--proto-bar-h))] sm:scroll-mt-[calc(6rem+var(--proto-bar-h))]",
+  /** Sticky row of type links on small screens (Types view). */
+  typeChips:
+    "sticky top-[calc(3.5rem+var(--proto-bar-h))] z-20 -mx-4 mt-6 flex gap-1.5 overflow-x-auto bg-white/95 px-4 py-2 backdrop-blur-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden",
+  typeChip:
+    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-warm)] px-3 text-xs font-medium whitespace-nowrap text-[var(--data-ink)]",
   sectionHead: "flex flex-wrap items-baseline gap-x-3 gap-y-1",
   sectionTitle:
     "text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-tight font-bold tracking-[-0.015em] text-[#1a1a1a]",
@@ -238,6 +246,13 @@ export const lens = {
   tag: "inline-flex h-5 items-center rounded-full bg-[var(--surface-warm-strong)] px-2 text-[0.6875rem] font-medium whitespace-nowrap text-[var(--data-ink)]",
   tagCeb:
     "inline-flex h-5 items-center rounded-full bg-[#1a1a1a] px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-white",
+  tagNotPdf:
+    "inline-flex h-5 items-center rounded-full px-2 text-[0.6875rem] font-medium whitespace-nowrap text-[var(--data-ink-soft)] ring-1 ring-[var(--data-track)] ring-inset",
+  /** The "Only entities on the PDF chart" toggle (a pressed button). */
+  pdfToggle:
+    "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium text-slate-700 shadow-[inset_0_0_0_1px_var(--data-track)] transition-colors duration-150 hover:text-black aria-pressed:bg-[#1a1a1a] aria-pressed:text-white",
+  pdfToggleBox:
+    "inline-flex size-4 items-center justify-center rounded-[4px] text-[0.625rem] leading-none ring-1 ring-current",
   dot: "inline-block size-2 shrink-0 rounded-full",
   /** Segmented filter (PillToggle of the Results look). */
   toggle:
@@ -261,12 +276,14 @@ export const lens = {
   treeNode:
     "relative py-1.5 before:absolute before:top-[1.05rem] before:-start-4 before:h-px before:w-3 before:bg-[var(--data-track)]",
   treeSummary:
-    "flex cursor-pointer list-none items-baseline gap-2 text-sm font-semibold text-[var(--data-ink)] [&::-webkit-details-marker]:hidden",
+    "flex w-full cursor-pointer items-baseline gap-1.5 rounded-md text-left text-sm font-semibold text-[var(--data-ink)] hover:text-black",
   treeLeaves: "mt-2 mb-1",
-  leaf: "flex w-full cursor-pointer items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-[var(--surface-warm)]",
+  leaf: "flex w-full cursor-pointer flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md px-1.5 py-1 text-left text-sm hover:bg-[var(--surface-warm)]",
   leafCode: "shrink-0 font-semibold text-[#1a1a1a]",
-  leafName: "min-w-0 truncate text-slate-500",
-  leafNote: "shrink-0 text-[0.6875rem] text-[var(--data-ink-soft)]",
+  leafName: "min-w-0 flex-1 text-slate-500",
+  /** "also under …" and "not on the PDF": own line on small screens. */
+  leafMeta: "flex basis-full flex-wrap items-center gap-1.5 sm:basis-auto",
+  leafNote: "text-[0.6875rem] text-[var(--data-ink-soft)]",
   externalLink:
     "inline-flex items-center gap-1 px-1.5 py-1 text-sm text-[#00699b] hover:underline",
 };

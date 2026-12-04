@@ -79,7 +79,7 @@ export const SYSTEM_TYPES: readonly SystemType[] = [
     band: "organizations",
     label: "Specialized Agencies",
     description:
-      "Separate and independent organizations with a relationship agreement with the UN.",
+      "Autonomous organizations linked to the UN by agreements under Articles 57 and 63 of the Charter, coordinated through ECOSOC.",
     color: "#8a3b8f",
     rule: 'un_principal_organ = "Specialized Agencies"',
   },
@@ -88,7 +88,7 @@ export const SYSTEM_TYPES: readonly SystemType[] = [
     band: "organizations",
     label: "Related Organizations",
     description:
-      "Separate and independent organizations with a relationship agreement with the UN.",
+      "Organizations with other cooperation agreements with the UN. For example, the IAEA reports to the General Assembly and the Security Council.",
     color: "#a86400",
     rule: 'un_principal_organ = "Related Organizations"',
   },
@@ -115,7 +115,7 @@ export const SYSTEM_TYPES: readonly SystemType[] = [
     band: "secretariat-organs",
     label: "Bodies of the principal organs",
     description:
-      "Committees, commissions, councils, boards and mechanisms of the General Assembly, the Security Council and ECOSOC, and the International Court of Justice.",
+      "Committees, commissions, councils, boards and mechanisms of the General Assembly, the Security Council and ECOSOC. The International Court of Justice is itself a principal organ; it is in this group because it has no other type.",
     color: "#5b5852",
     rule: "every other row (no organization, Secretariat or field mission)",
   },
