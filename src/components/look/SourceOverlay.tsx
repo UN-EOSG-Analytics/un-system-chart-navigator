@@ -147,7 +147,7 @@ export function SourcesToggle({ className }: { className?: string }) {
 
 const STYLE = `
 html[data-sources] [data-src-kind]{outline:2px solid var(--src-c);outline-offset:1px;cursor:help}
-html[data-sources] [data-src-unmarked]{outline:1px dashed #9a9a9a;outline-offset:1px}
+.src-box{position:fixed;z-index:2147483644;border:1px dashed #9a9a9a;pointer-events:none}
 ${(Object.keys(SRC_KINDS) as SrcKind[])
   .map(
     (k) =>
@@ -158,7 +158,7 @@ ${(Object.keys(SRC_KINDS) as SrcKind[])
 .src-card[data-pinned]{pointer-events:auto}
 .src-card b{display:block;margin-bottom:2px}
 .src-card code{font-size:12px;word-break:break-all;background:#f4f4f4;padding:1px 3px;border-radius:3px}
-.src-legend{position:fixed;left:12px;bottom:12px;z-index:2147483645;background:#fff;color:#111;border:1px solid #d0d0d0;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:8px 10px;font:12px/1.5 system-ui,sans-serif}
+.src-legend{position:fixed;right:12px;bottom:12px;z-index:2147483645;background:#fff;color:#111;border:1px solid #d0d0d0;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:8px 10px;font:12px/1.5 system-ui,sans-serif}
 .src-legend span{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 `;
 
@@ -185,11 +185,11 @@ function describe(el: Element) {
 
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEMPLATE"]);
 
-/** Marks parents of unmarked visible text inside `root`. Returns the count. */
-function markUnmarked(root: Element) {
-  root
-    .querySelectorAll("[data-src-unmarked]")
-    .forEach((el) => el.removeAttribute("data-src-unmarked"));
+/**
+ * Finds parents of unmarked visible text inside `root`. It does not change the
+ * DOM (attribute writes during streaming hydration cause hydration errors).
+ */
+function findUnmarked(root: Element) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const parents = new Set<Element>();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -202,9 +202,10 @@ function markUnmarked(root: Element) {
       continue;
     parents.add(parent);
   }
-  parents.forEach((el) => el.setAttribute("data-src-unmarked", ""));
-  return parents.size;
+  return parents;
 }
+
+type Box = { top: number; left: number; width: number; height: number };
 
 /**
  * Mount once per page (inside the layout). `root` is the CSS selector of the
@@ -214,18 +215,36 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
   const on = useSourcesFlag();
   const [card, setCard] = useState<Card | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [boxes, setBoxes] = useState<Box[]>([]);
 
   useEffect(() => {
     const html = document.documentElement;
     if (!on) {
       html.removeAttribute("data-sources");
-      document
-        .querySelectorAll("[data-src-unmarked]")
-        .forEach((el) => el.removeAttribute("data-src-unmarked"));
       return;
     }
     html.setAttribute("data-sources", "");
     let timer = 0;
+    let frame = 0;
+    let unmarked = new Set<Element>();
+    const layout = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const next: Box[] = [];
+        unmarked.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight)
+            return;
+          next.push({
+            top: r.top - 1,
+            left: r.left - 1,
+            width: r.width + 2,
+            height: r.height + 2,
+          });
+        });
+        setBoxes(next);
+      });
+    };
     const recount = () => {
       const area = document.querySelector(root) ?? document.body;
       const next: Record<string, number> = {};
@@ -233,10 +252,15 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
         const k = el.getAttribute("data-src-kind")!;
         next[k] = (next[k] ?? 0) + 1;
       });
-      next.unmarked = markUnmarked(area);
+      unmarked = findUnmarked(area);
+      next.unmarked = unmarked.size;
       setCounts(next);
+      layout();
     };
-    recount();
+    // Wait until streamed parts have hydrated.
+    timer = window.setTimeout(recount, 600);
+    window.addEventListener("scroll", layout, { passive: true, capture: true });
+    window.addEventListener("resize", layout);
     const observer = new MutationObserver((records) => {
       if (records.every((r) => r.type === "attributes")) return;
       window.clearTimeout(timer);
@@ -248,10 +272,14 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       characterData: true,
     });
 
+    const find = (start: Element | null) => {
+      for (let el = start; el; el = el.parentElement) {
+        if (el.hasAttribute("data-src-kind") || unmarked.has(el)) return el;
+      }
+      return null;
+    };
     const over = (event: MouseEvent) => {
-      const target = (event.target as Element | null)?.closest?.(
-        "[data-src-kind],[data-src-unmarked]",
-      );
+      const target = find(event.target as Element | null);
       setCard((prev) => {
         if (prev?.pinned) return prev;
         return target
@@ -261,9 +289,7 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
     };
     const click = (event: MouseEvent) => {
       if ((event.target as Element).closest(".src-card")) return;
-      const target = (event.target as Element | null)?.closest?.(
-        "[data-src-kind],[data-src-unmarked]",
-      );
+      const target = find(event.target as Element | null);
       if (!event.altKey) return; // Alt+click pins; a plain click keeps links working.
       event.preventDefault();
       setCard(
@@ -277,6 +303,10 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", layout, { capture: true });
+      window.removeEventListener("resize", layout);
+      setBoxes([]);
       document.removeEventListener("mouseover", over);
       document.removeEventListener("click", click, true);
       html.removeAttribute("data-sources");
@@ -291,6 +321,9 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
   return (
     <>
       <style>{STYLE}</style>
+      {boxes.map((b, i) => (
+        <div key={i} className="src-box" style={b} aria-hidden="true" />
+      ))}
       <div
         className="src-legend"
         data-src-ignore=""
