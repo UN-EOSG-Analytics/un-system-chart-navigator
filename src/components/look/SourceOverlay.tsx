@@ -66,7 +66,14 @@ type SrcProps = {
 };
 
 /** Marks its children with their source. Renders no extra styling. */
-export function Src({ kind, from, note, as = "span", className, children }: SrcProps) {
+export function Src({
+  kind,
+  from,
+  note,
+  as = "span",
+  className,
+  children,
+}: SrcProps) {
   return createElement(
     as,
     {
@@ -142,7 +149,10 @@ const STYLE = `
 html[data-sources] [data-src-kind]{outline:2px solid var(--src-c);outline-offset:1px;cursor:help}
 html[data-sources] [data-src-unmarked]{outline:1px dashed #9a9a9a;outline-offset:1px}
 ${(Object.keys(SRC_KINDS) as SrcKind[])
-  .map((k) => `html[data-sources] [data-src-kind="${k}"]{--src-c:${SRC_KINDS[k].color}}`)
+  .map(
+    (k) =>
+      `html[data-sources] [data-src-kind="${k}"]{--src-c:${SRC_KINDS[k].color}}`,
+  )
   .join("\n")}
 .src-card{position:fixed;z-index:2147483646;max-width:360px;background:#fff;color:#111;border:1px solid #d0d0d0;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;font:13px/1.4 system-ui,sans-serif;pointer-events:none}
 .src-card[data-pinned]{pointer-events:auto}
@@ -186,7 +196,10 @@ function markUnmarked(root: Element) {
     if (!n.textContent || n.textContent.trim().length < 2) continue;
     const parent = n.parentElement;
     if (!parent || SKIP.has(parent.tagName.toUpperCase())) continue;
-    if (parent.closest("[data-src-kind],[data-src-ignore],.src-card,.src-legend")) continue;
+    if (
+      parent.closest("[data-src-kind],[data-src-ignore],.src-card,.src-legend")
+    )
+      continue;
     parents.add(parent);
   }
   parents.forEach((el) => el.setAttribute("data-src-unmarked", ""));
@@ -209,7 +222,6 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       document
         .querySelectorAll("[data-src-unmarked]")
         .forEach((el) => el.removeAttribute("data-src-unmarked"));
-      setCard(null);
       return;
     }
     html.setAttribute("data-sources", "");
@@ -230,7 +242,11 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       window.clearTimeout(timer);
       timer = window.setTimeout(recount, 300);
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
 
     const over = (event: MouseEvent) => {
       const target = (event.target as Element | null)?.closest?.(
@@ -238,7 +254,9 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       );
       setCard((prev) => {
         if (prev?.pinned) return prev;
-        return target ? { x: event.clientX, y: event.clientY, el: target, pinned: false } : null;
+        return target
+          ? { x: event.clientX, y: event.clientY, el: target, pinned: false }
+          : null;
       });
     };
     const click = (event: MouseEvent) => {
@@ -248,7 +266,11 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       );
       if (!event.altKey) return; // Alt+click pins; a plain click keeps links working.
       event.preventDefault();
-      setCard(target ? { x: event.clientX, y: event.clientY, el: target, pinned: true } : null);
+      setCard(
+        target
+          ? { x: event.clientX, y: event.clientY, el: target, pinned: true }
+          : null,
+      );
     };
     document.addEventListener("mouseover", over);
     document.addEventListener("click", click, true);
@@ -258,6 +280,7 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
       document.removeEventListener("mouseover", over);
       document.removeEventListener("click", click, true);
       html.removeAttribute("data-sources");
+      setCard(null); // no stale card when the overlay comes back
     };
   }, [on, root]);
 
@@ -268,7 +291,11 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
   return (
     <>
       <style>{STYLE}</style>
-      <div className="src-legend" data-src-ignore="" aria-label="Sources overlay legend">
+      <div
+        className="src-legend"
+        data-src-ignore=""
+        aria-label="Sources overlay legend"
+      >
         {(Object.keys(SRC_KINDS) as SrcKind[]).map((k) => (
           <div key={k}>
             <span style={{ background: SRC_KINDS[k].color }} />
@@ -279,7 +306,9 @@ export function SourceOverlay({ root = "main" }: { root?: string }) {
           <span style={{ border: "1px dashed #777" }} />
           Not marked · {counts.unmarked ?? 0}
         </div>
-        <div style={{ color: "#666" }}>Hover to see a source, Alt+click to pin.</div>
+        <div style={{ color: "#666" }}>
+          Hover to see a source, Alt+click to pin.
+        </div>
       </div>
       {info && card ? (
         <div
