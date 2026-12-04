@@ -97,14 +97,20 @@ export function EntityCard({
       className={dense ? lens.cardDense : lens.card}
       aria-label={`${entity.entity_long || entity.entity}${external ? " (opens an external page)" : ""}`}
     >
-      <Src kind="data" from="un-entities.json: entity" className={lens.cardCode}>
+      <Src
+        kind="data"
+        from="un-entities.json: entity"
+        className={lens.cardCode}
+      >
         <span
           aria-hidden
           className={lens.dot}
           style={{ background: type.color }}
         />
         {displayCode(entity)}
-        {external && <ExternalLink aria-hidden className="size-3 text-slate-400" />}
+        {external && (
+          <ExternalLink aria-hidden className="size-3 text-slate-400" />
+        )}
       </Src>
       {entity.entity_long && entity.entity_long !== entity.entity && (
         <Src
@@ -178,8 +184,18 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Swatch({ color, className }: { color: string; className?: string }) {
+export function Swatch({
+  color,
+  className,
+}: {
+  color: string;
+  className?: string;
+}) {
   return (
-    <span aria-hidden className={cn(lens.swatch, className)} style={{ background: color }} />
+    <span
+      aria-hidden
+      className={cn(lens.swatch, className)}
+      style={{ background: color }}
+    />
   );
 }

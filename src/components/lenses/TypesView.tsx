@@ -27,7 +27,8 @@ function subgroupsOf(type: SystemType) {
   if (type.id === "organ-bodies")
     return groupBy(
       rows,
-      (e) => `${(e.un_principal_organ ?? []).join(" and ")} · ${e.category ?? ""}`,
+      (e) =>
+        `${(e.un_principal_organ ?? []).join(" and ")} · ${e.category ?? ""}`,
     );
   return [["", rows] as const];
 }
@@ -40,7 +41,11 @@ function TypeSection({ type }: { type: SystemType }) {
   const subgroups = subgroupsOf(type);
   const dense = DENSE.has(type.id);
   return (
-    <section id={`type-${type.id}`} className={lens.section} aria-labelledby={`type-${type.id}-title`}>
+    <section
+      id={`type-${type.id}`}
+      className={lens.section}
+      aria-labelledby={`type-${type.id}-title`}
+    >
       <div className={lens.sectionHead}>
         <Swatch color={type.color} />
         <Src
@@ -78,10 +83,17 @@ function TypeSection({ type }: { type: SystemType }) {
         <div key={name}>
           {name && (
             <h4 className={lens.subTitle}>
-              <Src kind="data" from="un-entities.json: un_principal_organ · category">
+              <Src
+                kind="data"
+                from="un-entities.json: un_principal_organ · category"
+              >
                 {name}
               </Src>
-              <Src kind="data" from="un-entities.json: count of rows" className={lens.subCount}>
+              <Src
+                kind="data"
+                from="un-entities.json: count of rows"
+                className={lens.subCount}
+              >
                 {list.length}
               </Src>
             </h4>
@@ -127,18 +139,28 @@ export default function TypesView() {
           as="p"
           className={lens.note}
         >
-          Model: the annex of the Mandate Implementation Review (A/80/318).
-          Each entity is in exactly one type, from the chart fields “principal
-          organ” and “category”. No entity is added or left out.
+          Model: the annex of the Mandate Implementation Review (A/80/318). Each
+          entity is in exactly one type, from the chart fields “principal organ”
+          and “category”. No entity is added or left out.
         </Src>
       </LensHeader>
 
       <div className={lens.glance}>
         <div className={lens.glanceHead}>
-          <Src kind="agent" from="lens copy" as="p" className={lens.glanceTitle}>
+          <Src
+            kind="agent"
+            from="lens copy"
+            as="p"
+            className={lens.glanceTitle}
+          >
             At a glance
           </Src>
-          <Src kind="agent" from="lens copy" as="p" className="text-xs text-slate-500">
+          <Src
+            kind="agent"
+            from="lens copy"
+            as="p"
+            className="text-xs text-slate-500"
+          >
             Select a type to go to its list
           </Src>
         </div>
@@ -146,6 +168,10 @@ export default function TypesView() {
           data={miniMap}
           hrefFor={(group) => `#type-${group.id}`}
           label={`UN System chart: ${miniMap.total} entities by type`}
+          bandLabels={{
+            organizations: SYSTEM_BANDS.organizations.label,
+            "secretariat-organs": SYSTEM_BANDS["secretariat-organs"].label,
+          }}
         />
       </div>
 
@@ -161,7 +187,11 @@ export default function TypesView() {
               <Src kind="agent" from="components/minimap/data.ts SYSTEM_BANDS">
                 {SYSTEM_BANDS[band].label}
               </Src>
-              <Src kind="data" from="un-entities.json: count of rows" className={lens.bandCount}>
+              <Src
+                kind="data"
+                from="un-entities.json: count of rows"
+                className={lens.bandCount}
+              >
                 {count}
               </Src>
             </p>

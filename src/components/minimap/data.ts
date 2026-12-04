@@ -137,7 +137,9 @@ const FIELD_CATEGORIES = new Set([
 ]);
 
 /** `un_principal_organ` as a list (the export mixes strings and lists). */
-export function organsOf(entity: Pick<MiniMapEntityInput, "un_principal_organ">) {
+export function organsOf(
+  entity: Pick<MiniMapEntityInput, "un_principal_organ">,
+) {
   const value = entity.un_principal_organ;
   if (!value) return [];
   return Array.isArray(value) ? value : [value];

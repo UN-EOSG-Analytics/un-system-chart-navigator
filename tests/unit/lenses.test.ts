@@ -11,13 +11,16 @@ import { cebCode, sisterLinks } from "@/lib/sisterSites";
 
 // The official list as the current chart shows it: every row of the data
 // file except the groups that constants.ts hides on purpose.
-const hidden = (raw as { category: string | null; un_principal_organ: unknown }[]).filter(
-  (row) =>
-    hiddenDisplayCategoryGroups.some(
-      (group) =>
-        row.category === group.category &&
-        JSON.stringify(row.un_principal_organ ?? "").includes(group.principalOrgan),
-    ),
+const hidden = (
+  raw as { category: string | null; un_principal_organ: unknown }[]
+).filter((row) =>
+  hiddenDisplayCategoryGroups.some(
+    (group) =>
+      row.category === group.category &&
+      JSON.stringify(row.un_principal_organ ?? "").includes(
+        group.principalOrgan,
+      ),
+  ),
 ).length;
 
 describe("lenses keep the official list", () => {
@@ -32,7 +35,8 @@ describe("lenses keep the official list", () => {
   it("puts every row in exactly one type; the counts add up", () => {
     const sum = Object.values(typeCounts).reduce((a, b) => a + b, 0);
     expect(sum).toBe(chartEntities.length);
-    for (const type of SYSTEM_TYPES) expect(typeCounts[type.id]).toBeGreaterThan(0);
+    for (const type of SYSTEM_TYPES)
+      expect(typeCounts[type.id]).toBeGreaterThan(0);
   });
 
   it("builds a mini-map whose groups add up to the input", () => {
@@ -54,7 +58,11 @@ describe("lenses keep the official list", () => {
     expect(classify(get("UNIFIL"))).toBe("peace-operations");
     expect(classify(get("CSW"))).toBe("organ-bodies");
     expect(classify(get("ICJ"))).toBe("organ-bodies");
-    expect(organizations.every((e) => !e.un_principal_organ?.includes("Secretariat"))).toBe(true);
+    expect(
+      organizations.every(
+        (e) => !e.un_principal_organ?.includes("Secretariat"),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -65,7 +73,11 @@ describe("Across the sites", () => {
   });
 
   it("links only where the code is published", () => {
-    expect(sisterLinks("UNDP").map((l) => l.site)).toEqual(["open", "results", "mandates"]);
+    expect(sisterLinks("UNDP").map((l) => l.site)).toEqual([
+      "open",
+      "results",
+      "mandates",
+    ]);
     expect(sisterLinks("UN-Women")[0].href).toContain("#entity=UN%20Women");
     expect(sisterLinks("DESA")).toEqual([]);
     expect(sisterLinks("WORLD BANK GROUP")).toEqual([]);

@@ -21,7 +21,8 @@ export const prototypeBar = {
     "mx-auto flex h-full w-full max-w-7xl items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
   tag: "me-2 flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-semibold tracking-[0.12em] text-white/55 uppercase",
   link: "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full px-3 text-xs whitespace-nowrap text-white/80 ring-1 ring-white/15 transition-colors duration-150 ring-inset hover:bg-white/10 hover:text-white aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-[#1b1a17]",
-  linkActive: "bg-white font-semibold text-[#1b1a17] hover:bg-white hover:text-[#1b1a17]",
+  linkActive:
+    "bg-white font-semibold text-[#1b1a17] hover:bg-white hover:text-[#1b1a17]",
 };
 
 // ─── Application header (fixed top bar) ────────────────────────────────────
@@ -205,8 +206,7 @@ export const lens = {
   note: "mt-2 max-w-3xl text-xs leading-relaxed text-[var(--data-ink-soft)]",
   link: "text-[#00699b] underline decoration-1 underline-offset-2 hover:decoration-2",
   /** The warm band that holds the glance (mini-map). */
-  glance:
-    "mt-8 rounded-[24px] bg-[var(--surface-warm)] p-3 sm:p-5",
+  glance: "mt-8 rounded-[24px] bg-[var(--surface-warm)] p-3 sm:p-5",
   glanceHead:
     "mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1",
   glanceTitle: "text-base font-semibold text-[#1a1a1a]",
@@ -220,7 +220,8 @@ export const lens = {
   sectionCount:
     "text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-tight font-light text-[var(--data-ink-soft)] tabular-nums",
   swatch: "inline-block size-3 shrink-0 translate-y-[-0.1em] rounded-[3px]",
-  sectionDesc: "mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base",
+  sectionDesc:
+    "mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base",
   subTitle:
     "mt-6 mb-2 flex items-baseline gap-2 text-sm font-semibold text-[var(--data-ink)]",
   subCount: "font-light tabular-nums text-[var(--data-ink-soft)]",
@@ -235,7 +236,8 @@ export const lens = {
   cardNameDense: "line-clamp-2 text-xs leading-snug text-slate-500",
   cardMeta: "mt-auto flex flex-wrap gap-1 pt-2",
   tag: "inline-flex h-5 items-center rounded-full bg-[var(--surface-warm-strong)] px-2 text-[0.6875rem] font-medium whitespace-nowrap text-[var(--data-ink)]",
-  tagCeb: "inline-flex h-5 items-center rounded-full bg-[#1a1a1a] px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-white",
+  tagCeb:
+    "inline-flex h-5 items-center rounded-full bg-[#1a1a1a] px-2 text-[0.6875rem] font-semibold whitespace-nowrap text-white",
   dot: "inline-block size-2 shrink-0 rounded-full",
   /** Segmented filter (PillToggle of the Results look). */
   toggle:
@@ -256,7 +258,8 @@ export const lens = {
     "flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-t-[24px] border-t-[6px] px-5 pt-4 pb-3 sm:px-6",
   organBody: "px-5 pb-5 sm:px-6",
   tree: "ms-1.5 border-s border-[var(--data-track)] ps-4",
-  treeNode: "relative py-1.5 before:absolute before:top-[1.05rem] before:-start-4 before:h-px before:w-3 before:bg-[var(--data-track)]",
+  treeNode:
+    "relative py-1.5 before:absolute before:top-[1.05rem] before:-start-4 before:h-px before:w-3 before:bg-[var(--data-track)]",
   treeSummary:
     "flex cursor-pointer list-none items-baseline gap-2 text-sm font-semibold text-[var(--data-ink)] [&::-webkit-details-marker]:hidden",
   treeLeaves: "mt-2 mb-1",

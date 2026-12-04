@@ -15,7 +15,11 @@ import { homeVersions, selectVersion, versionHref } from "./registry";
 export function PrototypeBar() {
   const onHome = usePathname() === "/";
   return (
-    <nav aria-label="Prototype versions" className={prototypeBar.bar} data-src-ignore="">
+    <nav
+      aria-label="Prototype versions"
+      className={prototypeBar.bar}
+      data-src-ignore=""
+    >
       <div className={prototypeBar.inner}>
         <p className={prototypeBar.tag}>
           <FlaskConical aria-hidden className="size-3.5" />
@@ -40,7 +44,11 @@ function ActiveLinks() {
 function Links({ active }: { active: string }) {
   // The Sources flag changes with history.replaceState (no navigation), so
   // subscribe to its event as well.
-  const sources = useSyncExternalStore(subscribeSources, readSources, () => false);
+  const sources = useSyncExternalStore(
+    subscribeSources,
+    readSources,
+    () => false,
+  );
   return homeVersions.options.map((option) => (
     <Link
       key={option.id}

@@ -40,16 +40,28 @@ function Leaf({ entity, organ }: { entity: Entity; organ: string }) {
   return (
     <li>
       <button type="button" className={lens.leaf} onClick={() => open(entity)}>
-        <Src kind="data" from="un-entities.json: entity" className={lens.leafCode}>
+        <Src
+          kind="data"
+          from="un-entities.json: entity"
+          className={lens.leafCode}
+        >
           {displayCode(entity)}
         </Src>
         {entity.entity_long && entity.entity_long !== entity.entity && (
-          <Src kind="data" from="un-entities.json: entity_long" className={lens.leafName}>
+          <Src
+            kind="data"
+            from="un-entities.json: entity_long"
+            className={lens.leafName}
+          >
             {entity.entity_long}
           </Src>
         )}
         {others.length > 0 && (
-          <Src kind="data" from="un-entities.json: un_principal_organ" className={lens.leafNote}>
+          <Src
+            kind="data"
+            from="un-entities.json: un_principal_organ"
+            className={lens.leafNote}
+          >
             also under {others.join(", ")}
           </Src>
         )}
@@ -65,8 +77,11 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
   const groups = groupBy(
     bodies,
     (entity) =>
-      entity.category ?? (organ === "Secretariat" ? "Departments and Offices" : ""),
-    organ === "Secretariat" ? ["Departments and Offices"] : categoryOrder(organ),
+      entity.category ??
+      (organ === "Secretariat" ? "Departments and Offices" : ""),
+    organ === "Secretariat"
+      ? ["Departments and Offices"]
+      : categoryOrder(organ),
   );
   const links = chartLinkCards.filter((card) =>
     card.un_principal_organ.includes(organ),
@@ -92,7 +107,12 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
         </Src>
         {config?.labelLink && (
           <Src kind="repo" from="constants.ts principalOrganConfigs.labelLink">
-            <a href={config.labelLink} target="_blank" rel="noopener noreferrer" className={lens.externalLink}>
+            <a
+              href={config.labelLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={lens.externalLink}
+            >
               Website <ExternalLink aria-hidden className="size-3" />
             </a>
           </Src>
@@ -100,7 +120,12 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
       </div>
       <div className={lens.organBody}>
         {organ === "Trusteeship Council" && (
-          <Src kind="repo" from="constants.ts footnoteDefinitions[4]" as="p" className="text-sm text-slate-600">
+          <Src
+            kind="repo"
+            from="constants.ts footnoteDefinitions[4]"
+            as="p"
+            className="text-sm text-slate-600"
+          >
             {footnoteDefinitions[4]}
           </Src>
         )}
@@ -113,11 +138,19 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
                     <Src kind="data" from="un-entities.json: category">
                       {category || organ}
                     </Src>
-                    <Src kind="data" from="un-entities.json: count of rows" className={lens.subCount}>
+                    <Src
+                      kind="data"
+                      from="un-entities.json: count of rows"
+                      className={lens.subCount}
+                    >
                       {list.length}
                     </Src>
                     {list.length > FOLD_AT && (
-                      <Src kind="agent" from="lens copy" className="text-xs font-normal text-[#00699b]">
+                      <Src
+                        kind="agent"
+                        from="lens copy"
+                        className="text-xs font-normal text-[#00699b]"
+                      >
                         show or hide
                       </Src>
                     )}
@@ -134,12 +167,25 @@ function OrganTree({ organ, color }: { organ: string; color: string }) {
         )}
         {links.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-x-2">
-            <Src kind="agent" from="lens copy" className="py-1 text-xs text-[var(--data-ink-soft)]">
+            <Src
+              kind="agent"
+              from="lens copy"
+              className="py-1 text-xs text-[var(--data-ink-soft)]"
+            >
               More on un.org:
             </Src>
             {links.map((card) => (
-              <Src key={card.entity} kind="repo" from="constants.ts placeholderEntities">
-                <a href={card.entity_link} target="_blank" rel="noopener noreferrer" className={lens.externalLink}>
+              <Src
+                key={card.entity}
+                kind="repo"
+                from="constants.ts placeholderEntities"
+              >
+                <a
+                  href={card.entity_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={lens.externalLink}
+                >
                   {chipTooltips[card.entity] ?? card.entity}
                   <ExternalLink aria-hidden className="size-3" />
                 </a>
@@ -189,14 +235,16 @@ export default function OrgansView() {
           as="p"
           className={lens.note}
         >
-          {shown.length} entities. {dual.length > 0 && (
+          {shown.length} entities.{" "}
+          {dual.length > 0 && (
             <>
-              {dual.map(displayCode).join(" and ")} {dual.length === 1 ? "is" : "are"} under two organs and
-              show twice.{" "}
+              {dual.map(displayCode).join(" and ")}{" "}
+              {dual.length === 1 ? "is" : "are"} under two organs and show
+              twice.{" "}
             </>
           )}
-          The {organizationCount} organizations (funds and programmes,
-          agencies and others) are in “Organizations only”.
+          The {organizationCount} organizations (funds and programmes, agencies
+          and others) are in “Organizations only”.
         </Src>
       </LensHeader>
       {PRINCIPAL_ORGANS.map((organ) => (

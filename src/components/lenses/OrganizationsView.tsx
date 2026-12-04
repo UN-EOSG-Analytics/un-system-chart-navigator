@@ -6,7 +6,13 @@ import { chartEntities, classify, organizations } from "@/lib/lenses";
 import { lens } from "@/lib/styles";
 import Link from "next/link";
 import { useState } from "react";
-import { EntityCard, LensHeader, Segmented, Swatch, displayCode } from "./shared";
+import {
+  EntityCard,
+  LensHeader,
+  Segmented,
+  Swatch,
+  displayCode,
+} from "./shared";
 
 type Filter = "all" | "ceb";
 
@@ -65,11 +71,16 @@ export default function OrganizationsView() {
             as="p"
             className="text-sm text-slate-600"
           >
-            The Chief Executives Board has {cebAll.length} members in the
-            chart. {cebElsewhere.length === 1 ? "One is" : `${cebElsewhere.length} are`}{" "}
+            The Chief Executives Board has {cebAll.length} members in the chart.{" "}
+            {cebElsewhere.length === 1
+              ? "One is"
+              : `${cebElsewhere.length} are`}{" "}
             in another type:{" "}
             {cebElsewhere
-              .map((entity) => `${displayCode(entity)} (${SYSTEM_TYPES.find((t) => t.id === classify(entity))!.label})`)
+              .map(
+                (entity) =>
+                  `${displayCode(entity)} (${SYSTEM_TYPES.find((t) => t.id === classify(entity))!.label})`,
+              )
               .join(", ")}
             .
           </Src>
@@ -80,7 +91,11 @@ export default function OrganizationsView() {
         const list = rows.filter((entity) => classify(entity) === type.id);
         if (list.length === 0) return null;
         return (
-          <section key={type.id} id={`type-${type.id}`} className={lens.section}>
+          <section
+            key={type.id}
+            id={`type-${type.id}`}
+            className={lens.section}
+          >
             <div className={lens.sectionHead}>
               <Swatch color={type.color} />
               <Src
@@ -92,7 +107,11 @@ export default function OrganizationsView() {
               >
                 {type.label}
               </Src>
-              <Src kind="data" from="un-entities.json: count of rows" className={lens.sectionCount}>
+              <Src
+                kind="data"
+                from="un-entities.json: count of rows"
+                className={lens.sectionCount}
+              >
                 {list.length}
               </Src>
             </div>
@@ -114,20 +133,41 @@ export default function OrganizationsView() {
       })}
 
       <aside className={lens.aside} aria-label="Not in this view">
-        <Src kind="agent" from="lens copy" as="p" className="font-semibold text-[#1a1a1a]">
+        <Src
+          kind="agent"
+          from="lens copy"
+          as="p"
+          className="font-semibold text-[#1a1a1a]"
+        >
           Not in this view
         </Src>
         <ul className={lens.asideList}>
           {otherTypes.map((type) => (
             <li key={type.id}>
               <Link
-                href={type.id === "organ-bodies" ? "/?view=organs" : `/?view=types#type-${type.id}`}
+                href={
+                  type.id === "organ-bodies"
+                    ? "/?view=organs"
+                    : `/?view=types#type-${type.id}`
+                }
                 className={lens.asideItem}
               >
-                <Src kind="data" from="un-entities.json: count of rows" className={lens.asideCount}>
-                  {chartEntities.filter((entity) => classify(entity) === type.id).length}
+                <Src
+                  kind="data"
+                  from="un-entities.json: count of rows"
+                  className={lens.asideCount}
+                >
+                  {
+                    chartEntities.filter(
+                      (entity) => classify(entity) === type.id,
+                    ).length
+                  }
                 </Src>
-                <Src kind="data" from="components/minimap/data.ts SYSTEM_TYPES.label" className="mt-1 text-sm">
+                <Src
+                  kind="data"
+                  from="components/minimap/data.ts SYSTEM_TYPES.label"
+                  className="mt-1 text-sm"
+                >
                   {type.label}
                 </Src>
               </Link>

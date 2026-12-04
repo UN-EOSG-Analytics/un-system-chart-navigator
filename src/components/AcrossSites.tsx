@@ -35,7 +35,10 @@ export default function AcrossSites({ code }: { code: string }) {
                 data-src-from={link.from}
                 data-src-note="Link shown because the code is in the site's published list (scripts/prepare-sister-sites.mjs)."
               >
-                <ArrowUpRight aria-hidden className="mt-0.5 size-4 shrink-0 text-[#00699b]" />
+                <ArrowUpRight
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-[#00699b]"
+                />
                 <span className="flex flex-col">
                   <span className={acrossSites.site}>{link.siteName}</span>
                   <span className={acrossSites.label}>{link.label}</span>
