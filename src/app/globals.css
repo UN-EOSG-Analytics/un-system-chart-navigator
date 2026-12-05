@@ -44,6 +44,20 @@
 
   --color-un-system-gray: #ededee;
   --color-un-system-gray-dark: #d1d3d4;
+
+  /* Prototype bar height (src/components/prototype); 0 removes it. */
+  --proto-bar-h: 2.25rem;
+
+  /* Tokens of the Results look used by the prototype lenses (mirror of
+     results/src/components/look/tokens.css; later @un-eosg/ui). */
+  --data-ink: #3b3936;
+  --data-ink-soft: #8a857d;
+  --data-track: #e8e4dc;
+  --surface-warm: #f7f5f1;
+  --surface-warm-strong: #f3efe8;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px -6px rgb(0 0 0 / 0.1);
+  --shadow-lift:
+    0 2px 4px rgb(0 0 0 / 0.06), 0 14px 32px -12px rgb(0 0 0 / 0.22);
 }
 
 @theme inline {
