@@ -144,6 +144,10 @@ export const entityChip = {
     "tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]",
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
+  /** Chip plus its "Also under the …" caption, kept together on one line */
+  jointWrapper: "inline-flex items-center gap-1.5",
+  /** Quiet caption beside the chip of a body shown under two organs */
+  jointCaption: "text-[11px] leading-none text-gray-500 sm:text-xs",
 };
 
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
@@ -172,6 +176,17 @@ export const entityModal = {
   /** Clickable link row (website, socials, reports, etc.) */
   linkItem:
     "-ml-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 pr-3 pl-2 text-un-blue transition-opacity duration-200 hover:bg-un-blue/10",
+  /** Host shown after an outbound link's label (e.g. "www.un.org") */
+  linkHost: "ml-auto shrink-0 pl-3 text-xs text-gray-500",
+  /** "On the chart" path line (organ › heading › category) */
+  chartPath: "text-sm leading-snug text-gray-900",
+  /** Disclaimer beneath the outbound link(s) of an external list */
+  disclaimer:
+    "mr-2 -ml-1 rounded-lg border border-gray-200 bg-gray-50 px-5 py-3 text-sm leading-relaxed text-gray-700",
+  /** One governing body inside the entity sidebar */
+  governingBody: "-ml-1 rounded-lg border border-gray-200 px-4 py-3",
+  /** Governing body name */
+  governingBodyName: "text-base leading-snug font-medium text-gray-900",
   /** Scrollable body content area */
   body: "space-y-6 px-5 pt-4 pb-6 sm:px-7 sm:pt-5 sm:pb-8",
 };

@@ -5,7 +5,6 @@ import {
   categoryOverrideForOrgan,
   categoryOrderByPrincipalOrgan,
   chipDisplayNames,
-  externalLinkEntities,
   hideCategoryForOrgan,
   placeholderEntities,
   principalOrganConfigs,
@@ -30,11 +29,11 @@ import {
 import {
   KeyboardEvent,
   MouseEvent,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { isShownOnMobile } from "@/lib/entities";
 import Footnote from "./Footnote";
 import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
@@ -50,7 +49,6 @@ interface PrincipalOrganSectionProps {
   entities: Entity[];
   onEntityClick: (entitySlug: string) => void;
   showReviewBorders?: boolean;
-  forceExpanded?: boolean;
 }
 
 export default function PrincipalOrganSection({
@@ -58,7 +56,6 @@ export default function PrincipalOrganSection({
   entities,
   onEntityClick,
   showReviewBorders = false,
-  forceExpanded,
 }: PrincipalOrganSectionProps) {
   const organConfig = principalOrganConfigs[groupKey];
   const groupLabel = organConfig?.label || groupKey;
@@ -80,16 +77,6 @@ export default function PrincipalOrganSection({
     organConfig?.defaultCollapsed !== true,
   );
 
-  useEffect(() => {
-    if (forceExpanded !== undefined) {
-      savedPositions.current.clear();
-      chipRefs.current.forEach((el, key) => {
-        savedPositions.current.set(key, el.getBoundingClientRect());
-      });
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsExpanded(forceExpanded);
-    }
-  }, [forceExpanded]);
   const contentId = `principal-organ-${principalOrganSlugs[groupKey] || groupKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
   // Check if categories are defined for this organ
@@ -327,30 +314,14 @@ export default function PrincipalOrganSection({
                         else chipRefs.current.delete(entity.entity);
                       }}
                       type="button"
-                      onClick={() => {
-                        const externalLink =
-                          externalLinkEntities[entity.entity];
-                        if (externalLink) {
-                          window.open(
-                            externalLink,
-                            "_blank",
-                            "noopener,noreferrer",
-                          );
-                        } else {
-                          onEntityClick(createEntitySlug(entity.entity));
-                        }
-                      }}
-                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${!entity.is_on_pdf ? "hidden sm:block" : ""}`}
+                      onClick={() =>
+                        onEntityClick(createEntitySlug(entity.entity))
+                      }
+                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${isShownOnMobile(entity) ? "" : "hidden sm:block"}`}
                       aria-label={`View details for ${entity.entity_long || entity.entity}`}
                       style={{ background: getCollapsedChipBackground(entity) }}
                     >
                       {chipDisplayNames[entity.entity] ?? entity.entity}
-                      {externalLinkEntities[entity.entity] && (
-                        <ExternalLinkIcon
-                          className="ml-[0.2em] inline-block h-[0.75em] w-[0.75em] shrink-0 -translate-y-[0.1em] align-middle"
-                          aria-hidden="true"
-                        />
-                      )}
                     </button>
                   </EntityTooltip>
                 ))}
@@ -382,30 +353,14 @@ export default function PrincipalOrganSection({
                         else chipRefs.current.delete(entity.entity);
                       }}
                       type="button"
-                      onClick={() => {
-                        const externalLink =
-                          externalLinkEntities[entity.entity];
-                        if (externalLink) {
-                          window.open(
-                            externalLink,
-                            "_blank",
-                            "noopener,noreferrer",
-                          );
-                        } else {
-                          onEntityClick(createEntitySlug(entity.entity));
-                        }
-                      }}
-                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${!entity.is_on_pdf ? "hidden sm:block" : ""}`}
+                      onClick={() =>
+                        onEntityClick(createEntitySlug(entity.entity))
+                      }
+                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${isShownOnMobile(entity) ? "" : "hidden sm:block"}`}
                       aria-label={`View details for ${entity.entity_long || entity.entity}`}
                       style={{ background: getCollapsedChipBackground(entity) }}
                     >
                       {entity.entity}
-                      {externalLinkEntities[entity.entity] && (
-                        <ExternalLinkIcon
-                          className="ml-[0.2em] inline-block h-[0.75em] w-[0.75em] shrink-0 -translate-y-[0.1em] align-middle"
-                          aria-hidden="true"
-                        />
-                      )}
                     </button>
                   </EntityTooltip>
                 ))}

@@ -3,7 +3,9 @@ import {
   categoryFootnotes,
   categoryLinks,
   categoryOrderByPrincipalOrgan,
+  categoryDisplayNames,
   entityFootnotes,
+  jointOrganCaption,
   principalOrganConfigs,
 } from "@/lib/constants";
 import { clsx, type ClassValue } from "clsx";
@@ -332,6 +334,18 @@ export function getCategoryLink(
 }
 
 /**
+ * Heading text of a category within a principal organ section: the
+ * `categoryDisplayNames` override, else the category itself.
+ */
+export function getCategoryDisplayName(
+  principalOrgan: string | null,
+  category: string,
+): string {
+  if (!principalOrgan) return category;
+  return categoryDisplayNames[`${principalOrgan}|${category}`] ?? category;
+}
+
+/**
  * Get footnote numbers for a specific entity
  * @param entityShortName - The entity's short name (e.g., "HLPF")
  * @returns Array of footnote numbers or null if no footnotes exist
@@ -365,4 +379,58 @@ export function getSortedCategories(
     // Fallback to alphabetical if same order or not configured
     return a.localeCompare(b);
   });
+}
+
+/**
+ * Caption for a chip whose entity the chart places under more than one
+ * principal organ, naming the organ(s) other than the section it is shown in
+ * (e.g. PBC in the General Assembly: "Also under the Security Council").
+ * Returns null for entities under a single organ.
+ */
+export function getJointOrganCaption(
+  entity: { un_principal_organ: string[] | string | null },
+  shownUnder: string,
+): string | null {
+  const organs = normalizePrincipalOrgan(entity.un_principal_organ);
+  if (!organs || organs.length < 2 || !organs.includes(shownUnder)) return null;
+  const others = organs
+    .filter((organ) => organ !== shownUnder)
+    .map((organ) => principalOrganConfigs[organ]?.label ?? organ);
+  return jointOrganCaption(others);
+}
+
+/**
+ * Where an entity stands on the chart, as the chart's own headings: one path
+ * per principal organ it is shown under, e.g. ["General Assembly",
+ * "Subsidiary organs", "Intergovernmental and Expert Bodies", …]. Blank
+ * categories and suppressed subcategories are left out.
+ */
+export function getChartPlacement(entity: {
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  subcategory: string | null;
+}): string[][] {
+  const organs = normalizePrincipalOrgan(entity.un_principal_organ) ?? [];
+  return organs.map((organ) => {
+    const config = principalOrganConfigs[organ];
+    const path = [config?.label ?? organ];
+    if (config?.sectionHeading) {
+      const heading = config.sectionHeading.toLowerCase();
+      path.push(heading.charAt(0).toUpperCase() + heading.slice(1));
+    }
+    if (!config?.skipCategoryLayer && entity.category?.trim()) {
+      path.push(getCategoryDisplayName(organ, entity.category).trim());
+      if (entity.subcategory?.trim()) path.push(entity.subcategory.trim());
+    }
+    return path;
+  });
+}
+
+/** Host name of a URL for display beside an outbound link ("www.un.org"). */
+export function getLinkHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
 }

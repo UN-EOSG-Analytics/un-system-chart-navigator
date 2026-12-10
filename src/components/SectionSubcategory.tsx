@@ -13,6 +13,8 @@ interface SubcategorySectionProps {
   customTextColor?: string;
   showReviewBorders?: boolean;
   chipRefs?: RefObject<Map<string, HTMLButtonElement>>;
+  /** Principal organ section the chips are rendered in */
+  groupKey?: string;
 }
 
 /**
@@ -42,6 +44,7 @@ export default function SubcategorySection({
   customTextColor,
   showReviewBorders = false,
   chipRefs,
+  groupKey,
 }: SubcategorySectionProps) {
   if (entities.length === 0) return null;
 
@@ -91,6 +94,7 @@ export default function SubcategorySection({
         customTextColor={customTextColor}
         showReviewBorders={showReviewBorders}
         chipRefs={chipRefs}
+        groupKey={groupKey}
       />
     </div>
   );

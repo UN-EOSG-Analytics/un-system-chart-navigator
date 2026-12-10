@@ -1,6 +1,12 @@
 import { Entity, EntityFilters } from "@/types/entity";
 import entitiesData from "../../public/un-entities.json";
-import { hiddenDisplayCategoryGroups, placeholderEntities } from "./constants";
+import pdfEntitiesList from "../data/pdf-entities.json";
+import {
+  featureFlags,
+  governingBodies,
+  hiddenDisplayCategoryGroups,
+  placeholderEntities,
+} from "./constants";
 import { createEntitySlug, parseEntityAliases } from "./utils";
 
 /**
@@ -44,6 +50,40 @@ function shouldHideEntityFromDisplay(entity: Entity): boolean {
   );
 }
 
+/** One entry of `src/data/pdf-entities.json`. */
+export interface PdfEntityEntry {
+  /** Data `entity` id */
+  id: string;
+  /** The PDF chart item it corresponds to */
+  pdfItem: string;
+  /** Where the mapping is not one-to-one */
+  note?: string;
+}
+
+/** Data ids kept when `featureFlags.pdfEntitiesOnly` is on, with their PDF item. */
+export const pdfEntityEntries: PdfEntityEntry[] = pdfEntitiesList.entries;
+const pdfEntityIds = new Set(pdfEntityEntries.map((entry) => entry.id));
+
+/** Every data row, parsed (unfiltered). Used to look up governing bodies. */
+const allDataEntities: Entity[] = (
+  entitiesData as Record<string, unknown>[]
+).map(
+  (entity) =>
+    ({
+      ...entity,
+      un_principal_organ: parseUnPrincipalOrgan(entity.un_principal_organ),
+    }) as Entity,
+);
+
+/** Whether a data entity is shown as an entry of the chart. */
+function isChartEntry(entity: Entity): boolean {
+  if (shouldHideEntityFromDisplay(entity)) return false;
+  // Governing bodies are shown inside their entity's sidebar instead.
+  if (entity.entity in governingBodies) return false;
+  if (featureFlags.pdfEntitiesOnly) return pdfEntityIds.has(entity.entity);
+  return true;
+}
+
 /**
  * Pre-loaded array of all UN System entities.
  * Data is imported from un-entities.json at build time for optimal performance.
@@ -54,19 +94,39 @@ function shouldHideEntityFromDisplay(entity: Entity): boolean {
  * Use this for operations requiring the full dataset.
  */
 export const entities: Entity[] = [
-  ...((entitiesData as Record<string, unknown>[])
-    .map(
-      (entity) =>
-        ({
-          ...entity,
-          un_principal_organ: parseUnPrincipalOrgan(entity.un_principal_organ),
-        }) as Entity,
-    )
-    .filter((entity) => !shouldHideEntityFromDisplay(entity)) as Entity[]),
+  ...allDataEntities.filter(isChartEntry),
   // Hardcoded display-only placeholders — not in Airtable or the dataset.
   // Cast via unknown: only the fields used for rendering are present.
   ...(placeholderEntities as unknown as Entity[]),
 ];
+
+const placeholderNames = new Set(placeholderEntities.map((p) => p.entity));
+
+/** Whether an entity is a display-only placeholder card (see `constants.ts`). */
+export const isPlaceholderEntity = (entity: Entity): boolean =>
+  placeholderNames.has(entity.entity);
+
+/** Placeholder config of an entity, or null for data entities. */
+export const getPlaceholder = (entity: Entity) =>
+  placeholderEntities.find((p) => p.entity === entity.entity) ?? null;
+
+/**
+ * Whether an entity's chip is shown at phone widths. When only PDF entities
+ * are shown, every entry is on the PDF; otherwise the data's `is_on_pdf` decides.
+ */
+export const isShownOnMobile = (entity: Entity): boolean =>
+  featureFlags.pdfEntitiesOnly || entity.is_on_pdf === true;
+
+/**
+ * Governing bodies of an entity (from `governingBodies` in constants), as
+ * data records, in config order.
+ */
+export function getGoverningBodies(entity: Entity): Entity[] {
+  return Object.entries(governingBodies)
+    .filter(([, governed]) => governed.includes(entity.entity))
+    .map(([id]) => allDataEntities.find((e) => e.entity === id))
+    .filter((e): e is Entity => e !== undefined);
+}
 
 /**
  * Pre-computed map of entity slugs to entity objects for O(1) lookups.
@@ -135,7 +195,15 @@ export function getEntities(options?: {
 
       // Search in aliases
       const aliases = parseEntityAliases(entity.entity_aliases);
-      return aliases.some((alias) => alias.toLowerCase().includes(searchTerm));
+      if (aliases.some((alias) => alias.toLowerCase().includes(searchTerm)))
+        return true;
+
+      // Search in the entity's governing bodies (shown in its sidebar)
+      return getGoverningBodies(entity).some(
+        (body) =>
+          body.entity.toLowerCase().includes(searchTerm) ||
+          (body.entity_long?.toLowerCase().includes(searchTerm) ?? false),
+      );
     });
   }
 

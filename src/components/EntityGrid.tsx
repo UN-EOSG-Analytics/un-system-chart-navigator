@@ -17,17 +17,17 @@ import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
 
+// Sections no longer collapse, so a legacy `?expand=` param is accepted and
+// dropped from the URL on the first rewrite.
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
-  allExpanded?: boolean | undefined,
 ): string {
   const parts: string[] = [];
   if (currentEntityParam)
     parts.push(`entity=${encodeURIComponent(currentEntityParam)}`);
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
-  if (allExpanded === true) parts.push("expand=true");
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
 
@@ -41,7 +41,6 @@ export default function EntitiesGrid() {
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
-  const [allExpanded, setAllExpanded] = useState<boolean | undefined>(undefined);
   const [hydrated, setHydrated] = useState(false);
 
   // Read URL params once, after hydration
@@ -51,19 +50,14 @@ export default function EntitiesGrid() {
     // params can only be read here, after the first client render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
-    setAllExpanded(params.get("expand") === "true" ? true : undefined);
     setHydrated(true);
   }, []);
 
   // Debounce timer for URL updates
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const allExpandedRef = useRef(allExpanded);
-  useEffect(() => {
-    allExpandedRef.current = allExpanded;
-  }, [allExpanded]);
 
   const updateUrl = useCallback((query: string) => {
-    const newUrl = buildFilterUrl(query, null, allExpandedRef.current);
+    const newUrl = buildFilterUrl(query, null);
     window.history.replaceState(null, "", newUrl);
   }, []);
 
@@ -87,20 +81,15 @@ export default function EntitiesGrid() {
   useEffect(() => {
     if (!hydrated) return;
     const params = new URLSearchParams(window.location.search);
-    const newUrl = buildFilterUrl(
-      searchQuery,
-      params.get("entity"),
-      allExpanded,
-    );
+    const newUrl = buildFilterUrl(searchQuery, params.get("entity"));
     window.history.replaceState(null, "", newUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allExpanded, hydrated]);
+  }, [hydrated]);
 
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
-      setAllExpanded(params.get("expand") === "true" ? true : undefined);
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -232,8 +221,6 @@ export default function EntitiesGrid() {
           }
         }}
         onReset={handleReset}
-        allExpanded={allExpanded}
-        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
       />
 
       {visibleEntities.length === 0 ? (
@@ -254,7 +241,6 @@ export default function EntitiesGrid() {
                 entities={entitiesInGroup}
                 onEntityClick={handleEntityClick}
                 showReviewBorders={showReviewBorders}
-                forceExpanded={allExpanded}
               />
             );
           })}

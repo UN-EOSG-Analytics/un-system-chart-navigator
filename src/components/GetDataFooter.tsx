@@ -1,6 +1,6 @@
 "use client";
 
-import { footnoteDefinitions } from "@/lib/constants";
+import { featureFlags, footnoteDefinitions } from "@/lib/constants";
 import meta from "../../public/un-entities-meta.json";
 import {
   Check,
@@ -23,6 +23,11 @@ const lastUpdated = new Date(
   month: "long",
   year: "numeric",
 });
+
+// The PDF-entities version links the filtered copies written by
+// scripts/generate-pdf-data.js (no Excel copy), so the downloads hold exactly
+// the entries the chart shows.
+const dataDir = featureFlags.pdfEntitiesOnly ? "/pdf-entities" : "";
 
 export default function DataDownloadBar() {
   const [showDownloadOptions, setShowDownloadOptions] =
@@ -107,7 +112,7 @@ export default function DataDownloadBar() {
               <div className="absolute bottom-full -left-1 z-10 mb-1 min-w-35 rounded-lg bg-white px-1.5 py-1.5 shadow-lg">
                 <div className="mb-1 flex items-stretch">
                   <a
-                    href="/un-entities.json"
+                    href={`${dataDir}/un-entities.json`}
                     download={`${
                       new Date().toISOString().split("T")[0]
                     }_un-entities.json`}
@@ -122,7 +127,7 @@ export default function DataDownloadBar() {
                     onClick={() =>
                       handleCopyLink(
                         "json",
-                        `${window.location.origin}/un-entities.json`,
+                        `${window.location.origin}${dataDir}/un-entities.json`,
                       )
                     }
                     className="flex w-8 items-center justify-center rounded-lg text-gray-600 transition-all outline-none hover:bg-gray-50 hover:text-un-blue focus:outline-none"
@@ -138,7 +143,7 @@ export default function DataDownloadBar() {
                 </div>
                 <div className="mb-1 flex items-stretch">
                   <a
-                    href="/un-entities.csv"
+                    href={`${dataDir}/un-entities.csv`}
                     download={`${
                       new Date().toISOString().split("T")[0]
                     }_un-entities.csv`}
@@ -153,7 +158,7 @@ export default function DataDownloadBar() {
                     onClick={() =>
                       handleCopyLink(
                         "csv",
-                        `${window.location.origin}/un-entities.csv`,
+                        `${window.location.origin}${dataDir}/un-entities.csv`,
                       )
                     }
                     className="flex w-8 items-center justify-center rounded-lg text-gray-600 transition-all outline-none hover:bg-gray-50 hover:text-un-blue focus:outline-none"
@@ -167,37 +172,39 @@ export default function DataDownloadBar() {
                     )}
                   </button>
                 </div>
-                <div className="flex items-stretch">
-                  <a
-                    href="/un-entities.xlsx"
-                    download={`${
-                      new Date().toISOString().split("T")[0]
-                    }_un-entities.xlsx`}
-                    onClick={() => handleDownload("Excel")}
-                    className="flex flex-1 items-center gap-2 rounded-lg py-2 pr-1 pl-2 text-sm text-gray-600 transition-all hover:bg-gray-50 hover:text-un-blue"
-                    title="Download Excel"
-                  >
-                    <FileSpreadsheet size={16} />
-                    Excel
-                  </a>
-                  <button
-                    onClick={() =>
-                      handleCopyLink(
-                        "xlsx",
-                        `${window.location.origin}/un-entities.xlsx`,
-                      )
-                    }
-                    className="flex w-8 items-center justify-center rounded-lg text-gray-600 transition-all outline-none hover:bg-gray-50 hover:text-un-blue focus:outline-none"
-                    title="Copy link to Excel"
-                    aria-label="Copy link to Excel file"
-                  >
-                    {copiedFormat === "xlsx" ? (
-                      <Check size={14} className="text-green-600" />
-                    ) : (
-                      <Link size={14} />
-                    )}
-                  </button>
-                </div>
+                {!featureFlags.pdfEntitiesOnly && (
+                  <div className="flex items-stretch">
+                    <a
+                      href={`${dataDir}/un-entities.xlsx`}
+                      download={`${
+                        new Date().toISOString().split("T")[0]
+                      }_un-entities.xlsx`}
+                      onClick={() => handleDownload("Excel")}
+                      className="flex flex-1 items-center gap-2 rounded-lg py-2 pr-1 pl-2 text-sm text-gray-600 transition-all hover:bg-gray-50 hover:text-un-blue"
+                      title="Download Excel"
+                    >
+                      <FileSpreadsheet size={16} />
+                      Excel
+                    </a>
+                    <button
+                      onClick={() =>
+                        handleCopyLink(
+                          "xlsx",
+                          `${window.location.origin}${dataDir}/un-entities.xlsx`,
+                        )
+                      }
+                      className="flex w-8 items-center justify-center rounded-lg text-gray-600 transition-all outline-none hover:bg-gray-50 hover:text-un-blue focus:outline-none"
+                      title="Copy link to Excel"
+                      aria-label="Copy link to Excel file"
+                    >
+                      {copiedFormat === "xlsx" ? (
+                        <Check size={14} className="text-green-600" />
+                      ) : (
+                        <Link size={14} />
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

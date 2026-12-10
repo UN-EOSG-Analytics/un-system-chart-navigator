@@ -1,7 +1,6 @@
 import {
   affiliatedEntities,
   chipDisplayNames,
-  externalLinkEntities,
   principalOrganConfigs,
 } from "@/lib/constants";
 import {
@@ -11,10 +10,10 @@ import {
   normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
-import { ExternalLink as ExternalLinkIcon } from "lucide-react";
 import { RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
+import { getJointOrganCaption } from "@/lib/utils";
 
 interface EntityGridProps {
   entities: Entity[];
@@ -23,6 +22,8 @@ interface EntityGridProps {
   customTextColor?: string;
   showReviewBorders?: boolean;
   chipRefs?: RefObject<Map<string, HTMLButtonElement>>;
+  /** Principal organ section the chips are rendered in */
+  groupKey?: string;
 }
 
 function getChipBackground(
@@ -82,6 +83,7 @@ export default function EntityContainer({
   customTextColor = "text-black",
   showReviewBorders = false,
   chipRefs,
+  groupKey,
 }: EntityGridProps) {
   return (
     <div className={entityChip.container}>
@@ -100,7 +102,12 @@ export default function EntityContainer({
                 ? "rounded-r-none rounded-l-full"
                 : "rounded-full";
 
-        return (
+        const jointCaption = groupKey
+          ? getJointOrganCaption(entity, groupKey)
+          : null;
+        const label = entity.entity_long || entity.entity;
+
+        const chip = (
           <EntityTooltip key={entity.entity} entity={entity}>
             <button
               ref={(el) => {
@@ -108,14 +115,7 @@ export default function EntityContainer({
                 else chipRefs?.current.delete(entity.entity);
               }}
               type="button"
-              onClick={() => {
-                const externalLink = externalLinkEntities[entity.entity];
-                if (externalLink) {
-                  window.open(externalLink, "_blank", "noopener,noreferrer");
-                } else {
-                  onEntityClick(createEntitySlug(entity.entity));
-                }
-              }}
+              onClick={() => onEntityClick(createEntitySlug(entity.entity))}
               className={cn(
                 customBgColor,
                 customTextColor,
@@ -126,18 +126,29 @@ export default function EntityContainer({
                   entity.review_needed &&
                   "outline-2 outline-red-600",
               )}
-              aria-label={`View details for ${entity.entity_long || entity.entity}`}
+              aria-label={`View details for ${label}${jointCaption ? ` (${jointCaption.toLowerCase()})` : ""}`}
               style={{ background: getChipBackground(entity, customBgColor) }}
             >
               {chipDisplayNames[entity.entity] ?? entity.entity}
-              {externalLinkEntities[entity.entity] && (
-                <ExternalLinkIcon
-                  className="ml-[0.2em] inline-block h-[0.75em] w-[0.75em] shrink-0 -translate-y-[0.1em] align-middle"
-                  aria-hidden="true"
-                />
-              )}
             </button>
           </EntityTooltip>
+        );
+
+        if (!jointCaption) return chip;
+        // A body the chart places under two principal organs (PBC, HLPF): a
+        // quiet caption beside the chip names the other organ, so the second
+        // appearance reads as the same body, not as a second one.
+        return (
+          <span key={entity.entity} className={entityChip.jointWrapper}>
+            {chip}
+            <span
+              className={entityChip.jointCaption}
+              aria-hidden="true"
+              data-joint-caption
+            >
+              {jointCaption}
+            </span>
+          </span>
         );
       })}
     </div>

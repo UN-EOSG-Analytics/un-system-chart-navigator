@@ -1,0 +1,522 @@
+{
+  "_comment": "Data ids kept in the PDF-entities version, each with the item of the published UN System Chart (March 2025, DGC 25-00005) it corresponds to. Edit by hand when a new PDF edition is adopted.",
+  "edition": "UN System Chart, March 2025 (25-00005)",
+  "entries": [
+    {
+      "id": "UNDC",
+      "pdfItem": "Disarmament Commission"
+    },
+    {
+      "id": "HRC",
+      "pdfItem": "Human Rights Council"
+    },
+    {
+      "id": "ILC",
+      "pdfItem": "International Law Commission"
+    },
+    {
+      "id": "JIU",
+      "pdfItem": "Joint Inspection Unit (JIU)"
+    },
+    {
+      "id": "UNCITRAL",
+      "pdfItem": "United Nations Commission on International Trade Law"
+    },
+    {
+      "id": "UNDP",
+      "pdfItem": "UNDP United Nations Development Programme"
+    },
+    {
+      "id": "UNCDF",
+      "pdfItem": "UNCDF United Nations Capital Development Fund"
+    },
+    {
+      "id": "UNV",
+      "pdfItem": "UNV United Nations Volunteers"
+    },
+    {
+      "id": "UNEP",
+      "pdfItem": "UNEP United Nations Environment Programme"
+    },
+    {
+      "id": "UNFPA",
+      "pdfItem": "UNFPA United Nations Population Fund"
+    },
+    {
+      "id": "UN-Habitat",
+      "pdfItem": "UN-HABITAT United Nations Human Settlements Programme"
+    },
+    {
+      "id": "UNICEF",
+      "pdfItem": "UNICEF United Nations Children’s Fund"
+    },
+    {
+      "id": "WFP",
+      "pdfItem": "WFP World Food Programme (UN/FAO)"
+    },
+    {
+      "id": "UNIDIR",
+      "pdfItem": "UNIDIR United Nations Institute for Disarmament Research"
+    },
+    {
+      "id": "UNITAR",
+      "pdfItem": "UNITAR United Nations Institute for Training and Research"
+    },
+    {
+      "id": "UNSSC",
+      "pdfItem": "UNSSC United Nations System Staff College"
+    },
+    {
+      "id": "UNU",
+      "pdfItem": "UNU United Nations University"
+    },
+    {
+      "id": "ITC",
+      "pdfItem": "ITC International Trade Centre (UN/WTO)"
+    },
+    {
+      "id": "UNCTAD",
+      "pdfItem": "UNCTAD United Nations Conference on Trade and Development"
+    },
+    {
+      "id": "UNHCR",
+      "pdfItem": "UNHCR Office of the United Nations High Commissioner for Refugees"
+    },
+    {
+      "id": "UNOPS",
+      "pdfItem": "UNOPS United Nations Office for Project Services"
+    },
+    {
+      "id": "UNRWA",
+      "pdfItem": "UNRWA United Nations Relief and Works Agency for Palestine Refugees in the Near East"
+    },
+    {
+      "id": "UN-Women",
+      "pdfItem": "UN-WOMEN United Nations Entity for Gender Equality and the Empowerment of Women"
+    },
+    {
+      "id": "CTC",
+      "pdfItem": "Counter-Terrorism Committee"
+    },
+    {
+      "id": "MSC",
+      "pdfItem": "Military Staff Committee"
+    },
+    {
+      "id": "CCPCJ",
+      "pdfItem": "Crime Prevention and Criminal Justice"
+    },
+    {
+      "id": "CND",
+      "pdfItem": "Narcotic Drugs"
+    },
+    {
+      "id": "CPD",
+      "pdfItem": "Population and Development"
+    },
+    {
+      "id": "CSTD",
+      "pdfItem": "Science and Technology for Development"
+    },
+    {
+      "id": "CSocD",
+      "pdfItem": "Social Development"
+    },
+    {
+      "id": "StatCom",
+      "pdfItem": "Statistics"
+    },
+    {
+      "id": "CSW",
+      "pdfItem": "Status of Women"
+    },
+    {
+      "id": "UNFF",
+      "pdfItem": "United Nations Forum on Forests"
+    },
+    {
+      "id": "ECA",
+      "pdfItem": "ECA Economic Commission for Africa"
+    },
+    {
+      "id": "ECE",
+      "pdfItem": "ECE Economic Commission for Europe"
+    },
+    {
+      "id": "ECLAC",
+      "pdfItem": "ECLAC Economic Commission for Latin America and the Caribbean"
+    },
+    {
+      "id": "ESCAP",
+      "pdfItem": "ESCAP Economic and Social Commission for Asia and the Pacific"
+    },
+    {
+      "id": "ESCWA",
+      "pdfItem": "ESCWA Economic and Social Commission for Western Asia"
+    },
+    {
+      "id": "CDP",
+      "pdfItem": "Committee for Development Policy"
+    },
+    {
+      "id": "CEPA",
+      "pdfItem": "Committee of Experts on Public Administration"
+    },
+    {
+      "id": "NGO Committee",
+      "pdfItem": "Committee on Non-Governmental Organizations"
+    },
+    {
+      "id": "PFII",
+      "pdfItem": "Permanent Forum on Indigenous Issues"
+    },
+    {
+      "id": "UNAIDS PCB",
+      "pdfItem": "UNAIDS Joint United Nations Programme on HIV/AIDS",
+      "note": "The data record is the UNAIDS Programme Coordinating Board; the PDF prints UNAIDS."
+    },
+    {
+      "id": "UNGEGN",
+      "pdfItem": "UNGEGN United Nations Group of Experts on Geographical Names"
+    },
+    {
+      "id": "UN-GGIM",
+      "pdfItem": "UNGGIM Committee of Experts on Global Geospatial Information Management"
+    },
+    {
+      "id": "UNICRI",
+      "pdfItem": "UNICRI United Nations Interregional Crime and Justice Research Institute"
+    },
+    {
+      "id": "UNRISD",
+      "pdfItem": "UNRISD United Nations Research Institute for Social Development"
+    },
+    {
+      "id": "EOSG",
+      "pdfItem": "EOSG Executive Office of the Secretary-General"
+    },
+    {
+      "id": "DCO",
+      "pdfItem": "DCO Development Coordination Office"
+    },
+    {
+      "id": "DESA",
+      "pdfItem": "DESA Department of Economic and Social Affairs"
+    },
+    {
+      "id": "DGACM",
+      "pdfItem": "DGACM Department for General Assembly and Conference Management"
+    },
+    {
+      "id": "DGC",
+      "pdfItem": "DGC Department of Global Communications"
+    },
+    {
+      "id": "DMSPC",
+      "pdfItem": "DMSPC Department of Management Strategy, Policy and Compliance"
+    },
+    {
+      "id": "DOS",
+      "pdfItem": "DOS Department of Operational Support"
+    },
+    {
+      "id": "DPO",
+      "pdfItem": "DPO Department of Peace Operations"
+    },
+    {
+      "id": "DPPA",
+      "pdfItem": "DPPA Department of Political and Peacebuilding Affairs"
+    },
+    {
+      "id": "DSS",
+      "pdfItem": "DSS Department of Safety and Security"
+    },
+    {
+      "id": "OCHA",
+      "pdfItem": "OCHA Office for the Coordination of Humanitarian Affairs"
+    },
+    {
+      "id": "OCT",
+      "pdfItem": "OCT Office of Counter-Terrorism"
+    },
+    {
+      "id": "ODA",
+      "pdfItem": "ODA Office for Disarmament Affairs"
+    },
+    {
+      "id": "ODET",
+      "pdfItem": "ODET Office for Digital and Emerging Technologies"
+    },
+    {
+      "id": "OHCHR",
+      "pdfItem": "OHCHR Office of the United Nations High Commissioner for Human Rights"
+    },
+    {
+      "id": "OIOS",
+      "pdfItem": "OIOS Office of Internal Oversight Services"
+    },
+    {
+      "id": "OLA",
+      "pdfItem": "OLA Office of Legal Affairs"
+    },
+    {
+      "id": "OOSA",
+      "pdfItem": "OOSA Office for Outer Space Affairs"
+    },
+    {
+      "id": "OSAA",
+      "pdfItem": "OSAA Office of the Special Adviser on Africa"
+    },
+    {
+      "id": "SRSG-CAAC",
+      "pdfItem": "SRSG/CAAC Office of the Special Representative of the Secretary-General for Children and Armed Conflict"
+    },
+    {
+      "id": "SRSG-SVC",
+      "pdfItem": "SRSG/SVC Office of the Special Representative of the Secretary-General on Sexual Violence in Conflict"
+    },
+    {
+      "id": "SRSG-VAC",
+      "pdfItem": "SRSG/VAC Office of the Special Representative of the Secretary-General on Violence Against Children"
+    },
+    {
+      "id": "UNDRR",
+      "pdfItem": "UNDRR United Nations Office for Disaster Risk Reduction"
+    },
+    {
+      "id": "UNODC",
+      "pdfItem": "UNODC United Nations Office on Drugs and Crime"
+    },
+    {
+      "id": "UNOG",
+      "pdfItem": "UNOG United Nations Office at Geneva"
+    },
+    {
+      "id": "UN-OHRLLS",
+      "pdfItem": "UN-OHRLLS Office of the High Representative for the Least Developed Countries, Landlocked Developing Countries and Small Island Developing States"
+    },
+    {
+      "id": "UNON",
+      "pdfItem": "UNON United Nations Office at Nairobi"
+    },
+    {
+      "id": "UNOP",
+      "pdfItem": "UNOP United Nations Office for Partnerships"
+    },
+    {
+      "id": "UNOV",
+      "pdfItem": "UNOV United Nations Office at Vienna"
+    },
+    {
+      "id": "UN Youth",
+      "pdfItem": "UN YOUTH United Nations Youth Office"
+    },
+    {
+      "id": "ICJ",
+      "pdfItem": "International Court of Justice",
+      "note": "Printed as a principal organ heading, not as an item."
+    },
+    {
+      "id": "CTBTO",
+      "pdfItem": "CTBTO Preparatory Commission Preparatory Commission for the Comprehensive Nuclear-Test-Ban Treaty Organization"
+    },
+    {
+      "id": "IAEA",
+      "pdfItem": "IAEA International Atomic Energy Agency"
+    },
+    {
+      "id": "ICC",
+      "pdfItem": "ICC International Criminal Court"
+    },
+    {
+      "id": "IOM",
+      "pdfItem": "IOM International Organization for Migration"
+    },
+    {
+      "id": "ISA",
+      "pdfItem": "ISA International Seabed Authority"
+    },
+    {
+      "id": "ITLOS",
+      "pdfItem": "ITLOS International Tribunal for the Law of the Sea"
+    },
+    {
+      "id": "OPCW",
+      "pdfItem": "OPCW Organization for the Prohibition of Chemical Weapons"
+    },
+    {
+      "id": "WTO",
+      "pdfItem": "WTO World Trade Organization"
+    },
+    {
+      "id": "FAO",
+      "pdfItem": "FAO Food and Agriculture Organization of the United Nations"
+    },
+    {
+      "id": "ICAO",
+      "pdfItem": "ICAO International Civil Aviation Organization"
+    },
+    {
+      "id": "IFAD",
+      "pdfItem": "IFAD International Fund for Agricultural Development"
+    },
+    {
+      "id": "ILO",
+      "pdfItem": "ILO International Labour Organization"
+    },
+    {
+      "id": "IMF",
+      "pdfItem": "IMF International Monetary Fund"
+    },
+    {
+      "id": "IMO",
+      "pdfItem": "IMO International Maritime Organization"
+    },
+    {
+      "id": "ITU",
+      "pdfItem": "ITU International Telecommunication Union"
+    },
+    {
+      "id": "UNESCO",
+      "pdfItem": "UNESCO United Nations Educational, Scientific and Cultural Organization"
+    },
+    {
+      "id": "UNIDO",
+      "pdfItem": "UNIDO United Nations Industrial Development Organization"
+    },
+    {
+      "id": "UN Tourism",
+      "pdfItem": "UN TOURISM World Tourism Organization"
+    },
+    {
+      "id": "UPU",
+      "pdfItem": "UPU Universal Postal Union"
+    },
+    {
+      "id": "WHO",
+      "pdfItem": "WHO World Health Organization"
+    },
+    {
+      "id": "WIPO",
+      "pdfItem": "WIPO World Intellectual Property Organization"
+    },
+    {
+      "id": "WMO",
+      "pdfItem": "WMO World Meteorological Organization"
+    },
+    {
+      "id": "WORLD BANK GROUP",
+      "pdfItem": "WORLD BANK GROUP World Bank Group"
+    },
+    {
+      "id": "PBC",
+      "pdfItem": "Peacebuilding Commission",
+      "note": "Printed once, joined by lines to General Assembly + Security Council; main shows it under both organs."
+    },
+    {
+      "id": "HLPF",
+      "pdfItem": "HLPF High-level Political Forum on Sustainable Development",
+      "note": "Printed once, joined by lines to General Assembly + Economic and Social Council; main shows it under both organs."
+    },
+    {
+      "id": "Fifth Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "First Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "Fourth Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "Second Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "Sixth Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "Third Committee",
+      "pdfItem": "Main Committees",
+      "note": "Kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "MINURSO",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "MINUSCA",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "MONUSCO",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNDOF",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNFICYP",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNIFIL",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNISFA",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNMIK",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNMISS",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNMOGIP",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "UNTSO",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
+    },
+    {
+      "id": "Ethics Office",
+      "pdfItem": "Secretariat, note 7",
+      "note": "Named in note 7 (\"The Secretariat also includes the following offices\"), not printed as an item."
+    },
+    {
+      "id": "OAJ",
+      "pdfItem": "Secretariat, note 7",
+      "note": "Named in note 7 (\"The Secretariat also includes the following offices\"), not printed as an item."
+    },
+    {
+      "id": "UNOMS",
+      "pdfItem": "Secretariat, note 7",
+      "note": "Named in note 7 (\"The Secretariat also includes the following offices\"), not printed as an item."
+    }
+  ]
+}

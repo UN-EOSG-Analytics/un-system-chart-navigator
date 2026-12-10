@@ -6,10 +6,16 @@ import PrincipalOrganField, {
   getPrincipalOrganLabel,
 } from "@/components/PrincipalOrganField";
 import ShareButton from "@/components/ShareButton";
-import { featureFlags } from "@/lib/constants";
-import { generateContributeUrl } from "@/lib/utils";
+import { externalListDisclaimer, featureFlags } from "@/lib/constants";
+import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
+import {
+  generateContributeUrl,
+  getChartPlacement,
+  getLinkHost,
+} from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import {
+  ExternalLink as ExternalLinkIcon,
   BarChart3,
   Book,
   Briefcase,
@@ -278,10 +284,13 @@ export default function EntityModal({
       );
     }
 
+    const placeholder = getPlaceholder(entity);
     return (
       <>
         <div className="pr-20">
-          <span className={entityModal.acronym}>{entity.entity}</span>
+          {(!placeholder || placeholder.kind === "body") && (
+            <span className={entityModal.acronym}>{entity.entity}</span>
+          )}
           <h2 className={entityModal.title}>{entity.entity_long}</h2>
         </div>
         <div className="absolute top-4 right-6 flex items-center gap-1.5">
@@ -313,6 +322,60 @@ export default function EntityModal({
         </div>
       );
     }
+
+    // Display-only placeholder (an external list, or a body with no record)
+    const placeholder = getPlaceholder(entity);
+    if (placeholder) {
+      const isList = placeholder.kind === "list";
+      return (
+        <div className={entityModal.body}>
+          <div>
+            <SubHeader>Overview</SubHeader>
+            <div className="space-y-4">
+              <Field label={getPrincipalOrganLabel(entity.un_principal_organ)}>
+                <PrincipalOrganField
+                  principalOrgan={entity.un_principal_organ}
+                />
+              </Field>
+              <Field label="On the chart">
+                {getChartPlacement(entity).map((path) => (
+                  <p key={path.join("|")} className={entityModal.chartPath}>
+                    {path.join(" › ")}
+                  </p>
+                ))}
+              </Field>
+            </div>
+          </div>
+          <div>
+            <SubHeader>{isList ? "External list" : "Links"}</SubHeader>
+            <div className="space-y-0.5">
+              {placeholder.links.map((link) => (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={entityModal.linkItem}
+                >
+                  <ExternalLinkIcon size={18} className="shrink-0" />
+                  <span className="text-base sm:text-lg">{link.label}</span>
+                  <span className={entityModal.linkHost}>
+                    {getLinkHost(link.url)}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+          {isList && (
+            <p role="note" className={entityModal.disclaimer}>
+              {externalListDisclaimer}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    const governing = getGoverningBodies(entity);
 
     // Full entity content - only if entity exists
     return (
@@ -358,6 +421,39 @@ export default function EntityModal({
           </div>
         </div>
 
+        {/* Governing bodies — shown here instead of as entries of their own */}
+        {governing.length > 0 && (
+          <div>
+            <SubHeader>
+              {governing.length === 1 ? "Governing body" : "Governing bodies"}
+            </SubHeader>
+            <ul className="space-y-2">
+              {governing.map((body) => (
+                <li key={body.entity} className={entityModal.governingBody}>
+                  <span className={entityModal.acronym}>{body.entity}</span>
+                  <p className={entityModal.governingBodyName}>
+                    {body.entity_long}
+                  </p>
+                  {isValidLink(body.entity_link) && (
+                    <a
+                      href={body.entity_link!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${entityModal.linkItem} mt-1`}
+                    >
+                      <Globe size={18} className="shrink-0" />
+                      <span className="text-sm sm:text-base">Website</span>
+                      <span className={entityModal.linkHost}>
+                        {getLinkHost(body.entity_link!)}
+                      </span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Leadership — hidden, do not remove */}
         {false &&
           (() => {
@@ -387,7 +483,7 @@ export default function EntityModal({
                         if (hasPhoto) {
                           return (
                             <div className="ml-0.5 flex items-start gap-4">
-                              <div className="shrink-0 overflow-hidden relative h-20 w-16 rounded-xl bg-gray-100">
+                              <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                                 <Image
                                   src={entity!.head_of_entity_headshot_link!}
                                   alt={`Portrait of ${entity!.head_of_entity_name}`}

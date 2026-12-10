@@ -45,7 +45,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | [`src/lib/constants.ts`](src/lib/constants.ts)         | **Single source of truth** for all configuration: entity display rules, sort orders, principal organ colors, affiliated entity definitions, footnotes                                 |
 | [`src/lib/entities.ts`](src/lib/entities.ts)           | `getAllEntities()`, `searchEntities()`, `getEntityBySlug()` — all entity access goes through here                                                                                     |
 | [`src/types/entity.ts`](src/types/entity.ts)           | `Entity` interface — every field from Airtable/JSON                                                                                                                                   |
-| [`src/lib/entityAliases.ts`](src/lib/entityAliases.ts) | Slug alias resolution for URL canonicalization                                                                                                                                        |
+| [`src/lib/entityAliases.ts`](src/lib/entityAliases.ts) | Slug alias resolution for URL canonicalization (data aliases, plus governing bodies' former slugs → the entity they govern)                                                          |
+| [`src/data/pdf-entities.json`](src/data/pdf-entities.json) | The data ids shown as entries (`featureFlags.pdfEntitiesOnly`): each item of the published PDF chart, the six Main Committees and the peacekeeping operations, each with the PDF item it stands under and a note where the mapping is not one-to-one. Edit by hand when a new PDF edition is adopted |
+| [`scripts/generate-pdf-data.js`](scripts/generate-pdf-data.js) | Writes the "Get data" downloads `public/pdf-entities/un-entities.{json,csv}` (gitignored; same set as the entries) — run from `next.config.ts` on every dev/build. The raw `public/un-entities.*` files stay served but are not linked |
 | [`src/lib/styles.ts`](src/lib/styles.ts)               | Tailwind class strings grouped by layout level (header → filters → layout → organ/category/subcategory sections → chip → modal) — visual tweaks belong here, not inline in components |
 | [`public/un-entities.json`](public/un-entities.json)   | Authoritative entity data — never edit manually; always regenerate via scripts                                                                                                        |
 | [`src/components/ui/`](src/components/ui/)             | shadcn/ui base components — **do not edit directly**                                                                                                                                  |
@@ -135,26 +137,31 @@ agent-browser open "http://localhost:3000/?q=unicef&expand=true&entity=unicef"
 All interactive state lives in URL params — no global state store:
 
 - `?q=unicef` — search query
-- `?expand=true` — all sections expanded (omitted when false)
-- `?entity=unicef` — open entity modal (lowercase slug)
+- `?entity=unicef` — open entity modal (lowercase slug); placeholder cards have their own slug too (e.g. `?entity=sanctions-committees`)
 
-`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search and expand state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
+Sections do not collapse (every organ shows its groups and headings); a legacy `?expand=` param still loads and is dropped from the URL.
+
+`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
 
 ```ts
-window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam, allExpanded));
+window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam));
 ```
 
 ## Configuration Patterns in `constants.ts`
 
 When changing entity display behavior, always use `constants.ts` — never hardcode in components:
 
+- `featureFlags.pdfEntitiesOnly` — show only the data ids in `src/data/pdf-entities.json` (filter applied in `entities.ts`; search, slugs, aliases and downloads follow it). Every kept entry is shown at every width
 - `chipDisplayNames` — display-label overrides for chips whose visible text differs from the internal `entity` id
-- `externalLinkEntities` — entities that open an external URL instead of the modal
+- `governingBodies` — governing body id → governed entity ids. Governing bodies are never entries: they show as a "Governing body" section in the governed entity's sidebar, are found by search through it, and their old slugs resolve to it
+- `externalListDisclaimer` — wording shown under the outbound link(s) of every "list" placeholder's sidebar
+- `jointOrganCaption` — caption beside the chip of a body shown under two organs (PBC, HLPF): "Also under the …"; it is also part of the chip's accessible name
+- `categoryDisplayNames` — heading overrides (`"Organ|Category"`), e.g. the PKO category reads as the printed class item "Peacekeeping operations and special political missions"
 - `affiliatedEntities` — child entities that sort after (and render as a lighter shade of) a parent entity, with a `subtitle` shown in the hover tooltip (e.g., UNCDF/UNV/UNOSSC after UNDP)
 - `hideCategoryForOrgan` — hide category/subcategory for dual-organ entities in specific sections (key format: `"ENTITY|Principal Organ"`)
 - `principalOrganConfigs` — colors, labels, and links for each UN principal organ section
 - `featureFlags` — staged UI behind a single switch; currently `contribute: false`, which gates the `/contribute` page, its header link, and the modal's contribute affordance
-- `placeholderEntities` — **display-only fake cards** (e.g., "Working Groups") not in Airtable/DB, merged into the entity list at runtime in `entities.ts`. Use these for group link cards pointing to external index pages.
+- `placeholderEntities` — **display-only cards** not in Airtable/DB for PDF items the data lacks, merged into the entity list at runtime in `entities.ts`: `kind: "list"` (a class of bodies on an external index page, e.g. "Sanctions Committees") or `kind: "body"` (IRMCT). No card opens an external page directly: each opens the sidebar (own slug), which shows where it stands on the chart, its labelled outbound link(s) with the host visible, and — for lists — `externalListDisclaimer`.
 
 ## Styling Conventions
 

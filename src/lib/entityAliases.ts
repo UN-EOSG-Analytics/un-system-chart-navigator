@@ -5,8 +5,9 @@
  * Aliases are read from the entity data (entity_aliases field in JSON).
  */
 
+import { governingBodies } from "./constants";
 import { entities } from "./entities";
-import { parseEntityAliases } from "./utils";
+import { createEntitySlug, parseEntityAliases } from "./utils";
 
 // Build alias map on import (runs once)
 const aliasMap = new Map<string, string>();
@@ -19,7 +20,17 @@ entities.forEach((entity) => {
   aliases.forEach((alias) => {
     aliasMap.set(alias.toLowerCase(), entity.entity.toLowerCase());
   });
-}); /**
+});
+
+// A governing body is shown inside its entity's sidebar, not as an entry of
+// its own: its former slug (and id) resolve to the (first) governed entity.
+Object.entries(governingBodies).forEach(([body, governed]) => {
+  const target = createEntitySlug(governed[0]);
+  aliasMap.set(createEntitySlug(body), target);
+  aliasMap.set(body.toLowerCase(), target);
+});
+
+/**
  * Resolves an entity identifier, returning the canonical entity code if it's an alias,
  * or the original identifier if it's not an alias.
  */

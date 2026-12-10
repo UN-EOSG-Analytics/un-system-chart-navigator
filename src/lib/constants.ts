@@ -29,10 +29,23 @@
  */
 export interface PlaceholderEntity {
   entity: string;
+  /** Name shown as the sidebar title (as printed on the PDF chart) */
+  entity_long: string;
+  /** First outbound link (kept for code that reads `entity_link`) */
   entity_link: string;
   un_principal_organ: string[];
   category: string;
   subcategory: string | null;
+  /**
+   * "list" — stands for a group of bodies listed on an external index page;
+   * its sidebar shows the link(s) and `externalListDisclaimer`.
+   * "body" — a single body with no data record (e.g. IRMCT).
+   */
+  kind: "list" | "body";
+  /** Outbound links shown in the sidebar, in order */
+  links: { label: string; url: string }[];
+  /** The item of the PDF chart this card stands for */
+  pdfItem: string;
 }
 
 /**
@@ -40,137 +53,149 @@ export interface PlaceholderEntity {
  *
  * Keep staged or optional UI behind explicit flags here so components can
  * consistently reference a single source of truth.
+ *
+ * - `pdfEntitiesOnly` — show only the data entities listed in
+ *   `src/data/pdf-entities.json` (the items of the published PDF chart, plus
+ *   the Main Committees and peacekeeping operations kept as entries).
  */
 export const featureFlags = {
   contribute: false,
+  pdfEntitiesOnly: true,
 } as const;
 
 /**
  * Display-only placeholder entities that are NOT real UN entities and should
  * never appear in the dataset (Airtable, PostgreSQL, CSV exports).
  *
- * These represent groups of sub-bodies shown on the chart as link cards
- * pointing to an external index page.
+ * Each stands for an item of the PDF chart that the dataset has no record
+ * for: a class of bodies listed on an external index page ("list"), or a
+ * single body (IRMCT, "body"). Cards open the sidebar (own `?entity=` slug);
+ * they never navigate to the external page directly.
  *
  * Merged into the full entity list at runtime in `entities.ts`.
  */
 export const placeholderEntities: PlaceholderEntity[] = [
   // General Assembly — Intergovernmental and Expert Bodies
   {
-    entity: "Other Working Groups",
-    entity_link: "https://www.un.org/en/ga/about/subsidiary/other.shtml", // only EN available
+    entity: "GA standing committees and ad hoc bodies",
+    entity_long: "Standing committees and ad hoc bodies",
+    entity_link: "https://www.un.org/en/ga/about/subsidiary/committees.shtml",
     un_principal_organ: ["General Assembly"],
     category: "Intergovernmental and Expert Bodies",
     subcategory: "Standing Committees and other bodies",
+    kind: "list",
+    // only EN available
+    links: [
+      {
+        label: "Committees",
+        url: "https://www.un.org/en/ga/about/subsidiary/committees.shtml",
+      },
+      {
+        label: "Boards",
+        url: "https://www.un.org/en/ga/about/subsidiary/boards.shtml",
+      },
+      {
+        label: "Other subsidiary bodies and working groups",
+        url: "https://www.un.org/en/ga/about/subsidiary/other.shtml",
+      },
+    ],
+    pdfItem: "Standing committees and ad hoc bodies",
   },
+  // Security Council
   {
-    entity: "Other Committees",
-    entity_link: "https://www.un.org/en/ga/about/subsidiary/committees.shtml", // only EN available
-    un_principal_organ: ["General Assembly"],
-    category: "Intergovernmental and Expert Bodies",
-    subcategory: "Standing Committees and other bodies",
-  },
-  {
-    entity: "Boards",
-    entity_link: "https://www.un.org/en/ga/about/subsidiary/boards.shtml", // only EN available
-    un_principal_organ: ["General Assembly"],
-    category: "Intergovernmental and Expert Bodies",
-    subcategory: "Standing Committees and other bodies",
-  },
-  // Security Council — committee rollup links
-  {
-    entity: "Standing and Ad hoc Committees",
+    entity: "SC standing committees and ad hoc bodies",
+    entity_long: "Standing committees and ad hoc bodies",
     entity_link:
       "https://main.un.org/securitycouncil/en/content/committees-working-groups-and-ad-hoc-bodies",
-    //   "https://main.un.org/securitycouncil/content/repertoire/standing-and-ad-hoc-committees",
     un_principal_organ: ["Security Council"],
     category: "Committees",
     subcategory: null,
+    kind: "list",
+    links: [
+      {
+        label: "Committees, working groups and ad hoc bodies",
+        url: "https://main.un.org/securitycouncil/en/content/committees-working-groups-and-ad-hoc-bodies",
+      },
+    ],
+    pdfItem: "Standing committees and ad hoc bodies",
   },
   {
-    entity: "Sanctions and Other Committees",
-    entity_link:
-      "https://main.un.org/securitycouncil/en/sanctions/information",
+    entity: "Sanctions Committees",
+    entity_long: "Sanctions Committees",
+    entity_link: "https://main.un.org/securitycouncil/en/sanctions/information",
     un_principal_organ: ["Security Council"],
     category: "Committees",
     subcategory: null,
+    kind: "list",
+    links: [
+      {
+        label: "Sanctions",
+        url: "https://main.un.org/securitycouncil/en/sanctions/information",
+      },
+    ],
+    pdfItem: "Sanctions Committees",
   },
   {
-    entity: "Working Groups",
-    entity_link:
-      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
-    un_principal_organ: ["Security Council"],
-    category: "Working Groups",
-    subcategory: null,
-  },
-  {
-    entity: "Commissions and Investigative Bodies",
-    entity_link:
-      "https://main.un.org/securitycouncil/content/repertoire/commissions-and-investigative-bodies",
-    un_principal_organ: ["Security Council"],
-    category: "Commissions and Investigative Bodies",
-    subcategory: null,
-  },
-  {
-    entity: "Groups and Panels",
-    entity_link:
-      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
-    un_principal_organ: ["Security Council"],
-    category: "Groups and Panels",
-    subcategory: null,
-  },
-  //   {
-  //     entity: "Representatives, Mediators, Coordinators, and Good Offices",
-  //     entity_link:
-  //       "https://main.un.org/securitycouncil/content/repertoire/representatives-mediators-coordinators-and-good-offices",
-  //     un_principal_organ: ["Security Council"],
-  //     category: "Representatives, Mediators, Coordinators, and Good Offices",
-  //     subcategory: null,
-  //   },
-  {
-    entity: "International Tribunals",
-    entity_link:
-      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
+    entity: "IRMCT",
+    entity_long: "International Residual Mechanism for Criminal Tribunals",
+    entity_link: "https://www.irmct.org/",
     un_principal_organ: ["Security Council"],
     category: "International Tribunals",
     subcategory: null,
+    kind: "body",
+    links: [{ label: "Official Website", url: "https://www.irmct.org/" }],
+    pdfItem: "International Residual Mechanism for Criminal Tribunals",
   },
-  // Economic and Social Council — "Other" rollup link for remaining subsidiary bodies
+  {
+    entity: "Special political missions",
+    entity_long: "Special political missions",
+    entity_link: "https://www.unmissions.org/",
+    un_principal_organ: ["Security Council"],
+    category: "Peacekeeping Operations",
+    subcategory: null,
+    kind: "list",
+    links: [
+      { label: "United Nations missions", url: "https://www.unmissions.org/" },
+    ],
+    pdfItem: "Peacekeeping operations and special political missions",
+  },
+  // Economic and Social Council — "Other" rollup link (the PDF's note 8)
   {
     entity: "Other",
+    entity_long: "Other Bodies and Committees",
     entity_link:
       "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
     un_principal_organ: ["Economic and Social Council"],
     category: "Other Bodies and Committees",
     subcategory: null,
-  },
-  // Secretariat — "Other" rollup link (displayed as "Other" via chipDisplayNames)
-  {
-    entity: "Secretariat Other",
-    entity_link: "https://www.un.org/en/about-us/secretariat",
-    un_principal_organ: ["Secretariat"],
-    category: "",
-    subcategory: null,
-  },
-  // Related Organizations — "Other" rollup link (displayed as "Other" via chipDisplayNames)
-  {
-    entity: "Other Related Organizations",
-    entity_link: "https://www.un.org/en/about-us/un-system",
-    un_principal_organ: ["Related Organizations"],
-    category: " ",
-    subcategory: null,
+    kind: "list",
+    links: [
+      {
+        label: "ECOSOC subsidiary bodies",
+        url: "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
+      },
+    ],
+    pdfItem: "Other Bodies (note 8: complete list of ECOSOC subsidiary organs)",
   },
 ];
 
 /**
+ * Disclaimer shown in the sidebar of every "list" placeholder, beneath its
+ * outbound link(s).
+ */
+export const externalListDisclaimer =
+  "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
+
+/**
  * Display-label overrides for chips whose internal `entity` id differs from the
  * text shown on the card. Use when two placeholder chips need the same visible
- * label (e.g. "Other") but must stay distinct in `externalLinkEntities` and
- * other entity-name-keyed maps.
+ * label but must stay distinct in entity-name-keyed maps and slugs.
  */
 export const chipDisplayNames: Record<string, string> = {
-  "Secretariat Other": "Other",
-  "Other Related Organizations": "Other",
+  "GA standing committees and ad hoc bodies":
+    "Standing committees and ad hoc bodies",
+  "SC standing committees and ad hoc bodies":
+    "Standing committees and ad hoc bodies",
 };
 
 /**
@@ -180,53 +205,60 @@ export const chipDisplayNames: Record<string, string> = {
  * `hideTooltipEntities` below.
  */
 export const chipTooltips: Record<string, string> = {
-  "Other Related Organizations": "Other Related Organizations",
   Other: "Other Bodies and Committees",
-  "Secretariat Other": "Other Departments and Offices",
 };
 
 /**
- * Entities that should open an external link instead of the modal.
- * Maps entity short name to the external URL.
- *
- * - Placeholder entities (Working Groups, Boards, etc.): link is derived
- *   from `placeholderEntities[].entity_link` — keep in sync.
- * - Main Committees (First–Sixth): real Airtable entities whose cards should
- *   open the corresponding GA page directly.
+ * Governing bodies, shown inside the sidebar of the entity (or entities) they
+ * govern instead of as entries of their own. Keyed by the governing body's
+ * data id; values are the data ids of the governed entities. A governing
+ * body's own `?entity=` slug resolves to the first governed entity.
  */
-export const externalLinkEntities: Record<string, string> = Object.fromEntries([
-  // Derived from placeholderEntities — link cards for groups of sub-bodies
-  ...placeholderEntities
-    .filter((e) => e.entity_link)
-    .map((e) => [e.entity, e.entity_link!]),
-  ["IRMCT", "https://www.irmct.org/"],
-  ["UNPC", "https://www.un.org/peacebuilding/content/about-the-commission"],
-  // Main Committees (real Airtable entities, external-link behaviour only)
-  // only EN available
-  ["First Committee", "https://www.un.org/en/ga/first/index.shtml"],
-  ["Second Committee", "https://www.un.org/en/ga/second/index.shtml"],
-  ["Third Committee", "https://www.un.org/en/ga/third/index.shtml"],
-  ["Fourth Committee", "https://www.un.org/en/ga/fourth/index.shtml"],
-  ["Fifth Committee", "https://www.un.org/en/ga/fifth/index.shtml"],
-  ["Sixth Committee", "https://www.un.org/en/ga/sixth/index.shtml"],
-]);
+export const governingBodies: Record<string, string[]> = {
+  "UNDP UNFPA UNOPS EB": ["UNDP", "UNFPA", "UNOPS"],
+  "UNICEF EB": ["UNICEF"],
+  "WFP EB": ["WFP"],
+  TDB: ["UNCTAD"],
+  UNEA: ["UNEP"],
+  "UN-Habitat Assembly": ["UN-Habitat"],
+  "UNU Council": ["UNU"],
+};
+
+/**
+ * Caption shown beside the chip of a body that the chart places under more
+ * than one principal organ (PBC, HLPF), naming the other organ(s). Purely
+ * about the chart's layout: it states where else the same body appears.
+ */
+export const jointOrganCaption = (otherOrganLabels: string[]) =>
+  `Also under the ${otherOrganLabels.join(" and the ")}`;
+
+/**
+ * Category heading overrides, keyed "PrincipalOrgan|Category". Used where a
+ * category holds the members of a class item the PDF prints, so the heading
+ * reads as that printed item.
+ */
+export const categoryDisplayNames: Record<string, string> = {
+  "Security Council|Peacekeeping Operations":
+    "Peacekeeping operations and special political missions",
+};
 
 /**
  * Entities that should always be sorted last within their subcategory.
  */
 export const sortLastEntities = new Set([
-  "Other Committees",
+  "GA standing committees and ad hoc bodies",
+  "Special political missions",
   "Other",
-  "Secretariat Other",
-  "Other Related Organizations",
 ]);
 
 /**
  * Entities for which tooltips should not be shown.
- * Automatically includes all placeholder entities (they have no meaningful tooltip data).
+ * Automatically includes all "list" placeholders (their chip already shows
+ * their full name).
  */
 export const hideTooltipEntities = new Set(
   placeholderEntities
+    .filter((e) => e.kind === "list")
     .map((e) => e.entity)
     .filter((name) => !(name in chipTooltips)),
 );
@@ -302,8 +334,8 @@ export const entitySortOrder: Record<string, number> = {
   // Security Council - Committees
   MSC: -4,
   CTC: -3,
-  "Standing and Ad hoc Committees": -2,
-  "Sanctions and Other Committees": -1,
+  "SC standing committees and ad hoc bodies": -2,
+  "Sanctions Committees": -1,
 };
 
 /**
@@ -344,7 +376,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     order: 1,
     bgColor: "bg-un-system-green",
     textColor: "text-black",
-    defaultCollapsed: true,
+    noCollapse: true,
   },
   "Security Council": {
     label: "Security Council",
@@ -356,7 +388,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     bgColor: "bg-un-system-red",
     textColor: "text-black",
     smallCategoryHeaders: true,
-    defaultCollapsed: true,
+    noCollapse: true,
   },
   "Economic and Social Council": {
     label: "Economic and Social Council",
@@ -367,7 +399,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     order: 3,
     bgColor: "bg-un-system-blue",
     textColor: "text-black",
-    defaultCollapsed: true,
+    noCollapse: true,
   },
   Secretariat: {
     label: "Secretariat",
@@ -483,9 +515,6 @@ export const footnoteDefinitions: Record<number, string> = {
  * Value is the URL to link to
  */
 export const categoryLinks: Record<string, string> = {
-  "Security Council|Peacekeeping Operations": "https://www.unmissions.org/",
-  "Security Council|Special Political Missions and Other Political Presences":
-    "https://www.unmissions.org/",
   "Security Council|Commissions and Investigative Bodies":
     "https://main.un.org/securitycouncil/content/repertoire/commissions-and-investigative-bodies",
   "Security Council|Groups and Panels":

@@ -9,6 +9,7 @@ import {
   subcategorySortOrder,
 } from "@/lib/constants";
 import {
+  getCategoryDisplayName,
   getCategoryFootnote,
   getCategoryLink,
   naturalCompare,
@@ -58,6 +59,7 @@ export default function CategorySection({
   // 1. There's an actual category name, OR
   // 2. At least one entity is configured to show the empty category gap
   const showCategoryHeader = !isEmptyCategory || hasEntityRequiringGap;
+  const categoryHeading = getCategoryDisplayName(groupKey, category);
 
   // Header styling based on smallHeaders prop
   const headerClasses = smallHeaders
@@ -157,10 +159,10 @@ export default function CategorySection({
               rel="noopener noreferrer"
               className="hover:underline"
             >
-              {category.trim() || "\u00A0"}
+              {categoryHeading.trim() || "\u00A0"}
             </a>
           ) : (
-            category.trim() || "\u00A0"
+            categoryHeading.trim() || "\u00A0"
           )}
           {getCategoryFootnote(groupKey, category) && (
             <Footnote
@@ -184,6 +186,7 @@ export default function CategorySection({
           customTextColor={customTextColor}
           showReviewBorders={showReviewBorders}
           chipRefs={chipRefs}
+          groupKey={groupKey}
         />
       )}
       {/* Subcategory sections */}
@@ -197,6 +200,7 @@ export default function CategorySection({
           customTextColor={customTextColor}
           showReviewBorders={showReviewBorders}
           chipRefs={chipRefs}
+          groupKey={groupKey}
         />
       ))}
     </div>
