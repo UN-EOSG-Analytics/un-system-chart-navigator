@@ -26,6 +26,12 @@ import {
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { entityModal } from "@/lib/styles";
+import AcrossSites from "@/components/AcrossSites";
+import { classify, SYSTEM_TYPES } from "@/components/minimap/data";
+import { keepPrototypeParams } from "@/components/prototype/registry";
+import { takeOpener } from "@/lib/modalOpener";
+import Link from "next/link";
+import { Src } from "@/components/look/SourceOverlay";
 
 const LINKEDIN_ICON_PATH =
   "M347.445,0H34.555C15.471,0,0,15.471,0,34.555v312.889C0,366.529,15.471,382,34.555,382h312.889 C366.529,382,382,366.529,382,347.444V34.555C382,15.471,366.529,0,347.445,0z M118.207,329.844c0,5.554-4.502,10.056-10.056,10.056 H65.345c-5.554,0-10.056-4.502-10.056-10.056V150.403c0-5.554,4.502-10.056,10.056-10.056h42.806 c5.554,0,10.056,4.502,10.056,10.056V329.844z M86.748,123.432c-22.459,0-40.666-18.207-40.666-40.666S64.289,42.1,86.748,42.1 s40.666,18.207,40.666,40.666S109.208,123.432,86.748,123.432z M341.91,330.654c0,5.106-4.14,9.246-9.246,9.246H286.73 c-5.106,0-9.246-4.14-9.246-9.246v-84.168c0-12.556,3.683-55.021-32.813-55.021c-28.309,0-34.051,29.066-35.204,42.11v97.079 c0,5.106-4.139,9.246-9.246,9.246h-44.426c-5.106,0-9.246-4.14-9.246-9.246V149.593c0-5.106,4.14-9.246,9.246-9.246h44.426 c5.106,0,9.246,4.14,9.246,9.246v15.655c10.497-15.753,26.097-27.912,59.312-27.912c73.552,0,73.131,68.716,73.131,106.472 L341.91,330.654L341.91,330.654z";
@@ -61,12 +67,15 @@ interface EntityModalProps {
   entity: Entity | null;
   onClose: () => void;
   loading: boolean;
+  /** Prototype: the "Across the sites" block (not in the Current version). */
+  showAcrossSites?: boolean;
 }
 
 export default function EntityModal({
   entity,
   onClose,
   loading,
+  showAcrossSites = false,
 }: EntityModalProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -80,6 +89,37 @@ export default function EntityModal({
     const timer = setTimeout(() => setIsVisible(true), 10);
     return () => clearTimeout(timer);
   }, []);
+
+  // Accessible dialog: move focus into the panel on open, give it back to
+  // the element that opened it on close.
+  useEffect(() => {
+    const opener = takeOpener();
+    modalRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // Keep Tab inside the panel while it is open.
+  const trapTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || !modalRef.current) return;
+    const focusable = Array.from(
+      modalRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => !el.hasAttribute("hidden") && el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === modalRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   const handleClose = useCallback(() => {
     setIsClosing(true);
@@ -270,7 +310,10 @@ export default function EntityModal({
     if (!entity) {
       return (
         <div className="flex items-center justify-between">
-          <h2 className="flex-1 pr-4 text-lg font-semibold text-gray-900 sm:text-xl">
+          <h2
+            id="entity-modal-title"
+            className="flex-1 pr-4 text-lg font-semibold text-gray-900 sm:text-xl"
+          >
             Entity Not Found
           </h2>
           <CloseButton onClick={handleClose} />
@@ -282,7 +325,9 @@ export default function EntityModal({
       <>
         <div className="pr-20">
           <span className={entityModal.acronym}>{entity.entity}</span>
-          <h2 className={entityModal.title}>{entity.entity_long}</h2>
+          <h2 id="entity-modal-title" className={entityModal.title}>
+            {entity.entity_long}
+          </h2>
         </div>
         <div className="absolute top-4 right-6 flex items-center gap-1.5">
           <ShareButton />
@@ -341,6 +386,31 @@ export default function EntityModal({
         <div>
           <SubHeader>Overview</SubHeader>
           <div className="space-y-4">
+            {/* Prototype: the type of the "Types at a glance" view */}
+            {showAcrossSites &&
+              (() => {
+                const type = SYSTEM_TYPES.find(
+                  (t) => t.id === classify(entity!),
+                )!;
+                return (
+                  <Field label="Type">
+                    <Link
+                      href={keepPrototypeParams(`/?view=types#type-${type.id}`)}
+                      className="inline-flex items-center gap-2 text-sm text-[#00699b] underline decoration-1 underline-offset-2 hover:decoration-2"
+                      data-src-kind="data"
+                      data-src-from="un-entities.json: un_principal_organ / category"
+                      data-src-note={`Rule: ${type.rule}`}
+                    >
+                      <span
+                        aria-hidden
+                        className="inline-block size-3 shrink-0 rounded-[3px]"
+                        style={{ background: type.color }}
+                      />
+                      {type.label}
+                    </Link>
+                  </Field>
+                );
+              })()}
             {/* Principal Organ(s) */}
             <Field label={getPrincipalOrganLabel(entity!.un_principal_organ)}>
               <PrincipalOrganField
@@ -387,7 +457,7 @@ export default function EntityModal({
                         if (hasPhoto) {
                           return (
                             <div className="ml-0.5 flex items-start gap-4">
-                              <div className="shrink-0 overflow-hidden relative h-20 w-16 rounded-xl bg-gray-100">
+                              <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                                 <Image
                                   src={entity!.head_of_entity_headshot_link!}
                                   alt={`Portrait of ${entity!.head_of_entity_name}`}
@@ -473,6 +543,17 @@ export default function EntityModal({
             );
           })()}
 
+        {showAcrossSites && (
+          <div>
+            <SubHeader>
+              <Src kind="agent" from="components/AcrossSites.tsx">
+                Across the sites
+              </Src>
+            </SubHeader>
+            <AcrossSites entity={entity!} />
+          </div>
+        )}
+
         {/* Links */}
         {(() => {
           const hasLinks =
@@ -527,7 +608,11 @@ export default function EntityModal({
                     <LinkItem
                       href={mandateUrl}
                       icon={ScrollText}
-                      label="UN Mandate Source Registry"
+                      label={
+                        showAcrossSites
+                          ? `UN Mandate Source Registry: page for ${entity!.entity}`
+                          : "UN Mandate Source Registry"
+                      }
                     />
                   );
                 })()}
@@ -719,6 +804,12 @@ export default function EntityModal({
     >
       <div
         ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={entity ? "entity-modal-title" : undefined}
+        aria-label={entity ? undefined : "Entity"}
+        tabIndex={-1}
+        onKeyDown={trapTab}
         className={`${entityModal.panel} ${entity ? "overflow-y-auto" : ""} ${isVisible && !isClosing ? "translate-x-0" : "translate-x-full"}`}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
