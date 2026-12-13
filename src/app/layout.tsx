@@ -1,5 +1,7 @@
 import { AnimatedCornerLogo } from "@/components/AnimatedCornerLogo";
 import ModalHandler from "@/components/EntityModalHandler";
+import { SourceOverlay } from "@/components/look/SourceOverlay";
+import { PrototypeBar } from "@/components/prototype/PrototypeBar";
 import Footer from "@/components/Footer";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
@@ -92,11 +94,13 @@ export default function RootLayout({
       {/* <head><script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script></head> */}
       <body className="flex min-h-screen flex-col px-4 antialiased sm:px-6 md:px-10 lg:px-12 xl:px-16">
         <AnimatedCornerLogo />
+        <PrototypeBar />
         {children}
         <Footer />
         <Suspense fallback={null}>
           <ModalHandler />
         </Suspense>
+        <SourceOverlay root="body" />
         <GoogleAnalytics gaId="G-E7KQ0BSP9Z" />
       </body>
     </html>

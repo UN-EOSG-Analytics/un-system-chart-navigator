@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import FilterControls from "./FilterControls";
+import { keepPrototypeParams } from "./prototype/registry";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
 
@@ -28,7 +29,11 @@ function buildFilterUrl(
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
   if (allExpanded === true) parts.push("expand=true");
-  return parts.length > 0 ? `/?${parts.join("&")}` : "/";
+  // Keep the prototype params (?view, ?sources) so the URL sync does not
+  // switch the version.
+  return keepPrototypeParams(
+    parts.length > 0 ? `/?${parts.join("&")}` : "/",
+  );
 }
 
 export default function EntitiesGrid() {
@@ -147,12 +152,14 @@ export default function EntitiesGrid() {
     sessionStorage.setItem("entityModalReturnUrl", currentFilterUrl);
 
     // Navigate to clean entity URL
-    router.replace(`/?entity=${entitySlug}`, { scroll: false });
+    router.replace(keepPrototypeParams(`/?entity=${entitySlug}`), {
+      scroll: false,
+    });
   };
 
   const handleReset = () => {
     setSearchQuery("");
-    router.replace("/", { scroll: false });
+    router.replace(keepPrototypeParams("/"), { scroll: false });
   };
 
   const visibleEntities = (
