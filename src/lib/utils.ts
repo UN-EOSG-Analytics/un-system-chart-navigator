@@ -384,9 +384,10 @@ export function getSortedCategories(
 
 /**
  * Caption for a chip whose entity the chart places under more than one
- * principal organ, naming the organ(s) other than the section it is shown in
- * (e.g. PBC in the General Assembly: "Also under the Security Council").
- * Returns null for entities under a single organ.
+ * principal organ: the same words in every placement, naming all its organs
+ * in the chart's order (PBC: "One body, shown under both the General Assembly
+ * and the Security Council"). Returns null for entities under a single organ,
+ * or when `shownUnder` is not one of its organs.
  */
 export function getJointOrganCaption(
   entity: { un_principal_organ: string[] | string | null },
@@ -394,10 +395,14 @@ export function getJointOrganCaption(
 ): string | null {
   const organs = normalizePrincipalOrgan(entity.un_principal_organ);
   if (!organs || organs.length < 2 || !organs.includes(shownUnder)) return null;
-  const others = organs
-    .filter((organ) => organ !== shownUnder)
+  const labels = [...organs]
+    .sort(
+      (a, b) =>
+        (principalOrganConfigs[a]?.order ?? 999) -
+        (principalOrganConfigs[b]?.order ?? 999),
+    )
     .map((organ) => principalOrganConfigs[organ]?.label ?? organ);
-  return jointOrganCaption(others);
+  return jointOrganCaption(labels);
 }
 
 /**

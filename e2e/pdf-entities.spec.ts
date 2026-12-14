@@ -227,7 +227,10 @@ test.describe("governing bodies", () => {
 });
 
 test.describe("PBC shown under two organs", () => {
-  test("both chips say where else it appears and open one sidebar", async ({
+  const caption =
+    "One body, shown under both the General Assembly and the Security Council";
+
+  test("both chips carry the same caption and open one sidebar", async ({
     page,
   }) => {
     await page.goto("/");
@@ -237,15 +240,143 @@ test.describe("PBC shown under two organs", () => {
     const sc = section(page, "Security Council").getByRole("button", {
       name: /Peacebuilding Commission/,
     });
-    await expect(ga).toHaveAccessibleName(/also under the security council/i);
-    await expect(sc).toHaveAccessibleName(/also under the general assembly/i);
-    await expect(
-      section(page, "General Assembly").getByText(
-        "Also under the Security Council",
-      ),
-    ).toBeVisible();
+    for (const chip of [ga, sc])
+      await expect(chip).toHaveAccessibleName(
+        `View details for Peacebuilding Commission (one body, shown under both the General Assembly and the Security Council)`,
+      );
+    for (const organ of ["General Assembly", "Security Council"])
+      await expect(section(page, organ).getByText(caption)).toBeVisible();
+    await expect(page.getByText(/Also under/)).toHaveCount(0);
     await sc.click();
     await expect(page).toHaveURL(/entity=pbc/);
+    await expect(panel(page).locator("[data-joint-note]")).toHaveText(
+      `${caption}.`,
+    );
+  });
+
+  test("both placements light up together on hover, focus and open sidebar", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const placements = page.locator("[data-joint='PBC']");
+    await expect(placements).toHaveCount(2);
+    const linked = page.locator("[data-joint='PBC'][data-joint-linked]");
+    await expect(linked).toHaveCount(0);
+    await placements.nth(1).locator("button").hover();
+    await expect(linked).toHaveCount(2);
+    await expect(
+      page.locator("[data-joint='HLPF'][data-joint-linked]"),
+    ).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await expect(linked).toHaveCount(0);
+    await placements.first().locator("button").focus();
+    await expect(linked).toHaveCount(2);
+    await page.goto("/?entity=pbc");
+    await expect(panel(page)).toBeVisible();
+    await expect(linked).toHaveCount(2);
+  });
+});
+
+test.describe("staff toggle", () => {
+  const sw = (page: Page) =>
+    page.getByRole("switch", { name: "Staff or expenses reported" });
+  const chips = (page: Page, state: string) =>
+    page.locator(`button[data-staff='${state}']:visible`);
+
+  test("is a switch, off by default, and writes ?staff=1", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(sw(page)).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator("button[data-staff]")).toHaveCount(0);
+    await expect(page.locator("[data-staff-notice]")).toHaveCount(0);
+    await sw(page).click();
+    await expect(sw(page)).toHaveAttribute("aria-checked", "true");
+    await expect(page).toHaveURL(/[?&]staff=1/);
+    await expect(page.locator("[data-staff-notice]")).toContainText(
+      "The highlight marks the items of the Chart for which a document reports staff or expenses",
+    );
+    await sw(page).click();
+    await expect(sw(page)).toHaveAttribute("aria-checked", "false");
+    await expect(page).not.toHaveURL(/staff=/);
+  });
+
+  test("from the URL: dims only the unmarked chips", async ({ page }) => {
+    await page.goto("/?staff=1");
+    await expect(sw(page)).toHaveAttribute("aria-checked", "true");
+    // PBC and HLPF are shown twice
+    await expect(chips(page, "not")).toHaveCount(31);
+    await expect(chips(page, "marked")).toHaveCount(96);
+    await expect(chips(page, "neither")).toHaveCount(6);
+    await expect(chips(page, "not").first()).toHaveCSS("opacity", "0.5");
+    await expect(chips(page, "marked").first()).toHaveCSS("opacity", "1");
+    await expect(chips(page, "neither").first()).toHaveCSS("opacity", "1");
+  });
+
+  test("combines with search", async ({ page }) => {
+    await page.goto("/?q=committee&staff=1");
+    await expect(page.locator("#entity-search")).toHaveValue("committee");
+    await expect(sw(page)).toHaveAttribute("aria-checked", "true");
+    await expect(
+      chips(page, "not").filter({ hasText: "First Committee" }),
+    ).toHaveCount(1);
+    await expect(chips(page, "marked")).toHaveCount(0);
+  });
+
+  test("sidebars show their sourced lines while it is on", async ({ page }) => {
+    const cases: [string, RegExp][] = [
+      [
+        "unicef",
+        /Expenses 2025: US\$ 8,576,243 thousand \(A\/81\/408, table 3A, “UNICEF”\)/,
+      ],
+      ["desa", /“DESA”/],
+      ["first-committee", /No row in A\/81\/408, table 3A/],
+      ["minusca", /1,301 \(A\/80\/508, annex, table 1\.B, “MINUSCA”\)/],
+      [
+        "ibrd",
+        /Articles of Agreement provide that it “shall publish an annual report/,
+      ],
+    ];
+    for (const [slug, line] of cases) {
+      await page.goto(`/?entity=${slug}&staff=1`);
+      const lines = panel(page).locator("[data-staff-lines]");
+      await expect(lines).toContainText("Staff or expenses reported");
+      await expect(lines).toContainText(line);
+    }
+    await page.goto("/?entity=unicef");
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator("[data-staff-lines]")).toHaveCount(0);
+  });
+
+  test("a chip opened while on keeps the toggle in the URL", async ({
+    page,
+  }) => {
+    await page.goto("/?staff=1");
+    await page.waitForLoadState("networkidle");
+    await page
+      .getByRole("button", {
+        name: "View details for United Nations Children's Fund",
+      })
+      .click();
+    await expect(page).toHaveURL(/entity=unicef&staff=1/);
+    await expect(panel(page).locator("[data-staff-lines]")).toBeVisible();
+  });
+
+  test("labelled and usable at 375 px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByText("Staff or expenses reported", { exact: true }),
+    ).toBeVisible();
+    const box = (await sw(page).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    await sw(page).click();
+    await expect(chips(page, "not").first()).toBeVisible();
+    // the notice does not sit under the fixed controls
+    const notice = (await page.locator("[data-staff-notice]").boundingBox())!;
+    const bar = (await sw(page).boundingBox())!;
+    expect(notice.y).toBeGreaterThan(bar.y + bar.height);
   });
 });
 

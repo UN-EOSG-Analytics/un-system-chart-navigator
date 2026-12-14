@@ -41,6 +41,8 @@ import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
 import { getClusterShape } from "./EntitiesContainer";
+import { useStaffOn } from "./StaffToggle";
+import { getStaffMark } from "@/lib/staffMarks";
 import { entityChip, organSection } from "@/lib/styles";
 
 const placeholderEntityNames = new Set(
@@ -139,6 +141,7 @@ export default function PrincipalOrganSection({
     return naturalCompareEntities(left.entity, right.entity);
   });
 
+  const staffOn = useStaffOn();
   // FLIP animation refs
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const savedPositions = useRef<Map<string, DOMRect>>(new Map());
@@ -363,7 +366,15 @@ export default function PrincipalOrganSection({
                           joinLeft && "-ml-1 border-l-black/10 sm:-ml-1.5",
                           getReviewBorderClass(entity),
                           !isShownOnMobile(entity) && "hidden sm:block",
+                          staffOn &&
+                            getStaffMark(entity.entity).state === "not" &&
+                            entityChip.dimmed,
                         )}
+                        data-staff={
+                          staffOn
+                            ? getStaffMark(entity.entity).state
+                            : undefined
+                        }
                         aria-label={`View details for ${entity.entity_long || entity.entity}`}
                         style={{
                           background: getCollapsedChipBackground(entity),
@@ -411,7 +422,13 @@ export default function PrincipalOrganSection({
                         entityChip.withBorder,
                         getReviewBorderClass(entity),
                         !isShownOnMobile(entity) && "hidden sm:block",
+                        staffOn &&
+                          getStaffMark(entity.entity).state === "not" &&
+                          entityChip.dimmed,
                       )}
+                      data-staff={
+                        staffOn ? getStaffMark(entity.entity).state : undefined
+                      }
                       aria-label={`View details for ${entity.entity_long || entity.entity}`}
                       style={{ background: getCollapsedChipBackground(entity) }}
                     >

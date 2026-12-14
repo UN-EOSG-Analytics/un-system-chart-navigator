@@ -186,19 +186,30 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
     );
   });
 
-  it("name the other organ beside each chip", () => {
-    expect(getJointOrganCaption(pbc(), "General Assembly")).toBe(
-      "Also under the Security Council",
+  it("carry the same caption in every placement, naming both organs", () => {
+    const caption =
+      "One body, shown under both the General Assembly and the Security Council";
+    expect(getJointOrganCaption(pbc(), "General Assembly")).toBe(caption);
+    expect(getJointOrganCaption(pbc(), "Security Council")).toBe(caption);
+    const hlpf = getEntityBySlug("hlpf")!;
+    const hlpfCaption =
+      "One body, shown under both the General Assembly and the Economic and Social Council";
+    expect(getJointOrganCaption(hlpf, "General Assembly")).toBe(hlpfCaption);
+    expect(getJointOrganCaption(hlpf, "Economic and Social Council")).toBe(
+      hlpfCaption,
     );
-    expect(getJointOrganCaption(pbc(), "Security Council")).toBe(
-      "Also under the General Assembly",
-    );
-    expect(
-      getJointOrganCaption(getEntityBySlug("hlpf")!, "General Assembly"),
-    ).toBe("Also under the Economic and Social Council");
     expect(
       getJointOrganCaption(getEntityBySlug("unicef")!, "General Assembly"),
     ).toBeNull();
+    expect(getJointOrganCaption(pbc(), "Secretariat")).toBeNull();
+  });
+
+  it("present no placement as the primary one", () => {
+    for (const caption of [
+      getJointOrganCaption(pbc(), "General Assembly"),
+      getJointOrganCaption(getEntityBySlug("hlpf")!, "General Assembly"),
+    ])
+      expect(caption).not.toMatch(/also|other|primary|main|home/i);
   });
 });
 

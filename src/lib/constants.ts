@@ -228,6 +228,23 @@ export const externalListDisclaimer =
   "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
 
 /**
+ * Staff toggle (`?staff=1`): label, the two option labels `BinaryToggle`
+ * requires (off, on), and the notice shown under the controls row while it is
+ * on. Wording reused from the legal review branch (`src/draft/notices.ts`:
+ * `markLabel`, first sentence of `markNotice`). The per-entry state and lines
+ * are generated data (`src/data/staff-marks.json`).
+ */
+export const staffToggle = {
+  label: "Staff or expenses reported",
+  options: [
+    { value: "off", label: "Off" },
+    { value: "on", label: "Staff or expenses reported" },
+  ],
+  notice:
+    "The highlight marks the items of the Chart for which a document reports staff or expenses, under the item’s own name or under “United Nations”, and items whose own instrument provides for an audited statement of its accounts.",
+} as const;
+
+/**
  * Headings whose external link goes to a page listing bodies (not to the
  * organ's own home page). Such a heading does not leave the site: it opens
  * the sidebar (own `?entity=` slug) with the same layout as a "list" card —
@@ -390,12 +407,13 @@ export const governingBodies: Record<string, string[]> = {
 };
 
 /**
- * Caption shown beside the chip of a body that the chart places under more
- * than one principal organ (PBC, HLPF), naming the other organ(s). Purely
- * about the chart's layout: it states where else the same body appears.
+ * Caption shown beside every chip of a body that the chart places under more
+ * than one principal organ (PBC, HLPF). The same words in each placement,
+ * naming all its organs in the chart's order, so that no placement reads as
+ * the primary one and the two chips read as one body.
  */
-export const jointOrganCaption = (otherOrganLabels: string[]) =>
-  `Also under the ${otherOrganLabels.join(" and the ")}`;
+export const jointOrganCaption = (organLabels: string[]) =>
+  `One body, shown under both the ${organLabels.join(" and the ")}`;
 
 /**
  * Category heading overrides, keyed "PrincipalOrgan|Category". Used where a

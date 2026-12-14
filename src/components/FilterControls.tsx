@@ -5,12 +5,15 @@ import SearchInput from "@/components/SearchInput";
 import { FileText } from "lucide-react";
 import { filterControls } from "@/lib/styles";
 import { useEffect, useRef } from "react";
+import { StaffToggle } from "./StaffToggle";
 
 interface FilterControlsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSearchEnter?: () => void;
   onReset: () => void;
+  staffOn: boolean;
+  onStaffChange: (on: boolean) => void;
 }
 
 export default function FilterControls({
@@ -18,6 +21,8 @@ export default function FilterControls({
   onSearchChange,
   onSearchEnter,
   onReset,
+  staffOn,
+  onStaffChange,
 }: FilterControlsProps) {
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -49,6 +54,9 @@ export default function FilterControls({
         <div className={isResetNeeded ? "contents" : "invisible"}>
           <ResetButton onClick={onReset} showLabel={false} />
         </div>
+
+        {/* Staff toggle — own row under the search field below 640 px */}
+        <StaffToggle on={staffOn} onChange={onStaffChange} />
 
         {/* PDF Version link — right-aligned */}
         <a

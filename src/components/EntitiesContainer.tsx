@@ -14,6 +14,9 @@ import { RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
 import { getJointOrganCaption } from "@/lib/utils";
+import { getStaffMark } from "@/lib/staffMarks";
+import { useStaffOn } from "./StaffToggle";
+import { JointPlacement } from "./JointHighlight";
 
 interface EntityGridProps {
   entities: Entity[];
@@ -104,6 +107,7 @@ export default function EntityContainer({
   chipRefs,
   groupKey,
 }: EntityGridProps) {
+  const staffOn = useStaffOn();
   return (
     <div className={entityChip.container}>
       {entities.map((entity, index) => {
@@ -116,6 +120,7 @@ export default function EntityContainer({
           ? getJointOrganCaption(entity, groupKey)
           : null;
         const label = entity.entity_long || entity.entity;
+        const staffState = getStaffMark(entity.entity).state;
 
         const chip = (
           <EntityTooltip key={entity.entity} entity={entity}>
@@ -135,8 +140,10 @@ export default function EntityContainer({
                 showReviewBorders &&
                   entity.review_needed &&
                   "outline-2 outline-red-600",
+                staffOn && staffState === "not" && entityChip.dimmed,
               )}
-              aria-label={`View details for ${label}${jointCaption ? ` (${jointCaption.toLowerCase()})` : ""}`}
+              data-staff={staffOn ? staffState : undefined}
+              aria-label={`View details for ${label}${jointCaption ? ` (${jointCaption.charAt(0).toLowerCase()}${jointCaption.slice(1)})` : ""}`}
               style={{ background: getChipBackground(entity, customBgColor) }}
             >
               {chipDisplayNames[entity.entity] ?? entity.entity}
@@ -145,20 +152,17 @@ export default function EntityContainer({
         );
 
         if (!jointCaption) return chip;
-        // A body the chart places under two principal organs (PBC, HLPF): a
-        // quiet caption beside the chip names the other organ, so the second
-        // appearance reads as the same body, not as a second one.
+        // A body the chart places under two principal organs (PBC, HLPF): the
+        // same caption beside each of its chips names both organs, and its
+        // placements light up together, so they read as one body.
         return (
-          <span key={entity.entity} className={entityChip.jointWrapper}>
+          <JointPlacement
+            key={entity.entity}
+            id={entity.entity}
+            caption={jointCaption}
+          >
             {chip}
-            <span
-              className={entityChip.jointCaption}
-              aria-hidden="true"
-              data-joint-caption
-            >
-              {jointCaption}
-            </span>
-          </span>
+          </JointPlacement>
         );
       })}
     </div>

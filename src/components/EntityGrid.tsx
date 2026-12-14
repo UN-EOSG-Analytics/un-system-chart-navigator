@@ -16,18 +16,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
+import { StaffContext, StaffNotice } from "./StaffToggle";
+import { JointHighlightProvider } from "./JointHighlight";
+import { isStaffOn, STAFF_PARAM } from "@/lib/staffMarks";
 
 // Sections no longer collapse, so a legacy `?expand=` param is accepted and
 // dropped from the URL on the first rewrite.
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
+  staffOn: boolean,
 ): string {
   const parts: string[] = [];
   if (currentEntityParam)
     parts.push(`entity=${encodeURIComponent(currentEntityParam)}`);
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
+  if (staffOn) parts.push(`${STAFF_PARAM}=1`);
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
 
@@ -38,6 +43,8 @@ export default function EntitiesGrid() {
   // State starts at the server-rendered defaults; URL params are applied after
   // mount so the first client render matches the static HTML (no hydration mismatch).
   const [searchQuery, setSearchQuery] = useState<string>("");
+  // Staff toggle (`?staff=1`)
+  const [staffOn, setStaffOn] = useState(false);
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
@@ -50,14 +57,21 @@ export default function EntitiesGrid() {
     // params can only be read here, after the first client render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
+    setStaffOn(isStaffOn(params));
     setHydrated(true);
   }, []);
 
   // Debounce timer for URL updates
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // The latest toggle state, for the debounced search URL write
+  const staffOnRef = useRef(false);
+  useEffect(() => {
+    staffOnRef.current = staffOn;
+  }, [staffOn]);
+
   const updateUrl = useCallback((query: string) => {
-    const newUrl = buildFilterUrl(query, null);
+    const newUrl = buildFilterUrl(query, null, staffOnRef.current);
     window.history.replaceState(null, "", newUrl);
   }, []);
 
@@ -81,7 +95,11 @@ export default function EntitiesGrid() {
   useEffect(() => {
     if (!hydrated) return;
     const params = new URLSearchParams(window.location.search);
-    const newUrl = buildFilterUrl(searchQuery, params.get("entity"));
+    const newUrl = buildFilterUrl(
+      searchQuery,
+      params.get("entity"),
+      isStaffOn(params),
+    );
     window.history.replaceState(null, "", newUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
@@ -90,6 +108,7 @@ export default function EntitiesGrid() {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
+      setStaffOn(isStaffOn(params));
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -120,6 +139,20 @@ export default function EntitiesGrid() {
     return () => window.removeEventListener("keydown", handleKeyPress);
   }, []);
 
+  const handleStaffChange = (on: boolean) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    setStaffOn(on);
+    staffOnRef.current = on;
+    window.history.replaceState(
+      null,
+      "",
+      buildFilterUrl(searchQuery, null, on),
+    );
+  };
+
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     debouncedUpdateUrl(query);
@@ -132,16 +165,17 @@ export default function EntitiesGrid() {
       debounceTimerRef.current = null;
     }
 
-    const currentFilterUrl = buildFilterUrl(searchQuery, null);
+    const currentFilterUrl = buildFilterUrl(searchQuery, null, staffOn);
     sessionStorage.setItem("entityModalReturnUrl", currentFilterUrl);
 
-    // Navigate to clean entity URL
-    router.replace(`/?entity=${entitySlug}`, { scroll: false });
+    // Navigate to the entity URL; the toggle state goes with it, so the
+    // sidebar shows the sourced lines while it is on
+    router.replace(buildFilterUrl("", entitySlug, staffOn), { scroll: false });
   };
 
   const handleReset = () => {
     setSearchQuery("");
-    router.replace("/", { scroll: false });
+    router.replace(buildFilterUrl("", null, staffOn), { scroll: false });
   };
 
   const visibleEntities = (
@@ -221,7 +255,11 @@ export default function EntitiesGrid() {
           }
         }}
         onReset={handleReset}
+        staffOn={staffOn}
+        onStaffChange={handleStaffChange}
       />
+
+      <StaffNotice on={staffOn} />
 
       {visibleEntities.length === 0 ? (
         <div className={layout.emptyState}>
@@ -230,21 +268,25 @@ export default function EntitiesGrid() {
           </p>
         </div>
       ) : (
-        <div className={layout.organSectionSpacing}>
-          {sortedGroupKeys.map((groupKey) => {
-            const entitiesInGroup = groupedEntities[groupKey] || [];
+        <StaffContext.Provider value={staffOn}>
+          <JointHighlightProvider>
+            <div className={layout.organSectionSpacing}>
+              {sortedGroupKeys.map((groupKey) => {
+                const entitiesInGroup = groupedEntities[groupKey] || [];
 
-            return (
-              <PrincipalOrganSection
-                key={groupKey}
-                groupKey={groupKey}
-                entities={entitiesInGroup}
-                onEntityClick={handleEntityClick}
-                showReviewBorders={showReviewBorders}
-              />
-            );
-          })}
-        </div>
+                return (
+                  <PrincipalOrganSection
+                    key={groupKey}
+                    groupKey={groupKey}
+                    entities={entitiesInGroup}
+                    onEntityClick={handleEntityClick}
+                    showReviewBorders={showReviewBorders}
+                  />
+                );
+              })}
+            </div>
+          </JointHighlightProvider>
+        </StaffContext.Provider>
       )}
     </div>
   );

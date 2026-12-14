@@ -36,7 +36,8 @@ export const filterControls = {
   /** Outer fixed gradient bar */
   bar: "fixed top-14 right-0 left-0 z-30 bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Inner flex row */
-  inner: "mx-auto flex w-full max-w-7xl items-center gap-2 lg:gap-2",
+  inner:
+    "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap lg:gap-2",
   /** Shared base for icon/text toggle buttons (expand-all, PDF link) */
   iconButton:
     "relative flex h-10 shrink-0 touch-manipulation items-center gap-2 rounded-lg border px-3 text-sm transition-colors",
@@ -45,6 +46,14 @@ export const filterControls = {
   /** Inactive / default state for icon buttons */
   iconButtonInactive:
     "border-slate-300 bg-white text-slate-400 hover:border-un-blue hover:text-un-blue",
+  /**
+   * Staff toggle (BinaryToggle from @un-eosg/ui inside `.eosg-ui`): after the
+   * search field from 640 px; below 640 px on its own row under it.
+   */
+  staffToggle:
+    "eosg-ui order-last flex h-8 basis-full items-center sm:order-none sm:h-10 sm:basis-auto",
+  /** Notice's first sentence under the controls row while the toggle is on */
+  staffNotice: "mb-3 max-w-4xl text-sm leading-snug text-gray-600 sm:mb-4",
 };
 
 // ─── Page layout ─────────────────────────────────────────────────────────────
@@ -154,10 +163,15 @@ export const entityChip = {
     "tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]",
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
-  /** Chip plus its "Also under the …" caption, kept together on one line */
-  jointWrapper: "inline-flex items-center gap-1.5",
+  /** Chip plus its "One body, shown under both …" caption */
+  jointWrapper:
+    "inline-flex min-w-0 items-center gap-1.5 rounded-full pr-2 transition-colors",
+  /** Both placements of the body while one is hovered/focused or its sidebar is open */
+  jointLinked: "bg-white outline-2 outline-un-blue",
   /** Quiet caption beside the chip of a body shown under two organs */
   jointCaption: "text-[11px] leading-none text-gray-500 sm:text-xs",
+  /** Chip of an entry with no staff or expenses reported, while the toggle is on */
+  dimmed: "opacity-50",
 };
 
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
@@ -188,6 +202,8 @@ export const entityModal = {
     "-ml-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 pr-3 pl-2 text-un-blue transition-opacity duration-200 hover:bg-un-blue/10",
   /** Host shown after an outbound link's label (e.g. "www.un.org") */
   linkHost: "ml-auto shrink-0 pl-3 text-xs text-gray-500",
+  /** Under the organ badges of a body shown under two organs (PBC, HLPF) */
+  jointNote: "mt-2 text-sm leading-snug text-gray-700",
   /** "On the chart" path line (organ › heading › category) */
   chartPath: "text-sm leading-snug text-gray-900",
   /** Disclaimer beneath the outbound link(s) of an external list */
@@ -197,6 +213,8 @@ export const entityModal = {
   governingBody: "-ml-1 rounded-lg border border-gray-200 px-4 py-3",
   /** Governing body name */
   governingBodyName: "text-base leading-snug font-medium text-gray-900",
+  /** Sourced lines of the staff toggle (shown while it is on) */
+  staffLines: "space-y-1.5 text-sm leading-snug text-gray-700",
   /** Scrollable body content area */
   body: "space-y-6 px-5 pt-4 pb-6 sm:px-7 sm:pt-5 sm:pb-8",
 };
