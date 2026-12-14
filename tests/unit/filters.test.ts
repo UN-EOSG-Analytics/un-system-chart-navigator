@@ -91,16 +91,18 @@ describe("view control (?show=)", () => {
     const count = (show: "staff" | "ceb" | null) =>
       ids().filter((id) => matchesShow(id, show)).length;
     expect(count(null)).toBe(132);
-    // 97 marked, plus WORLD BANK GROUP through IBRD, IDA and IFC
-    expect(count("staff")).toBe(98);
+    // 98 marked, plus WORLD BANK GROUP through IBRD, IDA and IFC
+    expect(count("staff")).toBe(99);
     expect(count("ceb")).toBe(30);
-    // list cards are in neither view
-    for (const p of pdfList.placeholders.filter((p) =>
+    // list cards follow the bodies they stand for: only the special political
+    // missions have staff entries of their own; no list card is a CEB member
+    const cards = pdfList.placeholders.filter((p) =>
       /list card/i.test(p.note ?? ""),
-    )) {
-      expect(matchesShow(p.id, "staff")).toBe(false);
-      expect(matchesShow(p.id, "ceb")).toBe(false);
-    }
+    );
+    expect(
+      cards.filter((p) => matchesShow(p.id, "staff")).map((p) => p.id),
+    ).toEqual(["Special political missions"]);
+    for (const p of cards) expect(matchesShow(p.id, "ceb")).toBe(false);
   });
 
   it("shows a group chip when any of its joined chips is shown, without changing its data", () => {

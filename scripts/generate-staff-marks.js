@@ -219,6 +219,98 @@ function fromMarks(id) {
   return { state: rec.state, lines: [...rec.lines], basis: "chart-marks" };
 }
 
+/**
+ * List cards stand for a list of bodies; their state is that of the bodies
+ * the documents report under their own names.
+ *
+ * - Special political missions: each mission has an entry of its own in
+ *   A/80/508, annex, table 1.B; A/81/5 (Vol. I) names the five below as
+ *   special political missions. Marked.
+ * - Sanctions Committees, the standing committees and ad hoc bodies (General
+ *   Assembly, Security Council) and ECOSOC's other bodies: committees of
+ *   Member States or of experts, with no row, line or entry under their names
+ *   (checked as for any unmarked entry). Not marked. Where Secretariat teams
+ *   that serve some of them have entries of their own, a second line says so;
+ *   it does not mark the card.
+ */
+const SPM_ROWS = {
+  UNAMA: ["1 055", "1 007", "971", "931", "920"],
+  UNSMIL: ["212", "223", "267", "294", "312"],
+  UNVMC: ["251", "255", "268", "286", "285"],
+  UNTMIS: ["–", "–", "–", "–", "262"],
+  UNMHA: ["75", "90", "115", "120", "122"],
+};
+
+function listCard(id) {
+  if (id === "Special political missions") {
+    const rows = Object.entries(SPM_ROWS).map(([entry, years]) => {
+      requireIn("A_80_508", `${entry} ${years.join(" ")}`);
+      return `“${entry}” ${number(years[4])}`;
+    });
+    const named =
+      "special political missions under section 3, Political affairs";
+    requireIn("A_81_5_Vol.I", named);
+    for (const name of [
+      "United Nations Assistance Mission in Afghanistan",
+      "United Nations Transitional Assistance Mission in Somalia",
+      "United Nations Verification Mission in Colombia",
+      "United Nations Mission to Support the Hudaydah Agreement",
+      "United Nations Support Mission in Libya",
+    ])
+      requireIn("A_81_5_Vol.I", name);
+    return {
+      state: "marked",
+      lines: [
+        `All-staff population of the Secretariat as at ${A80_DATE}, by mission: ${listWords(rows)} (${A80_REF}).`,
+        `A/81/5 (Vol. I) reports their expenditure among the “${named}”.`,
+      ],
+      basis: "own name",
+    };
+  }
+  const names = {
+    "Sanctions Committees": ["Sanctions Committee", "anctions committee"],
+    "GA standing committees and ad hoc bodies": [
+      "Standing committees",
+      "ad hoc bodies",
+    ],
+    "SC standing committees and ad hoc bodies": [
+      "Standing committees",
+      "ad hoc bodies",
+    ],
+    Other: ["Other Bodies"],
+  }[id];
+  if (!names) fail(`${id}: list card without a rule; add it to listCard()`);
+  const rec = unmarked(id, names);
+  const served = {
+    "Sanctions Committees": [
+      "ATSMT",
+      "OMBUD",
+      "GOE-DRC",
+      "POE-CAR",
+      "POE-DPRK",
+      "POE-HAITI",
+      "POE-LIBYA",
+      "POE-S.SUDAN",
+      "POE-SOM",
+      "POE-SUDAN",
+      "POE-YEMEN",
+    ],
+    "GA standing committees and ad hoc bodies": ["ACABQ-SEC"],
+  }[id];
+  if (served) {
+    for (const entry of served) requireIn("A_80_508", entry);
+    rec.lines.push(
+      `Secretariat teams that serve some of these bodies have entries of their own in ${A80_REF}: ${listWords(served.map((e) => `“${e}”`))}.`,
+    );
+  }
+  return rec;
+}
+
+const listWords = (items) =>
+  items.length <= 1
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
 const entries = {};
 for (const e of pdf.entries) {
   const rec = fromMarks(e.id) ?? composed(e.id);
@@ -227,10 +319,9 @@ for (const e of pdf.entries) {
 }
 for (const p of pdf.placeholders) {
   const id = p.id;
-  // List cards carry no state; bodies (IRMCT, IBRD, IDA, IFC) the export's record
-  const rec = /list card/i.test(p.note ?? "")
-    ? { state: "neither", lines: [] }
-    : fromMarks(id);
+  // List cards: the bodies the card stands for (listCard); bodies
+  // (IRMCT, IBRD, IDA, IFC): the export's record
+  const rec = /list card/i.test(p.note ?? "") ? listCard(id) : fromMarks(id);
   if (!rec) fail(`${id}: no record for a body placeholder`);
   entries[id] = rec;
 }

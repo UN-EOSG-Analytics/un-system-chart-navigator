@@ -31,8 +31,8 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
       expect(getStaffMarkIds()).toContain(entity.entity);
   });
 
-  it("counts: 97 marked, 29 not, 6 neither", () => {
-    expect(states()).toEqual({ marked: 97, not: 29, neither: 6 });
+  it("counts: 98 marked, 33 not, 1 neither", () => {
+    expect(states()).toEqual({ marked: 98, not: 33, neither: 1 });
   });
 
   it("gives every marked or unmarked entry a sourced line, and none to neither", () => {
@@ -93,13 +93,26 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
     expect(getStaffMark("WORLD BANK GROUP").state).toBe("neither");
   });
 
-  it("list cards and list headings: neither", () => {
-    for (const p of pdfList.placeholders.filter((p) =>
+  it("list cards follow the bodies they stand for; list headings: neither", () => {
+    const cards = pdfList.placeholders.filter((p) =>
       /list card/i.test(p.note ?? ""),
-    ))
-      expect(getStaffMark(p.id).state).toBe("neither");
+    );
+    expect(cards.map((p) => [p.id, getStaffMark(p.id).state])).toEqual([
+      ["GA standing committees and ad hoc bodies", "not"],
+      ["SC standing committees and ad hoc bodies", "not"],
+      ["Sanctions Committees", "not"],
+      ["Special political missions", "marked"],
+      ["Other", "not"],
+    ]);
+    expect(getStaffMark("Special political missions").lines).toEqual([
+      "All-staff population of the Secretariat as at 31 December 2024, by mission: “UNAMA” 920, “UNSMIL” 312, “UNVMC” 285, “UNTMIS” 262 and “UNMHA” 122 (A/80/508, annex, table 1.B).",
+      "A/81/5 (Vol. I) reports their expenditure among the “special political missions under section 3, Political affairs”.",
+    ]);
+    expect(getStaffMark("Sanctions Committees").lines[1]).toMatch(
+      /^Secretariat teams that serve some of these bodies .*“ATSMT”.*“POE-YEMEN”\.$/,
+    );
     for (const page of headingListPages)
-      expect(getStaffMark(page.entity).state).toBe("neither");
+      expect(getStaffState(page.entity)).toBe("neither");
   });
 
   it("names its generator", () => {

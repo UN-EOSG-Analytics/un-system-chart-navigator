@@ -198,8 +198,11 @@
       ]
     },
     "GA standing committees and ad hoc bodies": {
-      "state": "neither",
-      "lines": []
+      "state": "not",
+      "lines": [
+        "No row in A/81/408, table 3A; no line in CEB/2026/HLCM/HR/18, table 1A; no entry in A/80/508, annex, table 1.B.",
+        "Secretariat teams that serve some of these bodies have entries of their own in A/80/508, annex, table 1.B: “ACABQ-SEC”."
+      ]
     },
     "HLPF": {
       "state": "not",
@@ -444,8 +447,10 @@
       ]
     },
     "Other": {
-      "state": "neither",
-      "lines": []
+      "state": "not",
+      "lines": [
+        "No row in A/81/408, table 3A; no line in CEB/2026/HLCM/HR/18, table 1A; no entry in A/80/508, annex, table 1.B."
+      ]
     },
     "PBC": {
       "state": "not",
@@ -460,8 +465,10 @@
       ]
     },
     "SC standing committees and ad hoc bodies": {
-      "state": "neither",
-      "lines": []
+      "state": "not",
+      "lines": [
+        "No row in A/81/408, table 3A; no line in CEB/2026/HLCM/HR/18, table 1A; no entry in A/80/508, annex, table 1.B."
+      ]
     },
     "SRSG-CAAC": {
       "state": "marked",
@@ -485,8 +492,11 @@
       ]
     },
     "Sanctions Committees": {
-      "state": "neither",
-      "lines": []
+      "state": "not",
+      "lines": [
+        "No row in A/81/408, table 3A; no line in CEB/2026/HLCM/HR/18, table 1A; no entry in A/80/508, annex, table 1.B.",
+        "Secretariat teams that serve some of these bodies have entries of their own in A/80/508, annex, table 1.B: “ATSMT”, “OMBUD”, “GOE-DRC”, “POE-CAR”, “POE-DPRK”, “POE-HAITI”, “POE-LIBYA”, “POE-S.SUDAN”, “POE-SOM”, “POE-SUDAN” and “POE-YEMEN”."
+      ]
     },
     "Second Committee": {
       "state": "not",
@@ -501,8 +511,11 @@
       ]
     },
     "Special political missions": {
-      "state": "neither",
-      "lines": []
+      "state": "marked",
+      "lines": [
+        "All-staff population of the Secretariat as at 31 December 2024, by mission: “UNAMA” 920, “UNSMIL” 312, “UNVMC” 285, “UNTMIS” 262 and “UNMHA” 122 (A/80/508, annex, table 1.B).",
+        "A/81/5 (Vol. I) reports their expenditure among the “special political missions under section 3, Political affairs”."
+      ]
     },
     "StatCom": {
       "state": "not",

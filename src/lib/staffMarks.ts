@@ -11,7 +11,8 @@ import staffStatesData from "../data/staff-states.json";
  *   or under "United Nations", or its own instrument provides for an audited
  *   statement of its accounts.
  * - `not`: none of these.
- * - `neither`: list cards, list headings and WORLD BANK GROUP.
+ * - `neither`: WORLD BANK GROUP (shown through IBRD, IDA and IFC) and list
+ *   headings. List cards take the state of the bodies they stand for.
  */
 export type StaffState = "marked" | "not" | "neither";
 

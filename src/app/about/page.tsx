@@ -157,8 +157,11 @@ export default function AboutPage() {
             For the IMF, IBRD, IDA and IFC, the basis is the clause of their
             Articles of Agreement that requires an annual report with an audited
             statement of accounts. The World Bank Group is shown whenever IBRD,
-            IDA or IFC is, since its entry groups them. List items are not
-            included.
+            IDA or IFC is, since its entry groups them. A list item follows the
+            bodies it stands for: the special political missions each have an
+            entry of their own in A/80/508, so that item is included; the
+            committees and commissions of the other lists have none, so those
+            items are not.
           </p>
           <p className={p}>
             <strong className="font-semibold">{filterConfigs.ceb.label}</strong>{" "}

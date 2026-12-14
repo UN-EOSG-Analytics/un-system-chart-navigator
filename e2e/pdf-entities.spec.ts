@@ -46,6 +46,87 @@ test.describe("entries", () => {
     ).toHaveCount(0);
   });
 
+  for (const show of ["", "&show=staff"])
+    test(`a collapsed section shows every entry its expanded view shows${show ? " (With staff)" : ""}`, async ({
+      page,
+    }) => {
+      // chips of each collapsible section's content, by accessible name
+      const contents = async () => {
+        const out: Record<string, string[]> = {};
+        for (const id of await page
+          .locator("[aria-controls^='principal-organ']")
+          .evaluateAll((els) =>
+            els.map((el) => el.getAttribute("aria-controls")!),
+          ))
+          out[id] = await page
+            .locator(`#${id} button[aria-label^='View details for']`, {
+              hasNot: page.locator("xpath=ancestor::h2|ancestor::h3"),
+            })
+            .evaluateAll((els) =>
+              els.map((el) => el.getAttribute("aria-label")!),
+            );
+        return out;
+      };
+      await page.goto(`/?q=${show}`);
+      await page.waitForLoadState("networkidle");
+      await expect(
+        page.locator(
+          "[aria-expanded='false'][aria-controls^='principal-organ']",
+        ),
+      ).toHaveCount(3);
+      const collapsed = await contents();
+      await page.goto(`/?expand=true${show}`);
+      await page.waitForLoadState("networkidle");
+      const expanded = await contents();
+      expect(Object.keys(collapsed).sort()).toEqual(
+        Object.keys(expanded).sort(),
+      );
+      for (const id of Object.keys(collapsed)) {
+        expect(collapsed[id].length, id).toBeGreaterThan(0);
+        expect([...collapsed[id]].sort(), id).toEqual([...expanded[id]].sort());
+      }
+      const all = Object.values(collapsed).flat().join("\n");
+      if (!show)
+        for (const name of [
+          "Special political missions",
+          "Sanctions Committees",
+          "Standing committees and ad hoc bodies",
+          "International Residual Mechanism",
+        ])
+          expect(all).toContain(name);
+    });
+
+  test("the collapsed row is A–Z by the label shown, list cards included", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const texts = await page
+      .locator("#principal-organ-sc button[aria-label^='View details for']", {
+        hasNot: page.locator("xpath=ancestor::h2|ancestor::h3"),
+      })
+      .allTextContents();
+    const at = (t: string) => texts.indexOf(t);
+    for (const t of [
+      "MINUSCA",
+      "Sanctions Committees",
+      "Special political missions",
+      "Standing committees and ad hoc bodies",
+      "UNTSO",
+    ])
+      expect(at(t), t).toBeGreaterThanOrEqual(0);
+    expect(at("MINUSCA")).toBeLessThan(at("Sanctions Committees"));
+    expect(at("Sanctions Committees")).toBeLessThan(
+      at("Special political missions"),
+    );
+    expect(at("Special political missions")).toBeLessThan(
+      at("Standing committees and ad hoc bodies"),
+    );
+    expect(at("Standing committees and ad hoc bodies")).toBeLessThan(
+      at("UNTSO"),
+    );
+  });
+
   test("Main Committees and peacekeeping operations sit under their printed item", async ({
     page,
   }) => {
@@ -337,19 +418,27 @@ test.describe("view control", () => {
     await expect(chips(page)).toHaveCount(133);
   });
 
-  test("selecting a view removes the entries outside it, list cards included", async ({
+  test("selecting a view removes the entries outside it; list cards follow their bodies", async ({
     page,
   }) => {
     await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
     await staff(page).click();
     await expect(page).toHaveURL(/[?&]show=staff/);
-    await expect(chips(page)).toHaveCount(97);
+    await expect(chips(page)).toHaveCount(98);
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
-    await expect(chipFor(page, "Sanctions Committees")).toHaveCount(0);
+    // list cards: the missions have staff entries of their own, the
+    // committees and commissions do not
+    await expect(chipFor(page, "Special political missions")).toBeVisible();
+    for (const card of [
+      "Sanctions Committees",
+      "Standing committees and ad hoc bodies",
+      "Other",
+    ])
+      await expect(chipFor(page, card)).toHaveCount(0);
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
     await expect(page.locator("[data-filter-status]")).toHaveText(
-      "Showing 98 of 132 entries for which UN system documents report staff or expenses.",
+      "Showing 99 of 132 entries for which UN system documents report staff or expenses.",
     );
     await expect(staff(page)).toHaveAccessibleDescription(
       /UN system documents report staff or expenses/,
