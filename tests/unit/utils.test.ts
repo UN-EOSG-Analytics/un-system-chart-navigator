@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createEntitySlug,
   naturalCompareEntities,
+  ordinalSortKey,
   normalizePrincipalOrgan,
   parseEntityAliases,
 } from "@/lib/utils";
@@ -66,5 +67,37 @@ describe("naturalCompareEntities", () => {
     expect(
       ["UN-Women", "UNRWA", "UNICEF"].sort(naturalCompareEntities),
     ).toEqual(["UNICEF", "UNRWA", "UN-Women"]);
+  });
+});
+
+describe("ordinalSortKey", () => {
+  it("sorts the Main Committees as 1 to 6, before names with letters", () => {
+    const names = [
+      "Fifth Committee",
+      "First Committee",
+      "HLPF",
+      "Sixth Committee",
+      "Fourth Committee",
+      "Third Committee",
+      "Second Committee",
+      "ITC",
+    ];
+    expect(
+      [...names].sort((a, b) =>
+        naturalCompareEntities(ordinalSortKey(a), ordinalSortKey(b)),
+      ),
+    ).toEqual([
+      "First Committee",
+      "Second Committee",
+      "Third Committee",
+      "Fourth Committee",
+      "Fifth Committee",
+      "Sixth Committee",
+      "HLPF",
+      "ITC",
+    ]);
+    expect(ordinalSortKey("Standing committees and ad hoc bodies")).toBe(
+      "Standing committees and ad hoc bodies",
+    );
   });
 });

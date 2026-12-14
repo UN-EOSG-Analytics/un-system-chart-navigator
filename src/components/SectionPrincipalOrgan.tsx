@@ -25,6 +25,7 @@ import {
   getSortedCategories,
   naturalCompareEntities,
   normalizePrincipalOrgan,
+  ordinalSortKey,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -141,9 +142,10 @@ export default function PrincipalOrganSection({
     groupKey,
   );
   // Every entry of the expanded view, list cards and display-only cards
-  // included (IRMCT, IBRD/IDA/IFC): A–Z by the label shown, joined chips
+  // included (IRMCT, IBRD/IDA/IFC): A–Z by the label shown, a leading ordinal
+  // read as its number (the Main Committees first, 1 to 6), joined chips
   // right after their parent
-  const label = (id: string) => chipDisplayNames[id] ?? id;
+  const label = (id: string) => ordinalSortKey(chipDisplayNames[id] ?? id);
   const collapsedPreviewEntities = [...entities].sort((left, right) => {
     const leftParent = affiliatedEntities[left.entity]?.parent ?? left.entity;
     const rightParent =

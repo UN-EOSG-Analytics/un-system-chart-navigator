@@ -179,6 +179,20 @@ export function getOrdinalOrder(str: string): number {
 }
 
 /**
+ * Sort key that writes a leading ordinal word as its number, so "First
+ * Committee" … "Sixth Committee" sort as 1 … 6 (and, as digits, before
+ * names that start with a letter).
+ *
+ * @example
+ * ordinalSortKey("Second Committee") // Returns: "2 Committee"
+ * ordinalSortKey("HLPF") // Returns: "HLPF"
+ */
+export function ordinalSortKey(str: string): string {
+  const order = getOrdinalOrder(str);
+  return order === Infinity ? str : str.replace(/^\S+/, String(order));
+}
+
+/**
  * Generates a URL for the contribution form with entity data prefilled.
  * Used to allow users to suggest updates to entity information.
  *
