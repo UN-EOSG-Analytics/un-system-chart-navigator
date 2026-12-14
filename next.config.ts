@@ -7,6 +7,8 @@ require("./scripts/generate-pdf-data.js");
 
 const nextConfig: NextConfig = {
   output: "export",
+  // @un-eosg/ui ships TypeScript sources (header, footer, detail panel)
+  transpilePackages: ["@un-eosg/ui"],
   trailingSlash: true,
   reactStrictMode: true,
   poweredByHeader: false,

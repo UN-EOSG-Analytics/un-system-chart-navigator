@@ -66,8 +66,10 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
       const pageErrors: string[] = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
       await page.goto(url);
+      // By locator, not role: with ?entity= open, the panel is a modal dialog
+      // and the page behind it is hidden from the accessibility tree
       await expect(
-        page.getByRole("button", { name: "Collapse all sections" }),
+        page.locator("[aria-label='Collapse all sections']"),
       ).toBeVisible();
       expect(pageErrors).toEqual([]);
     });

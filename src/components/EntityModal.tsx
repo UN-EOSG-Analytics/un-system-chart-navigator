@@ -1,11 +1,9 @@
 "use client";
 
-import CloseButton from "@/components/CloseButton";
 import EntityLogo from "@/components/EntityLogo";
 import PrincipalOrganField, {
   getPrincipalOrganLabel,
 } from "@/components/PrincipalOrganField";
-import ShareButton from "@/components/ShareButton";
 import { externalListDisclaimer, featureFlags } from "@/lib/constants";
 import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
 import {
@@ -30,7 +28,11 @@ import {
   Target,
 } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { DetailDrawer } from "@un-eosg/ui/components/detail-drawer";
+import { DetailPanel } from "@un-eosg/ui/components/detail-panel";
+import { DetailPanelControls } from "@un-eosg/ui/components/detail-panel-controls";
+import { Check, Link2, X } from "lucide-react";
 import { entityModal } from "@/lib/styles";
 import { FilterLines } from "./Filters";
 import type { Show } from "@/lib/filters";
@@ -79,86 +81,32 @@ export default function EntityModal({
   loading,
   show = null,
 }: EntityModalProps) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const modalRef = useRef<HTMLDivElement>(null);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const titleId = useId();
+  const [copied, setCopied] = useState(false);
 
-  // Animation state management
-  useEffect(() => {
-    // Trigger entrance animation after mount
-    const timer = setTimeout(() => setIsVisible(true), 10);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setIsClosing(true);
-    // Wait for exit animation before actually closing
-    setTimeout(() => {
-      onClose();
-    }, 300);
-  }, [onClose]);
-
-  // Close modal on escape key and open Airtable on 'e' key
+  // Dev shortcut: "e" opens the entity's Airtable record
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        handleClose();
-      } else if (e.key === "e" && entity?.record_id) {
-        // Open Airtable record in new tab
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+      if (e.key === "e" && entity?.record_id) {
         window.open(
           `https://airtable.com/appJtP9H7xvsl3yAN/tblUbh0OZdOiZyrZ3/${entity.record_id}`,
           "_blank",
         );
       }
     };
-
     document.addEventListener("keydown", handleKeyPress);
     return () => document.removeEventListener("keydown", handleKeyPress);
-  }, [handleClose, entity]);
+  }, [entity]);
 
-  // Swipe handling
-  const minSwipeDistance = 50;
-
-  const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    // Close on right swipe (swipe to dismiss)
-    if (isRightSwipe) {
-      handleClose();
-    }
-  };
-
-  // Prevent body scroll when modal is open while maintaining scrollbar space
-  useEffect(() => {
-    // Store original values
-    const originalOverflow = document.documentElement.style.overflow;
-
-    // Prevent scrolling on the html element instead of body to preserve scrollbar
-    document.documentElement.style.overflow = "hidden";
-
-    return () => {
-      // Restore original values
-      document.documentElement.style.overflow = originalOverflow;
-    };
-  }, []);
-
-  // Handle click outside to close
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      handleClose();
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
     }
   };
 
@@ -267,44 +215,17 @@ export default function EntityModal({
     </svg>
   );
 
-  // Render header content based on state
-  const renderHeader = () => {
-    if (loading) {
-      return (
-        <div className="flex items-center justify-between">
-          <div className="mr-4 h-6 w-48 flex-1 animate-pulse rounded bg-gray-200"></div>
-          <CloseButton onClick={handleClose} />
-        </div>
-      );
-    }
-
-    if (!entity) {
-      return (
-        <div className="flex items-center justify-between">
-          <h2 className="flex-1 pr-4 text-lg font-semibold text-gray-900 sm:text-xl">
-            Entity Not Found
-          </h2>
-          <CloseButton onClick={handleClose} />
-        </div>
-      );
-    }
-
-    const placeholder = getPlaceholder(entity);
-    return (
-      <>
-        <div className="pr-20">
-          {(!placeholder || placeholder.kind === "body") && (
-            <span className={entityModal.acronym}>{entity.entity}</span>
-          )}
-          <h2 className={entityModal.title}>{entity.entity_long}</h2>
-        </div>
-        <div className="absolute top-4 right-6 flex items-center gap-1.5">
-          <ShareButton />
-          <CloseButton onClick={handleClose} />
-        </div>
-      </>
-    );
-  };
+  // The panel's eyebrow (abbreviation) and title
+  const placeholderOf = entity ? getPlaceholder(entity) : null;
+  const eyebrow =
+    entity && (!placeholderOf || placeholderOf.kind === "body")
+      ? entity.entity
+      : undefined;
+  const title = loading
+    ? "Loading"
+    : entity
+      ? (entity.entity_long ?? entity.entity)
+      : "Entity Not Found";
 
   // Render body content based on state
   const renderBody = () => {
@@ -375,12 +296,12 @@ export default function EntityModal({
                 </a>
               ))}
             </div>
+            {isList && (
+              <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
+                {externalListDisclaimer}
+              </p>
+            )}
           </div>
-          {isList && (
-            <p role="note" className={entityModal.disclaimer}>
-              {externalListDisclaimer}
-            </p>
-          )}
         </div>
       );
     }
@@ -823,29 +744,49 @@ export default function EntityModal({
     );
   };
 
-  // Single modal wrapper with dynamic content
+  // The shared detail drawer (a Radix modal dialog: focus moves in, is
+  // trapped, and returns to the chip on close; Escape, the overlay and a
+  // swipe to the right close it) holding the shared detail panel shell
   return (
-    <div
-      className={`${entityModal.backdrop} ${isVisible && !isClosing ? "opacity-100" : "opacity-0"}`}
-      onClick={handleBackdropClick}
+    <DetailDrawer
+      titleId={titleId}
+      onClose={onClose}
+      swipeToClose
+      aria-busy={loading || undefined}
+      className={entityModal.panel}
     >
-      <div
-        ref={modalRef}
-        className={`${entityModal.panel} ${entity ? "overflow-y-auto" : ""} ${isVisible && !isClosing ? "translate-x-0" : "translate-x-full"}`}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        {/* Header */}
-        <div
-          className={`${entityModal.header} ${entity ? "sticky top-0 bg-white" : ""}`}
+      <div data-eosg-ui="" className="h-full" data-entity-panel="">
+        <DetailPanel
+          title={title}
+          titleId={titleId}
+          eyebrow={eyebrow}
+          bodyClassName={entityModal.scroll}
+          controls={
+            <DetailPanelControls
+              share={
+                entity
+                  ? {
+                      label: copied ? "Link copied" : "Copy link to entity",
+                      onClick: copyLink,
+                      icon: copied ? (
+                        <Check aria-hidden className="size-4" />
+                      ) : (
+                        <Link2 aria-hidden className="size-4" />
+                      ),
+                    }
+                  : undefined
+              }
+              close={{
+                label: "Close",
+                onClick: onClose,
+                icon: <X aria-hidden className="size-4" />,
+              }}
+            />
+          }
         >
-          {renderHeader()}
-        </div>
-
-        {/* Body Content */}
-        {renderBody()}
+          {renderBody()}
+        </DetailPanel>
       </div>
-    </div>
+    </DetailDrawer>
   );
 }

@@ -11,49 +11,51 @@
  *   entityModal
  */
 
+import { typography } from "@un-eosg/ui/typography";
+
 // ─── Application header (fixed top bar) ────────────────────────────────────
 
 export const appHeader = {
-  /** Outer fixed strip */
-  bar: "fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 md:px-10 lg:px-12 xl:px-16",
-  /** Inner max-width row */
-  inner:
-    "mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3",
-  /** Bold portion of "System Chart" */
-  titleBold:
-    "text-[1.25rem] leading-none font-bold tracking-[-0.05em] text-slate-950 transition-colors group-hover:text-un-blue sm:text-[1.8rem]",
-  /** Light portion of "Navigator" */
-  titleLight:
-    "text-[1.25rem] leading-none font-light tracking-[-0.05em] text-slate-950 transition-colors group-hover:text-un-blue sm:text-[1.8rem]",
-  /** "Preview" badge chip */
-  previewBadge:
-    "self-start cursor-default rounded border border-un-blue/30 bg-un-blue/8 px-1.5 py-0.5 text-[0.6rem] font-semibold tracking-widest text-un-blue uppercase",
+  /** The package header, fixed across the viewport, padded like the page */
+  bar: "fixed inset-x-0 top-0 [view-transition-name:site-header] px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Its inner row, as wide as the page column */
+  inner: "max-w-7xl",
+};
+
+/** The package footer, bled out of the body's horizontal padding */
+export const appFooter = {
+  bleed:
+    "mt-auto [view-transition-name:site-footer] -mx-4 sm:-mx-6 md:-mx-10 lg:-mx-12 xl:-mx-16",
+  /** On the footer itself: the page's padding */
+  footer: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Its inner column, as wide as the page column */
+  inner: "max-w-7xl",
 };
 
 // ─── Filter controls bar (fixed below header) ───────────────────────────────
 
 export const filterControls = {
   /** Outer fixed gradient bar */
-  bar: "fixed top-14 right-0 left-0 z-30 bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  bar: "fixed top-(--header-h) right-0 left-0 z-30 [view-transition-name:controls] bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Inner flex row */
   inner:
     "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
-  /** Shared base for icon/text toggle buttons (expand-all, PDF link) */
-  iconButton:
-    "relative flex h-10 shrink-0 touch-manipulation items-center gap-2 rounded-lg border px-3 text-sm transition-colors",
-  /** Active / selected state for icon buttons */
-  iconButtonActive: "border-un-blue bg-white text-un-blue hover:bg-un-blue/5",
-  /** Inactive / default state for icon buttons */
-  iconButtonInactive:
-    "border-slate-300 bg-white text-slate-400 hover:border-un-blue hover:text-un-blue",
+  /** The search field (package SearchInput): the row's height; 16px text on
+   *  phones so iOS does not zoom */
+  search: "h-10 text-base sm:text-sm",
+  /** Row buttons (package Button, outline, lg): icon-only below 1024 px */
+  button: "px-3 has-[>svg]:px-3 font-normal",
+  /** A pressed row button (Collapse all) */
+  buttonActive: "border-un-blue text-un-blue-text",
   /** The view control's slot: after the search field from 1024 px, else its own row */
   filters: "order-last flex basis-full lg:order-none lg:basis-auto",
-  /** The view control (segmented, a radio group) */
+  /** The view control (a radio group), in the look of the package's
+   *  SegmentedControl, at the row's height */
   segments:
-    "flex h-10 shrink-0 items-stretch gap-0.5 rounded-lg border border-slate-300 bg-white p-0.5 text-xs sm:text-sm",
+    "flex h-10 shrink-0 items-stretch gap-0.5 rounded-md border border-border bg-secondary p-0.5 text-xs sm:text-sm",
   /** One segment of the view control (a radio) */
   segment:
-    "flex cursor-pointer items-center rounded-md px-2.5 whitespace-nowrap text-slate-400 transition-colors select-none hover:text-un-blue sm:px-3 data-[state=checked]:bg-un-blue/10 data-[state=checked]:text-un-blue",
+    "flex cursor-pointer items-center rounded-sm px-2.5 whitespace-nowrap text-neutral-text transition-colors select-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-un-blue sm:px-3 data-[state=checked]:bg-un-white data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
   /** Status line under the controls row while a view is selected */
   status: "mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
   /** The view's plain note, under the status line */
@@ -63,6 +65,12 @@ export const filterControls = {
 // ─── Page layout ─────────────────────────────────────────────────────────────
 
 export const layout = {
+  /** The home page's main column: starts under the fixed header and controls */
+  homeMain:
+    "w-full grow pt-[calc(var(--header-h)+6.5rem)] pb-3 sm:pb-4 md:pb-5 lg:pt-[calc(var(--header-h)+5rem)] lg:pb-6 xl:pb-8",
+  /** A text page's main column (About): under the fixed header */
+  pageMain:
+    "mx-auto w-full max-w-3xl flex-1 pt-[calc(var(--header-h)+2.5rem)] pb-16",
   /** Horizontal page padding — matches header and filter bar */
   pagePadding: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Max-width centring container */
@@ -174,47 +182,43 @@ export const entityChip = {
   jointLinked: "bg-white outline-2 outline-un-blue",
   /** Chip an unchecked filter would remove, while it is hovered or focused */
   dimmed: "opacity-50",
+  /** Every chip: the hover preview fades (no jump) */
+  fade: "transition-[opacity,scale,box-shadow,filter] duration-200 ease-out motion-reduce:transition-none",
 };
 
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
 
 export const entityModal = {
-  /** Fixed backdrop */
-  backdrop:
-    "fixed inset-0 z-50 flex items-center justify-end bg-black/50 transition-all duration-300 ease-out",
-  /** Side panel */
+  /** The drawer (package DetailDrawer): its width, and a short slide-in */
   panel:
-    "h-full w-full overscroll-contain bg-white shadow-2xl transition-transform duration-300 ease-out sm:w-2/3 sm:min-w-100 md:w-1/2 lg:w-1/3 lg:min-w-125",
-  /** Sticky header bar inside the panel */
-  header: "relative border-b border-gray-200 px-6 py-4",
-  /** Small entity acronym label above the title (e.g. "UNICEF") */
-  acronym: "text-xs font-semibold tracking-widest text-gray-400 uppercase",
-  /** Full entity name title (h2) */
-  title: "text-2xl leading-tight font-bold text-gray-900",
-  /** Section sub-headers inside the modal ("Overview", "Links", "Socials") */
-  subHeader:
-    "mb-3 text-sm font-semibold tracking-widest text-gray-700 uppercase",
+    "duration-200 ease-out data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none sm:w-2/3 sm:min-w-100 md:w-1/2 lg:w-1/3 lg:min-w-125",
+  /** The panel body (the package shell's one scroll container) */
+  scroll: "px-5 pt-5 pb-8 sm:px-7",
+  /** Small entity acronym label above a governing body's name */
+  acronym: `${typography.eyebrow} text-muted-foreground`,
+  /** Section headings inside the panel ("Overview", "Links", "Socials") */
+  subHeader: `${typography.subTitle} mb-3`,
   /** Field label above a value ("Headquarters", "Principal Organ") */
-  fieldLabel: "text-xs font-medium tracking-widest text-gray-400 uppercase",
+  fieldLabel: `${typography.eyebrow} text-muted-foreground`,
   /** Pill badge (used for leadership level, tags) */
   badge:
-    "inline-block rounded-full bg-gray-200 px-3 py-1 text-sm font-medium text-gray-800",
+    "inline-block rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground",
   /** Clickable link row (website, socials, reports, etc.) */
   linkItem:
-    "-ml-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 pr-3 pl-2 text-un-blue transition-opacity duration-200 hover:bg-un-blue/10",
+    "-ms-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 ps-2 pe-3 text-un-blue-text transition-colors duration-200 hover:bg-accent",
   /** Host shown after an outbound link's label (e.g. "www.un.org") */
-  linkHost: "ml-auto shrink-0 pl-3 text-xs text-gray-500",
+  linkHost: `ms-auto shrink-0 ps-3 ${typography.caption}`,
   /** "On the chart" path line (organ › heading › category) */
-  chartPath: "text-sm leading-snug text-gray-900",
+  chartPath: `${typography.body} text-foreground`,
   /** Disclaimer beneath the outbound link(s) of an external list */
-  disclaimer:
-    "mr-2 -ml-1 rounded-lg border border-gray-200 bg-gray-50 px-5 py-3 text-sm leading-relaxed text-gray-700",
+  disclaimer: `rounded-lg border border-border bg-muted px-5 py-3 ${typography.body} text-foreground`,
   /** One governing body inside the entity sidebar */
-  governingBody: "-ml-1 rounded-lg border border-gray-200 px-4 py-3",
+  governingBody: "-ms-1 rounded-lg border border-border px-4 py-3",
   /** Governing body name */
-  governingBodyName: "text-base leading-snug font-medium text-gray-900",
-  /** Sourced lines of a checked filter in the sidebar */
-  staffLines: "space-y-1.5 text-sm leading-snug text-gray-700",
-  /** Scrollable body content area */
-  body: "space-y-6 px-5 pt-4 pb-6 sm:px-7 sm:pt-5 sm:pb-8",
+  governingBodyName: "text-base leading-snug font-medium text-foreground",
+  /** Sourced lines of the selected view in the sidebar */
+  staffLines: `space-y-1.5 ${typography.body} text-foreground`,
+  /** The panel's content: sections apart, a hairline between them (as the
+   *  package's DetailSection) */
+  body: "space-y-8 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-8",
 };

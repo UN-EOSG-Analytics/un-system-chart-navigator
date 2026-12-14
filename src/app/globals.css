@@ -1,54 +1,64 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Shared EOSG design tokens (colours, type scale, emblem geometry); the
+   header, footer and entity panel come from the same package. */
+@import "@un-eosg/ui/theme.css";
 
-@theme {
-  /* Custom color palette */
-  --color-un-blue: #009edb;
-
-  --color-trout: #495057;
-  --color-shuttle-gray: #596b7d;
-  --color-camouflage-green: #7d8471;
-  --color-pale-oyster: #9b8b7a;
-  --color-au-chico: #a0665c;
-  --color-smoky: #6c5b7b;
-  --color-un-red: #a0665c;
-  --color-faded-jade: #4a7c7e;
-  --color-un-gray: #d7d1ca;
-
-  --color-un-system-yellow: #fce281;
-  --color-un-system-purple: #d3b6d7;
-  --color-un-system-green: #d1e39b;
-  --color-un-system-red: #fdc99b;
-  --color-un-system-blue: #c7e1f5;
-  --color-un-system-brown: #e5ceaa;
-  --color-un-system-gray: #ededee;
+/* The site's organ colours: the System Chart palette, which @un-eosg/ui
+   carries namespaced as `syschart-*`. The `un-system-*` names stay so
+   `principalOrganConfigs` and the classes built from it keep working; static,
+   since they are also read at runtime (getCssColorVar). UN Blue and the UN80
+   working palette come from the package. */
+@theme static {
+  --color-un-system-yellow: var(--color-syschart-yellow);
+  --color-un-system-yellow-dark: var(--color-syschart-yellow-dark);
+  --color-un-system-purple: var(--color-syschart-purple);
+  --color-un-system-purple-dark: var(--color-syschart-purple-dark);
+  --color-un-system-green: var(--color-syschart-green);
+  --color-un-system-green-dark: var(--color-syschart-green-dark);
+  --color-un-system-red: var(--color-syschart-red);
+  --color-un-system-red-dark: var(--color-syschart-red-dark);
+  --color-un-system-blue: var(--color-syschart-blue);
+  --color-un-system-blue-dark: var(--color-syschart-blue-dark);
+  --color-un-system-brown: var(--color-syschart-brown);
+  --color-un-system-brown-dark: var(--color-syschart-brown-dark);
+  --color-un-system-gray: var(--color-syschart-gray);
+  --color-un-system-gray-dark: var(--color-syschart-gray-dark);
 }
 
 :root {
-  --background: white;
-  --foreground: black;
-
-  /* UN System colors - also exposed as CSS variables for runtime use */
-  --color-un-system-yellow: #fce281;
-  --color-un-system-yellow-dark: #d7aa17;
-  --color-un-system-purple: #d3b6d7;
-  --color-un-system-purple-dark: #b17fb8;
-  --color-un-system-green: #d1e39b;
-  --color-un-system-green-dark: #72bf44;
-  --color-un-system-red: #fdc99b;
-  --color-un-system-red-dark: #f58220;
-  --color-un-system-blue: #c7e1f5;
-  --color-un-system-blue-dark: #4aace1;
-  --color-un-system-brown: #e5ceaa;
-  --color-un-system-brown-dark: #c08a32;
-
-  --color-un-system-gray: #ededee;
-  --color-un-system-gray-dark: #d1d3d4;
+  --background: var(--color-un-white);
+  --foreground: var(--color-un-black);
 }
 
+/* Height of the fixed package header, so the controls row and the pages sit
+   below it: its wordmark row (badge stacked under it below 768 px) plus 12px
+   padding above and below and a 1px rule. `Header` keeps it exact at runtime. */
+:root {
+  --header-h: 69px;
+}
+@media (width >= 48rem) {
+  :root {
+    --header-h: 49px;
+  }
+}
+
+/* Semantic colours the package's components (and shadcn primitives) read,
+   mapped onto the package's neutral tokens */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-border: var(--color-neutral-border);
+  --color-input: var(--color-neutral-border);
+  --color-ring: var(--color-un-blue);
+  --color-muted: var(--color-neutral-surface);
+  --color-muted-foreground: var(--color-neutral-text);
+  --color-secondary: var(--color-neutral-surface);
+  --color-secondary-foreground: var(--color-un-black);
+  --color-accent: var(--color-un-blue-surface);
+  --color-accent-foreground: var(--color-un-blue-text);
+  --color-popover: var(--color-un-white);
+  --color-popover-foreground: var(--color-un-black);
 }
 
 /* Prevent layout shifts by always showing scrollbar */
@@ -66,9 +76,11 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* Remove focus rings globally */
-*:focus,
-*:focus-visible {
+/* Remove focus rings on the site's own controls (CLAUDE.md). The package's
+   components (header, footer, entity panel, marked data-eosg-ui) keep their
+   focus-visible rings, as the package requires (its AGENTS.md, rule 9). */
+:where(*):not([data-eosg-ui], [data-eosg-ui] *):focus,
+:where(*):not([data-eosg-ui], [data-eosg-ui] *):focus-visible {
   outline: none !important;
   box-shadow: none !important;
   --tw-ring-shadow: none !important;
@@ -137,4 +149,59 @@ body::-webkit-scrollbar {
 .un-two-zero-roll-hidden {
   opacity: 0;
   transform: translateX(-60px) rotate(-360deg) scale(0.3);
+}
+
+/* ----------------------------------------------------------- */
+/* View transitions (src/lib/viewTransition.ts)                */
+/* ----------------------------------------------------------- */
+
+/* Quick and calm: chips and sections glide to their new places */
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+/* Removed items fade and shrink out; new ones fade and grow in */
+::view-transition-old(*):only-child {
+  animation-name: vt-leave;
+}
+::view-transition-new(*):only-child {
+  animation-name: vt-enter;
+}
+@keyframes vt-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes vt-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+/* A section's box grows or shrinks; its content does not spill meanwhile */
+::view-transition-group(.organ) {
+  overflow: clip;
+}
+/* The header and the controls row do not move: show their new state at once
+   (no cross-fade of the search field while typing) */
+::view-transition-old(site-header),
+::view-transition-old(controls) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(controls) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

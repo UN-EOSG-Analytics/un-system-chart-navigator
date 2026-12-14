@@ -1,6 +1,7 @@
 import { AnimatedCornerLogo } from "@/components/AnimatedCornerLogo";
 import ModalHandler from "@/components/EntityModalHandler";
 import Footer from "@/components/Footer";
+import Header from "@/components/Header";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
@@ -92,6 +93,7 @@ export default function RootLayout({
       {/* <head><script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async></script></head> */}
       <body className="flex min-h-screen flex-col px-4 antialiased sm:px-6 md:px-10 lg:px-12 xl:px-16">
         <AnimatedCornerLogo />
+        <Header />
         {children}
         <Footer />
         <Suspense fallback={null}>

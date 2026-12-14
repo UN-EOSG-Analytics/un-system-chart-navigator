@@ -3,6 +3,7 @@
 import {
   featureFlags,
   footnoteDefinitions,
+  methodologyLink,
   methodologyNote,
 } from "@/lib/constants";
 import meta from "../../public/un-entities-meta.json";
@@ -97,7 +98,7 @@ export default function DataDownloadBar() {
   };
 
   return (
-    <div className="w-full bg-white py-3 sm:py-4 md:py-6 lg:py-8 xl:py-10">
+    <div className="w-full bg-white py-3 [view-transition-name:data-footer] sm:py-4 md:py-6 lg:py-8 xl:py-10">
       <div className="mx-auto w-full max-w-7xl">
         <div className="flex items-start gap-2 text-base">
           <p className="text-gray-600">Last updated: {lastUpdated}</p>
@@ -234,7 +235,13 @@ export default function DataDownloadBar() {
             className="mt-2 text-sm leading-tight text-gray-500"
             data-methodology-note=""
           >
-            {methodologyNote}
+            {methodologyNote}{" "}
+            <a
+              href={methodologyLink.href}
+              className="text-un-blue-text hover:underline"
+            >
+              {methodologyLink.label}
+            </a>
           </p>
         )}
         <button

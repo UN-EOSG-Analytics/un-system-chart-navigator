@@ -519,8 +519,11 @@ test.describe("footer", () => {
       ),
     ).toBeVisible();
     await expect(page.locator("[data-methodology-note]")).toHaveText(
-      "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.",
+      "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually. Methodology",
     );
+    await expect(
+      page.locator("[data-methodology-note] a", { hasText: "Methodology" }),
+    ).toHaveAttribute("href", "/about/#methodology");
   });
 });
 

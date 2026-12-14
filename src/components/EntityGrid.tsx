@@ -1,5 +1,6 @@
 "use client";
 
+import { withTransition } from "@/lib/viewTransition";
 import {
   principalOrganConfigs,
   defaultShowReviewBorders,
@@ -166,9 +167,12 @@ export default function EntitiesGrid() {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    setShow(next);
-    setPreview(null);
     showRef.current = next;
+    // Entries leave and the rest move up smoothly (a view transition)
+    withTransition(() => {
+      setShow(next);
+      setPreview(null);
+    });
     window.history.replaceState(
       null,
       "",
@@ -177,7 +181,7 @@ export default function EntitiesGrid() {
   };
 
   const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
+    withTransition(() => setSearchQuery(query));
     debouncedUpdateUrl(query);
   };
 
@@ -204,7 +208,7 @@ export default function EntitiesGrid() {
   };
 
   const handleReset = () => {
-    setSearchQuery("");
+    withTransition(() => setSearchQuery(""));
     router.replace(buildFilterUrl("", null, show, allExpanded), {
       scroll: false,
     });
@@ -296,7 +300,9 @@ export default function EntitiesGrid() {
         onShowChange={handleShowChange}
         onFilterPreview={setPreview}
         allExpanded={allExpanded}
-        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
+        onToggleExpandAll={() =>
+          withTransition(() => setAllExpanded((prev) => prev !== true))
+        }
       />
 
       <FilterStatus

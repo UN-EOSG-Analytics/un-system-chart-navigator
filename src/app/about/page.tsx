@@ -1,35 +1,66 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { typography } from "@un-eosg/ui/typography";
+import cebData from "@/data/ceb-members.json";
+import { filterConfigs, showControl } from "@/lib/constants";
+import { layout } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "About the UN System Chart Navigator — its purpose and the context of UN system reform under the UN80 Initiative.",
+    "About the UN System Chart Navigator — its purpose, what it shows, where its data comes from and how its views are defined.",
+  alternates: { canonical: "/about/" },
 };
+
+const cebDate = new Date(cebData.source.date + "T00:00:00").toLocaleDateString(
+  "en-GB",
+  { day: "numeric", month: "long", year: "numeric" },
+);
+
+const a = "text-un-blue-text underline-offset-2 hover:underline";
+const h2 = cn(typography.sectionTitle, "mb-3");
+const h3 = cn(typography.subTitle, "mt-6 mb-2");
+const p = cn(typography.prose, "mb-4");
+const list = cn(typography.prose, "mb-4 list-disc space-y-1.5 ps-5");
+
+function Doc({ symbol }: { symbol: string }) {
+  return (
+    <a
+      href={`https://docs.un.org/${symbol}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={a}
+    >
+      {symbol}
+    </a>
+  );
+}
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-24 pb-16 sm:px-6">
+    <main className={cn(layout.pageMain, typography.prose)}>
       <div className="mb-10">
         <Link
           href="/"
-          className="-my-2 inline-flex min-h-11 touch-manipulation items-center text-sm font-medium text-un-blue hover:underline"
+          className={cn(
+            "-my-2 inline-flex min-h-11 touch-manipulation items-center text-sm font-medium",
+            a,
+          )}
         >
           ← Back to Chart
         </Link>
       </div>
 
-      <h1 className="mb-2 text-3xl font-bold tracking-tight text-slate-950">
-        About
-      </h1>
-      <p className="mb-10 text-base text-slate-500">
-        What this navigator is and why it exists.
+      <h1 className={cn(typography.pageTitle, "mb-2")}>About</h1>
+      <p className={cn(typography.lead, "mb-10 text-muted-foreground")}>
+        What this navigator is, what it shows and where its data comes from.
       </p>
 
-      <div className="space-y-10 text-slate-700">
+      <div className="space-y-12">
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">Purpose</h2>
-          <p className="leading-relaxed">
+          <h2 className={h2}>Purpose</h2>
+          <p className={p}>
             The UN System Chart Navigator is an interactive way to explore the
             entities that make up the United Nations system — their place within
             the principal organs and how they relate to one another. It is
@@ -39,42 +70,128 @@ export default function AboutPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">Context</h2>
-          <p className="mb-4 leading-relaxed">
+          <h2 className={h2}>Context</h2>
+          <p className={p}>
             As part of the UN80 Initiative to build a more efficient and
             effective Organization, the General Assembly adopted resolution{" "}
-            <a
-              href="https://docs.un.org/A/RES/80/251"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-un-blue hover:underline"
-            >
-              A/RES/80/251
-            </a>{" "}
-            on 31 March 2026. It requests the development of &ldquo;digital
-            tools and portals … to support a system-wide perspective and enhance
-            coherence across the United Nations system.&rdquo;
+            <Doc symbol="A/RES/80/251" /> on 31 March 2026. It requests the
+            development of &ldquo;digital tools and portals … to support a
+            system-wide perspective and enhance coherence across the United
+            Nations system.&rdquo;
           </p>
-          <p className="leading-relaxed">
+          <p className={p}>
             This navigator is offered in that spirit: a clear, navigable view of
             the UN system to help users see how its many parts fit together.
           </p>
         </section>
 
-        <section>
-          <h2 className="mb-3 text-lg font-semibold text-slate-900">
-            Learn more
-          </h2>
-          <p className="leading-relaxed">
-            For details on how entity data is sourced and classified, see the{" "}
-            <Link href="/methodology" className="text-un-blue hover:underline">
-              Methodology
-            </Link>{" "}
-            page. To report an error or omission, you are welcome to{" "}
+        <section
+          id="methodology"
+          data-methodology=""
+          className="scroll-mt-[calc(var(--header-h)+1.5rem)]"
+        >
+          <h2 className={h2}>Methodology</h2>
+
+          <h3 className={h3}>What the chart shows</h3>
+          <p className={p}>
+            The chart lists the items of the published{" "}
             <a
-              href="mailto:support@eosg.dev"
-              className="text-un-blue hover:underline"
+              href="https://www.un.org/delegate/page/un-system-chart"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={a}
             >
+              UN System Chart
+            </a>{" "}
+            under its principal organs and headings, and the offices named in
+            its notes. It also lists the six Main Committees of the General
+            Assembly and the peacekeeping operations one by one.
+          </p>
+          <p className={p}>
+            Where the Chart names a group of bodies, such as the sanctions
+            committees, the item (and some headings) opens a panel that links to
+            the list kept on a United Nations website, with a note that the list
+            is external. Governing bodies, such as executive boards, are not
+            separate entries: they appear in the panel of the entity they
+            govern.
+          </p>
+
+          <h3 className={h3}>Where the data comes from</h3>
+          <p className={p}>
+            Names, websites, headquarters and the other details in each panel
+            come from the navigator&rsquo;s entity dataset. The entries shown
+            can be downloaded under &ldquo;Get data&rdquo; on the home page.
+          </p>
+
+          <h3 className={h3}>The views</h3>
+          <p className={p}>
+            &ldquo;{showControl.all}&rdquo; shows every entry. The other two
+            views keep only some entries; each entry&rsquo;s panel then gives
+            the source for it.
+          </p>
+          <p className={cn(p, "mb-2")}>
+            <strong className="font-semibold">
+              {filterConfigs.staff.label}
+            </strong>{" "}
+            — entries for which UN system documents report staff or expenses. An
+            entry is included when it has:
+          </p>
+          <ul className={list}>
+            <li>
+              a row of its own in the table of expenses of the organizations of
+              the UN system (<Doc symbol="A/81/408" />, table 3A);
+            </li>
+            <li>
+              a line in the CEB&rsquo;s staff statistics (CEB/2026/HLCM/HR/18,
+              table 1A); or
+            </li>
+            <li>
+              an entry in the table of Secretariat staff by department and
+              office (<Doc symbol="A/80/508" />, annex, table 1.B).
+            </li>
+          </ul>
+          <p className={p}>
+            An office under the Secretariat with no row of its own in A/81/408
+            is included through that table&rsquo;s row &ldquo;United
+            Nations&rdquo;, which covers the core operations of the Secretariat.
+            For the IMF, IBRD, IDA and IFC, the basis is the clause of their
+            Articles of Agreement that requires an annual report with an audited
+            statement of accounts. The World Bank Group is shown whenever IBRD,
+            IDA or IFC is, since its entry groups them. List items are not
+            included.
+          </p>
+          <p className={p}>
+            <strong className="font-semibold">{filterConfigs.ceb.label}</strong>{" "}
+            — members of the UN System Chief Executives Board for Coordination,
+            as listed on the CEB&rsquo;s{" "}
+            <a
+              href={cebData.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={a}
+            >
+              Board Members
+            </a>{" "}
+            page as at {cebDate}. The United Nations is a member as a whole; its
+            departments and offices are not listed separately. Membership is not
+            extended to the parts of a member: the World Bank Group is included,
+            IBRD, IDA and IFC are not.
+          </p>
+
+          <h3 className={h3}>Scope &amp; Limitations</h3>
+          <p className={p}>
+            This navigator is intended for informational and exploratory
+            purposes only. It is not an authoritative or exhaustive listing of
+            all United Nations bodies and entities. Entity details, links, and
+            classifications reflect the best available information at the time
+            of the most recent data update.
+          </p>
+
+          <h3 className={h3}>Updates</h3>
+          <p className={p}>
+            Data is reviewed and updated periodically. If you notice an error or
+            omission, you are welcome to{" "}
+            <a href="mailto:support@eosg.dev" className={a}>
               get in touch
             </a>
             .

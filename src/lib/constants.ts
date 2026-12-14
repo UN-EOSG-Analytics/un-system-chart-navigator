@@ -64,6 +64,20 @@ export const featureFlags = {
 } as const;
 
 /**
+ * Copy for the shared site header and footer (`@un-eosg/ui` SiteHeader and
+ * SiteFooter; the package takes all copy as props).
+ */
+export const siteChrome = {
+  brand: "United Nations",
+  descriptor: "System Chart Navigator",
+  badge: "Preview",
+  homeLabel: "UN System Chart Navigator, home",
+  menuLabel: "Open navigation menu",
+  nav: [{ href: "/about/", label: "About" }],
+  contribute: { href: "/contribute/", label: "Contribute" },
+} as const;
+
+/**
  * Display-only placeholder entities that are NOT real UN entities and should
  * never appear in the dataset (Airtable, PostgreSQL, CSV exports).
  *
@@ -306,6 +320,12 @@ export const shownThroughPartsLine = (
  */
 export const methodologyNote =
   "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.";
+
+/** Link after the methodological note, to the methodology on the About page */
+export const methodologyLink = {
+  label: "Methodology",
+  href: "/about/#methodology",
+};
 
 /**
  * Headings whose external link goes to a page listing bodies (not to the

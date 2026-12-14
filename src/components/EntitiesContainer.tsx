@@ -1,3 +1,4 @@
+import { chipTransitionName } from "@/lib/viewTransition";
 import {
   affiliatedEntities,
   chipDisplayNames,
@@ -137,11 +138,18 @@ export default function EntityContainer({
                 showReviewBorders &&
                   entity.review_needed &&
                   "outline-2 outline-red-600",
+                entityChip.fade,
                 dimmed && entityChip.dimmed,
               )}
               data-dimmed={dimmed ? "" : undefined}
               aria-label={`View details for ${label}`}
-              style={{ background: getChipBackground(entity, customBgColor) }}
+              style={{
+                background: getChipBackground(entity, customBgColor),
+                viewTransitionName: chipTransitionName(
+                  entity.entity,
+                  groupKey ?? "",
+                ),
+              }}
             >
               {chipDisplayNames[entity.entity] ?? entity.entity}
             </button>

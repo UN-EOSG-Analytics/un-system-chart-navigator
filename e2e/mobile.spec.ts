@@ -44,8 +44,7 @@ test.describe("no horizontal overflow", () => {
               })
               .slice(0, 5)
               .map(
-                (el) =>
-                  `${el.tagName}.${String(el.className).slice(0, 60)}`,
+                (el) => `${el.tagName}.${String(el.className).slice(0, 60)}`,
               ),
           }),
         );
@@ -72,19 +71,15 @@ test("search input is >=16px so iOS Safari does not zoom on focus", async ({
   expect(fontSize).toBeGreaterThanOrEqual(16);
 });
 
-test("header menu button accepts a tap outside its visual box", async ({
+test("header menu button (package SiteHeader) is a 44px target and opens the menu", async ({
   page,
 }) => {
-  // The visual button stays 34px by design; an `after:` pseudo-element supplies
-  // the iOS-HIG-minimum hit area without shifting layout. Asserted behaviourally
-  // — a tap 4px clear of the border box must still open the menu — so the case
-  // survives a refactor from pseudo-element to padding.
   await page.goto("/");
-  const menu = page.locator("[aria-label='Open menu']");
-  const box = await menu.boundingBox();
-  expect(box).not.toBeNull();
-
-  await page.touchscreen.tap(box!.x - 4, box!.y + box!.height / 2);
+  const menu = page.getByRole("button", { name: "Open navigation menu" });
+  const box = (await menu.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await menu.tap();
   await expect(page.getByRole("menuitem", { name: "About" })).toBeVisible();
 });
 
@@ -107,8 +102,7 @@ test("expanded hit areas do not overlap a neighbouring control", async ({
       .map((el) => {
         const r = el.getBoundingClientRect();
         // Mirror the `after:-inset-1.5` expansion when the element declares it.
-        const grow =
-          getComputedStyle(el, "::after").top === "-6px" ? 6 : 0;
+        const grow = getComputedStyle(el, "::after").top === "-6px" ? 6 : 0;
         return {
           label: el.getAttribute("aria-label") ?? el.textContent?.trim(),
           left: r.left - grow,
@@ -242,11 +236,11 @@ test("modal scrolls to its end and contains its overscroll", async ({
 
 test("modal closes by tapping the close button", async ({ page }) => {
   await page.goto("/?entity=unicef");
-  await page.locator("button[aria-label='Close modal']").tap();
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(page.locator("div[class*='shadow-2xl']")).toHaveCount(0);
 });
 
-for (const route of ["/about/", "/methodology/"]) {
+for (const route of ["/about/"]) {
   test(`${route} back link meets the 44px touch minimum`, async ({ page }) => {
     await page.goto(route);
     const box = await page

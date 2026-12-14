@@ -1,6 +1,11 @@
 "use client";
 
 import {
+  chipTransitionName,
+  organTransitionName,
+  withTransition,
+} from "@/lib/viewTransition";
+import {
   affiliatedEntities,
   categoryOverrideForOrgan,
   categoryOrderByPrincipalOrgan,
@@ -28,14 +33,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import {
-  KeyboardEvent,
-  MouseEvent,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { getHeadingListPage, isShownOnMobile } from "@/lib/entities";
 import HeadingDetailsButton from "./HeadingDetailsButton";
 import Footnote from "./Footnote";
@@ -92,12 +90,10 @@ export default function PrincipalOrganSection({
     organConfig?.defaultCollapsed !== true,
   );
 
+  // "Expand all" / "Collapse all" (its view transition is started in
+  // EntityGrid and waits for this update)
   useEffect(() => {
     if (forceExpanded !== undefined) {
-      savedPositions.current.clear();
-      chipRefs.current.forEach((el, key) => {
-        savedPositions.current.set(key, el.getBoundingClientRect());
-      });
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsExpanded(forceExpanded);
     }
@@ -160,17 +156,12 @@ export default function PrincipalOrganSection({
   });
 
   const isDimmed = useDimmed();
-  // FLIP animation refs
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const savedPositions = useRef<Map<string, DOMRect>>(new Map());
 
+  // Chips glide between the preview row and their sections, and the box
+  // grows or shrinks (a view transition; none under reduced motion)
   const toggleExpanded = () => {
-    // Snapshot current positions before state change
-    savedPositions.current.clear();
-    chipRefs.current.forEach((el, key) => {
-      savedPositions.current.set(key, el.getBoundingClientRect());
-    });
-    setIsExpanded((prev) => !prev);
+    withTransition(() => setIsExpanded((prev) => !prev));
   };
 
   const handleHeadingClick = () => {
@@ -190,26 +181,6 @@ export default function PrincipalOrganSection({
   const stopTogglePropagation = (event: MouseEvent<HTMLAnchorElement>) => {
     event.stopPropagation();
   };
-
-  // FLIP: after render, invert & play
-  useLayoutEffect(() => {
-    if (savedPositions.current.size === 0) return;
-    chipRefs.current.forEach((el, key) => {
-      const oldRect = savedPositions.current.get(key);
-      if (!oldRect) return;
-      const newRect = el.getBoundingClientRect();
-      const dx = oldRect.left - newRect.left;
-      const dy = oldRect.top - newRect.top;
-      if (dx === 0 && dy === 0) return;
-      el.style.transition = "none";
-      el.style.transform = `translate(${dx}px, ${dy}px)`;
-      requestAnimationFrame(() => {
-        el.style.transition = "transform 300ms ease";
-        el.style.transform = "";
-      });
-    });
-    savedPositions.current.clear();
-  }, [isExpanded]);
 
   const getReviewBorderClass = (entity: Entity) =>
     showReviewBorders && entity.review_needed
@@ -251,7 +222,13 @@ export default function PrincipalOrganSection({
   };
 
   return (
-    <div className={organSection.wrapper}>
+    <div
+      className={organSection.wrapper}
+      style={{
+        viewTransitionName: organTransitionName(groupKey),
+        viewTransitionClass: "organ",
+      }}
+    >
       <div
         className="relative"
         style={{
@@ -387,12 +364,17 @@ export default function PrincipalOrganSection({
                           joinLeft && "-ml-1 border-l-black/10 sm:-ml-1.5",
                           getReviewBorderClass(entity),
                           !isShownOnMobile(entity) && "hidden sm:block",
+                          entityChip.fade,
                           isDimmed(entity.entity) && entityChip.dimmed,
                         )}
                         data-dimmed={isDimmed(entity.entity) ? "" : undefined}
                         aria-label={`View details for ${entity.entity_long || entity.entity}`}
                         style={{
                           background: getCollapsedChipBackground(entity),
+                          viewTransitionName: chipTransitionName(
+                            entity.entity,
+                            groupKey,
+                          ),
                         }}
                       >
                         {chipDisplayNames[entity.entity] ?? entity.entity}
@@ -439,12 +421,17 @@ export default function PrincipalOrganSection({
                           entityChip.withBorder,
                           getReviewBorderClass(entity),
                           !isShownOnMobile(entity) && "hidden sm:block",
+                          entityChip.fade,
                           isDimmed(entity.entity) && entityChip.dimmed,
                         )}
                         data-dimmed={isDimmed(entity.entity) ? "" : undefined}
                         aria-label={`View details for ${entity.entity_long || entity.entity}`}
                         style={{
                           background: getCollapsedChipBackground(entity),
+                          viewTransitionName: chipTransitionName(
+                            entity.entity,
+                            groupKey,
+                          ),
                         }}
                       >
                         {entity.entity}

@@ -7,7 +7,13 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  use: { baseURL: BASE_URL, trace: "on-first-retry" },
+  // Reduced motion: layout changes apply at once (no view transitions), so
+  // tests read the final layout; e2e/motion.spec.ts covers the animated path.
+  use: {
+    baseURL: BASE_URL,
+    trace: "on-first-retry",
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     // NOT `pnpm build` — that chains scripts/encrypt-site.js, which staticrypts
