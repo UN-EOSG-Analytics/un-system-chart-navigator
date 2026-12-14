@@ -76,6 +76,25 @@ function sameCluster(a: Entity | undefined, b: Entity | undefined): boolean {
   );
 }
 
+/**
+ * Rounding and join flag of the chip at `index` in a row: a parent entity and
+ * its affiliated children render as one connected segmented bar.
+ */
+export function getClusterShape(entities: Entity[], index: number) {
+  const entity = entities[index];
+  const joinLeft = sameCluster(entities[index - 1], entity);
+  const joinRight = sameCluster(entity, entities[index + 1]);
+  const rounding =
+    joinLeft && joinRight
+      ? "rounded-none"
+      : joinLeft
+        ? "rounded-l-none rounded-r-full"
+        : joinRight
+          ? "rounded-r-none rounded-l-full"
+          : "rounded-full";
+  return { joinLeft, rounding };
+}
+
 export default function EntityContainer({
   entities,
   onEntityClick,
@@ -91,16 +110,7 @@ export default function EntityContainer({
         // A parent entity and its affiliated children render as one connected
         // segmented bar: square the touching edges, cancel the gap, and divide
         // with a hairline so they read as related rather than standalone chips.
-        const joinLeft = sameCluster(entities[index - 1], entity);
-        const joinRight = sameCluster(entity, entities[index + 1]);
-        const rounding =
-          joinLeft && joinRight
-            ? "rounded-none"
-            : joinLeft
-              ? "rounded-l-none rounded-r-full"
-              : joinRight
-                ? "rounded-r-none rounded-l-full"
-                : "rounded-full";
+        const { joinLeft, rounding } = getClusterShape(entities, index);
 
         const jointCaption = groupKey
           ? getJointOrganCaption(entity, groupKey)

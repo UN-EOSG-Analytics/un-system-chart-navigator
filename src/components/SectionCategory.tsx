@@ -18,6 +18,9 @@ import { Entity } from "@/types/entity";
 import { ExternalLink as ExternalLinkIcon } from "lucide-react";
 import { RefObject } from "react";
 import Footnote from "./Footnote";
+import HeadingDetailsButton from "./HeadingDetailsButton";
+import { getHeadingListPage } from "@/lib/entities";
+import { principalOrganConfigs } from "@/lib/constants";
 import EntityContainer from "./EntitiesContainer";
 import SubcategorySection from "./SectionSubcategory";
 import { categorySection } from "@/lib/styles";
@@ -60,6 +63,7 @@ export default function CategorySection({
   // 2. At least one entity is configured to show the empty category gap
   const showCategoryHeader = !isEmptyCategory || hasEntityRequiringGap;
   const categoryHeading = getCategoryDisplayName(groupKey, category);
+  const categoryListPage = getHeadingListPage(groupKey, "category", category);
 
   // Header styling based on smallHeaders prop
   const headerClasses = smallHeaders
@@ -152,7 +156,15 @@ export default function CategorySection({
     <div>
       {showCategoryHeader && (
         <h2 className={`category-header ${headerClasses}`}>
-          {getCategoryLink(groupKey, category) ? (
+          {categoryListPage ? (
+            <HeadingDetailsButton
+              page={categoryListPage}
+              onEntityClick={onEntityClick}
+              organLabel={principalOrganConfigs[groupKey]?.label ?? groupKey}
+            >
+              {categoryHeading.trim()}
+            </HeadingDetailsButton>
+          ) : getCategoryLink(groupKey, category) ? (
             <a
               href={getCategoryLink(groupKey, category)!}
               target="_blank"

@@ -69,7 +69,7 @@ export const featureFlags = {
  *
  * Each stands for an item of the PDF chart that the dataset has no record
  * for: a class of bodies listed on an external index page ("list"), or a
- * single body (IRMCT, "body"). Cards open the sidebar (own `?entity=` slug);
+ * single body (IRMCT; IBRD, IDA, IFC — "body"). Cards open the sidebar (own `?entity=` slug);
  * they never navigate to the external page directly.
  *
  * Merged into the full entity list at runtime in `entities.ts`.
@@ -159,6 +159,47 @@ export const placeholderEntities: PlaceholderEntity[] = [
     ],
     pdfItem: "Peacekeeping operations and special political missions",
   },
+  // Specialized Agencies — the institutions the PDF prints as bulleted
+  // sub-items of WORLD BANK GROUP (shown after it via `affiliatedEntities`).
+  // Websites as linked from the World Bank Group's own sites.
+  {
+    entity: "IBRD",
+    entity_long: "International Bank for Reconstruction and Development",
+    entity_link: "https://www.worldbank.org/en/who-we-are/ibrd",
+    un_principal_organ: ["Specialized Agencies"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    links: [
+      {
+        label: "Official Website",
+        url: "https://www.worldbank.org/en/who-we-are/ibrd",
+      },
+    ],
+    pdfItem: "IBRD International Bank for Reconstruction and Development",
+  },
+  {
+    entity: "IDA",
+    entity_long: "International Development Association",
+    entity_link: "https://ida.worldbank.org/",
+    un_principal_organ: ["Specialized Agencies"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    links: [{ label: "Official Website", url: "https://ida.worldbank.org/" }],
+    pdfItem: "IDA International Development Association",
+  },
+  {
+    entity: "IFC",
+    entity_long: "International Finance Corporation",
+    entity_link: "https://www.ifc.org/",
+    un_principal_organ: ["Specialized Agencies"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    links: [{ label: "Official Website", url: "https://www.ifc.org/" }],
+    pdfItem: "IFC International Finance Corporation",
+  },
   // Economic and Social Council — "Other" rollup link (the PDF's note 8)
   {
     entity: "Other",
@@ -185,6 +226,130 @@ export const placeholderEntities: PlaceholderEntity[] = [
  */
 export const externalListDisclaimer =
   "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
+
+/**
+ * Headings whose external link goes to a page listing bodies (not to the
+ * organ's own home page). Such a heading does not leave the site: it opens
+ * the sidebar (own `?entity=` slug) with the same layout as a "list" card —
+ * the heading's name, where it stands on the chart, the outbound link with
+ * its host, and `externalListDisclaimer`. Headings linking to an organ's home
+ * page (`labelLink`) stay direct links.
+ *
+ * `heading`: "organ" — the organ title; "section" — the box heading under it
+ * (`sectionHeading`, e.g. "SUBSIDIARY ORGANS"); "category" — a category
+ * heading (`category` names it).
+ */
+export interface HeadingListPage extends PlaceholderEntity {
+  heading: "organ" | "section" | "category";
+}
+
+export const headingListPages: HeadingListPage[] = [
+  {
+    entity: "GA subsidiary organs",
+    entity_long: "Subsidiary organs",
+    entity_link: "https://www.un.org/en/ga/about/subsidiary/index.shtml",
+    un_principal_organ: ["General Assembly"],
+    category: "",
+    subcategory: null,
+    kind: "list",
+    heading: "section",
+    // only EN available
+    links: [
+      {
+        label: "Subsidiary organs of the General Assembly",
+        url: "https://www.un.org/en/ga/about/subsidiary/index.shtml",
+      },
+    ],
+    pdfItem: "SUBSIDIARY ORGANS (General Assembly box heading)",
+  },
+  {
+    entity: "SC subsidiary organs",
+    entity_long: "Subsidiary organs",
+    entity_link:
+      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
+    un_principal_organ: ["Security Council"],
+    category: "",
+    subcategory: null,
+    kind: "list",
+    heading: "section",
+    links: [
+      {
+        label: "Subsidiary organs of the Security Council",
+        url: "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
+      },
+    ],
+    pdfItem: "SUBSIDIARY ORGANS (Security Council box heading)",
+  },
+  {
+    entity: "SC international tribunals",
+    entity_long: "International Tribunals",
+    entity_link:
+      "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
+    un_principal_organ: ["Security Council"],
+    category: "International Tribunals",
+    subcategory: null,
+    kind: "list",
+    heading: "category",
+    links: [
+      {
+        label: "International tribunals",
+        url: "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
+      },
+    ],
+    pdfItem: "— (category heading of this site, not printed on the PDF)",
+  },
+  {
+    entity: "ECOSOC subsidiary organs",
+    entity_long: "Commissions and other subsidiary organs",
+    entity_link: "https://ecosoc.un.org/about-us/ecosoc-subsidiary-bodies",
+    un_principal_organ: ["Economic and Social Council"],
+    category: "",
+    subcategory: null,
+    kind: "list",
+    heading: "section",
+    links: [
+      {
+        label: "ECOSOC subsidiary bodies",
+        url: "https://ecosoc.un.org/about-us/ecosoc-subsidiary-bodies",
+      },
+    ],
+    pdfItem: "COMMISSIONS AND OTHER SUBSIDIARY ORGANS (ECOSOC box heading)",
+  },
+  {
+    entity: "Secretariat departments and offices",
+    entity_long: "Departments and offices",
+    entity_link: "https://www.un.org/about-us/secretariat",
+    un_principal_organ: ["Secretariat"],
+    category: "",
+    subcategory: null,
+    kind: "list",
+    heading: "section",
+    links: [
+      {
+        label: "Secretariat departments and offices",
+        url: "https://www.un.org/about-us/secretariat",
+      },
+    ],
+    pdfItem: "DEPARTMENTS AND OFFICES (Secretariat box heading)",
+  },
+  {
+    entity: "Specialized Agencies list",
+    entity_long: "Specialized Agencies",
+    entity_link: "https://www.un.org/about-us/specialized-agencies",
+    un_principal_organ: ["Specialized Agencies"],
+    category: "",
+    subcategory: null,
+    kind: "list",
+    heading: "organ",
+    links: [
+      {
+        label: "Specialized agencies",
+        url: "https://www.un.org/about-us/specialized-agencies",
+      },
+    ],
+    pdfItem: "SPECIALIZED AGENCIES (column heading)",
+  },
+];
 
 /**
  * Display-label overrides for chips whose internal `entity` id differs from the
@@ -278,6 +443,10 @@ export const affiliatedEntities: Record<
   UNCDF: { parent: "UNDP", subtitle: "UNDP-affiliated" },
   UNV: { parent: "UNDP", subtitle: "UNDP-affiliated" },
   UNOSSC: { parent: "UNDP", subtitle: "UNDP-affiliated" },
+  // Printed on the PDF as bulleted sub-items of WORLD BANK GROUP
+  IBRD: { parent: "WORLD BANK GROUP", subtitle: "World Bank Group" },
+  IDA: { parent: "WORLD BANK GROUP", subtitle: "World Bank Group" },
+  IFC: { parent: "WORLD BANK GROUP", subtitle: "World Bank Group" },
 };
 
 /**
@@ -371,8 +540,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   "General Assembly": {
     label: "General Assembly",
     labelLink: "https://www.un.org/ga/",
-    sectionHeading: "SUBSIDIARY ORGANS",
-    sectionHeadingLink: "https://www.un.org/en/ga/about/subsidiary/index.shtml", // only EN available
+    sectionHeading: "SUBSIDIARY ORGANS", // opens the sidebar: headingListPages
     order: 1,
     bgColor: "bg-un-system-green",
     textColor: "text-black",
@@ -381,9 +549,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   "Security Council": {
     label: "Security Council",
     labelLink: "https://main.un.org/securitycouncil/",
-    sectionHeading: "SUBSIDIARY ORGANS",
-    sectionHeadingLink:
-      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
+    sectionHeading: "SUBSIDIARY ORGANS", // opens the sidebar: headingListPages
     order: 2,
     bgColor: "bg-un-system-red",
     textColor: "text-black",
@@ -393,9 +559,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   "Economic and Social Council": {
     label: "Economic and Social Council",
     labelLink: "https://ecosoc.un.org/",
-    sectionHeading: "COMMISSIONS AND OTHER SUBSIDIARY ORGANS",
-    sectionHeadingLink:
-      "https://ecosoc.un.org/about-us/ecosoc-subsidiary-bodies",
+    sectionHeading: "COMMISSIONS AND OTHER SUBSIDIARY ORGANS", // headingListPages
     order: 3,
     bgColor: "bg-un-system-blue",
     textColor: "text-black",
@@ -404,8 +568,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   Secretariat: {
     label: "Secretariat",
     labelLink: "https://www.un.org/about-us/secretariat",
-    sectionHeading: "DEPARTMENTS AND OFFICES",
-    sectionHeadingLink: "https://www.un.org/about-us/secretariat",
+    sectionHeading: "DEPARTMENTS AND OFFICES", // opens the sidebar: headingListPages
     order: 4,
     bgColor: "bg-un-system-yellow",
     textColor: "text-black",
@@ -446,8 +609,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   },
 
   "Specialized Agencies": {
-    label: "Specialized Agencies",
-    labelLink: "https://www.un.org/about-us/specialized-agencies",
+    label: "Specialized Agencies", // title opens the sidebar: headingListPages
     sectionHeading: "",
     skipCategoryLayer: true,
     noCollapse: true,
@@ -521,8 +683,6 @@ export const categoryLinks: Record<string, string> = {
     "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
   //   "Security Council|Representatives, Mediators, Coordinators, and Good Offices":
   //     "https://main.un.org/securitycouncil/content/repertoire/representatives-mediators-coordinators-and-good-offices",
-  "Security Council|International Tribunals":
-    "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
 };
 
 /**

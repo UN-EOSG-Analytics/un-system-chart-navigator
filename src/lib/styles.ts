@@ -102,6 +102,16 @@ export const organSection = {
   skipCategoryChipRow: "flex flex-wrap gap-1 sm:gap-1.5",
 };
 
+// ─── Heading that opens the sidebar of an external list (HeadingDetailsButton)
+
+export const headingDetails = {
+  /** Inherits the heading's font, case and colour; reads as the heading text */
+  button:
+    "inline cursor-pointer touch-manipulation text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:underline",
+  /** Small "opens a panel" mark after the heading text */
+  icon: "ml-[0.2em] inline-block h-[0.85em] w-[0.85em] shrink-0 -translate-y-[0.1em] align-middle opacity-70",
+};
+
 // ─── Category section (h2 within a principal organ) ──────────────────────────
 
 export const categorySection = {

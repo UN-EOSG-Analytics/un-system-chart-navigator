@@ -1,5 +1,5 @@
 {
-  "_comment": "Data ids kept in the PDF-entities version, each with the item of the published UN System Chart (March 2025, DGC 25-00005) it corresponds to. Edit by hand when a new PDF edition is adopted.",
+  "_comment": "Data ids kept in the PDF-entities version, each with the item of the published UN System Chart (March 2025, DGC 25-00005) it corresponds to. Edit by hand when a new PDF edition is adopted. `placeholders` lists the PDF items the dataset has no record for; they are shown by the cards in `placeholderEntities` (constants.ts) and are not part of the data downloads.",
   "edition": "UN System Chart, March 2025 (25-00005)",
   "entries": [
     {
@@ -517,6 +517,52 @@
       "id": "UNOMS",
       "pdfItem": "Secretariat, note 7",
       "note": "Named in note 7 (\"The Secretariat also includes the following offices\"), not printed as an item."
+    }
+  ],
+  "placeholders": [
+    {
+      "id": "GA standing committees and ad hoc bodies",
+      "pdfItem": "Standing committees and ad hoc bodies (General Assembly)",
+      "note": "Class item; list card."
+    },
+    {
+      "id": "SC standing committees and ad hoc bodies",
+      "pdfItem": "Standing committees and ad hoc bodies (Security Council)",
+      "note": "Class item; list card."
+    },
+    {
+      "id": "Sanctions Committees",
+      "pdfItem": "Sanctions Committees",
+      "note": "Class item; list card."
+    },
+    {
+      "id": "IRMCT",
+      "pdfItem": "International Residual Mechanism for Criminal Tribunals"
+    },
+    {
+      "id": "Special political missions",
+      "pdfItem": "Peacekeeping operations and special political missions",
+      "note": "The special political missions part of the class item; list card."
+    },
+    {
+      "id": "IBRD",
+      "pdfItem": "IBRD International Bank for Reconstruction and Development",
+      "note": "Printed as a bulleted sub-item of WORLD BANK GROUP."
+    },
+    {
+      "id": "IDA",
+      "pdfItem": "IDA International Development Association",
+      "note": "Printed as a bulleted sub-item of WORLD BANK GROUP."
+    },
+    {
+      "id": "IFC",
+      "pdfItem": "IFC International Finance Corporation",
+      "note": "Printed as a bulleted sub-item of WORLD BANK GROUP."
+    },
+    {
+      "id": "Other",
+      "pdfItem": "Other Bodies (note 8: complete list of ECOSOC subsidiary organs)",
+      "note": "List card."
     }
   ]
 }

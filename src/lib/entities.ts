@@ -4,6 +4,7 @@ import pdfEntitiesList from "../data/pdf-entities.json";
 import {
   featureFlags,
   governingBodies,
+  headingListPages,
   hiddenDisplayCategoryGroups,
   placeholderEntities,
 } from "./constants";
@@ -108,7 +109,25 @@ export const isPlaceholderEntity = (entity: Entity): boolean =>
 
 /** Placeholder config of an entity, or null for data entities. */
 export const getPlaceholder = (entity: Entity) =>
-  placeholderEntities.find((p) => p.entity === entity.entity) ?? null;
+  placeholderEntities.find((p) => p.entity === entity.entity) ??
+  headingListPages.find((p) => p.entity === entity.entity) ??
+  null;
+
+/**
+ * The heading list page configured for a heading of an organ section, if
+ * that heading opens the sidebar instead of linking out (`headingListPages`).
+ */
+export const getHeadingListPage = (
+  organ: string,
+  heading: "organ" | "section" | "category",
+  category?: string,
+) =>
+  headingListPages.find(
+    (p) =>
+      p.heading === heading &&
+      p.un_principal_organ.includes(organ) &&
+      (heading !== "category" || p.category === category),
+  ) ?? null;
 
 /**
  * Whether an entity's chip is shown at phone widths. When only PDF entities
@@ -136,9 +155,16 @@ export function getGoverningBodies(entity: Entity): Entity[] {
  * entitySlugMap.get('unicef') // Returns the UNICEF entity object
  * entitySlugMap.get('un-women') // Returns the UN-Women entity object
  */
-export const entitySlugMap = new Map(
-  entities.map((entity) => [createEntitySlug(entity.entity), entity]),
-);
+export const entitySlugMap = new Map([
+  ...entities.map(
+    (entity) => [createEntitySlug(entity.entity), entity] as const,
+  ),
+  // Headings that open the sidebar have a slug but are not entries (no chip,
+  // not in search). Cast via unknown: only the rendered fields are present.
+  ...(headingListPages as unknown as Entity[]).map(
+    (page) => [createEntitySlug(page.entity), page] as const,
+  ),
+]);
 
 /**
  * Centralized function for filtering and searching entities.

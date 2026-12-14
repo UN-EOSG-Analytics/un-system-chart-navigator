@@ -1,5 +1,6 @@
 import { Entity } from "@/types/entity";
 import {
+  affiliatedEntities,
   categoryFootnotes,
   categoryLinks,
   categoryOrderByPrincipalOrgan,
@@ -406,6 +407,7 @@ export function getJointOrganCaption(
  * categories and suppressed subcategories are left out.
  */
 export function getChartPlacement(entity: {
+  entity?: string;
   un_principal_organ: string[] | string | null;
   category: string | null;
   subcategory: string | null;
@@ -422,6 +424,8 @@ export function getChartPlacement(entity: {
       path.push(getCategoryDisplayName(organ, entity.category).trim());
       if (entity.subcategory?.trim()) path.push(entity.subcategory.trim());
     }
+    const parent = entity.entity && affiliatedEntities[entity.entity]?.parent;
+    if (parent) path.push(parent);
     return path;
   });
 }

@@ -12,6 +12,7 @@ import {
   sortLastEntities,
 } from "@/lib/constants";
 import {
+  cn,
   createEntitySlug,
   getCategoryFootnote,
   getCssColorVar,
@@ -33,11 +34,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { isShownOnMobile } from "@/lib/entities";
+import { getHeadingListPage, isShownOnMobile } from "@/lib/entities";
+import HeadingDetailsButton from "./HeadingDetailsButton";
 import Footnote from "./Footnote";
 import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
+import { getClusterShape } from "./EntitiesContainer";
 import { entityChip, organSection } from "@/lib/styles";
 
 const placeholderEntityNames = new Set(
@@ -64,6 +67,9 @@ export default function PrincipalOrganSection({
   const sectionHeading = organConfig?.sectionHeading || null;
   const sectionHeadingLink = organConfig?.sectionHeadingLink || null;
   const labelLink = organConfig?.labelLink || null;
+  // Headings whose link lists bodies open the sidebar (headingListPages)
+  const titleListPage = getHeadingListPage(groupKey, "organ");
+  const sectionListPage = getHeadingListPage(groupKey, "section");
   const borderColor = organConfig?.borderColor
     ? getCssColorVar(organConfig.borderColor)
     : getCssColorVarDark(organBgColor);
@@ -117,10 +123,19 @@ export default function PrincipalOrganSection({
 
   // Entities shown in the flat (skipCategoryLayer) chip row, with
   // "sortLastEntities" pinned to the end regardless of alphabetical order.
+  // Affiliated entities (WORLD BANK GROUP → IBRD, IDA, IFC) follow their parent.
   const skipLayerEntities = [...entities].sort((left, right) => {
     const leftLast = sortLastEntities.has(left.entity) ? 1 : 0;
     const rightLast = sortLastEntities.has(right.entity) ? 1 : 0;
     if (leftLast !== rightLast) return leftLast - rightLast;
+    const leftParent = affiliatedEntities[left.entity]?.parent ?? left.entity;
+    const rightParent =
+      affiliatedEntities[right.entity]?.parent ?? right.entity;
+    if (leftParent !== rightParent)
+      return naturalCompareEntities(leftParent, rightParent);
+    const leftChild = affiliatedEntities[left.entity] ? 1 : 0;
+    const rightChild = affiliatedEntities[right.entity] ? 1 : 0;
+    if (leftChild !== rightChild) return leftChild - rightChild;
     return naturalCompareEntities(left.entity, right.entity);
   });
 
@@ -243,7 +258,16 @@ export default function PrincipalOrganSection({
         >
           <div className="min-w-0 flex-1">
             <h2 className={organSection.title}>
-              {labelLink ? (
+              {titleListPage ? (
+                <HeadingDetailsButton
+                  page={titleListPage}
+                  onEntityClick={onEntityClick}
+                  className="font-bold text-black"
+                  iconClassName="h-[0.6em] w-[0.6em]"
+                >
+                  {groupLabel}
+                </HeadingDetailsButton>
+              ) : labelLink ? (
                 <ExternalLink
                   href={labelLink}
                   className="font-bold text-black hover:underline"
@@ -267,7 +291,16 @@ export default function PrincipalOrganSection({
             </h2>
             {sectionHeading && (
               <h3 className={organSection.subtitle}>
-                {sectionHeadingLink ? (
+                {sectionListPage ? (
+                  <HeadingDetailsButton
+                    page={sectionListPage}
+                    onEntityClick={onEntityClick}
+                    organLabel={groupLabel}
+                    className="font-semibold text-gray-500"
+                  >
+                    {sectionHeading}
+                  </HeadingDetailsButton>
+                ) : sectionHeadingLink ? (
                   <ExternalLink
                     href={sectionHeadingLink}
                     className="font-semibold text-gray-500 hover:underline"
@@ -306,25 +339,41 @@ export default function PrincipalOrganSection({
           >
             {skipCategoryLayer || !hasDefinedCategories ? (
               <div className={organSection.skipCategoryChipRow}>
-                {skipLayerEntities.map((entity) => (
-                  <EntityTooltip key={entity.entity} entity={entity}>
-                    <button
-                      ref={(el) => {
-                        if (el) chipRefs.current.set(entity.entity, el);
-                        else chipRefs.current.delete(entity.entity);
-                      }}
-                      type="button"
-                      onClick={() =>
-                        onEntityClick(createEntitySlug(entity.entity))
-                      }
-                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${isShownOnMobile(entity) ? "" : "hidden sm:block"}`}
-                      aria-label={`View details for ${entity.entity_long || entity.entity}`}
-                      style={{ background: getCollapsedChipBackground(entity) }}
-                    >
-                      {chipDisplayNames[entity.entity] ?? entity.entity}
-                    </button>
-                  </EntityTooltip>
-                ))}
+                {skipLayerEntities.map((entity, index) => {
+                  const { joinLeft, rounding } = getClusterShape(
+                    skipLayerEntities,
+                    index,
+                  );
+                  return (
+                    <EntityTooltip key={entity.entity} entity={entity}>
+                      <button
+                        ref={(el) => {
+                          if (el) chipRefs.current.set(entity.entity, el);
+                          else chipRefs.current.delete(entity.entity);
+                        }}
+                        type="button"
+                        onClick={() =>
+                          onEntityClick(createEntitySlug(entity.entity))
+                        }
+                        className={cn(
+                          organBgColor,
+                          organTextColor,
+                          entityChip.withBorder,
+                          rounding,
+                          joinLeft && "-ml-1 border-l-black/10 sm:-ml-1.5",
+                          getReviewBorderClass(entity),
+                          !isShownOnMobile(entity) && "hidden sm:block",
+                        )}
+                        aria-label={`View details for ${entity.entity_long || entity.entity}`}
+                        style={{
+                          background: getCollapsedChipBackground(entity),
+                        }}
+                      >
+                        {chipDisplayNames[entity.entity] ?? entity.entity}
+                      </button>
+                    </EntityTooltip>
+                  );
+                })}
               </div>
             ) : isExpanded ? (
               <div className={organSection.categorySpacing}>
@@ -356,7 +405,13 @@ export default function PrincipalOrganSection({
                       onClick={() =>
                         onEntityClick(createEntitySlug(entity.entity))
                       }
-                      className={`${organBgColor} ${organTextColor} ${entityChip.withBorder} ${getReviewBorderClass(entity)} ${isShownOnMobile(entity) ? "" : "hidden sm:block"}`}
+                      className={cn(
+                        organBgColor,
+                        organTextColor,
+                        entityChip.withBorder,
+                        getReviewBorderClass(entity),
+                        !isShownOnMobile(entity) && "hidden sm:block",
+                      )}
                       aria-label={`View details for ${entity.entity_long || entity.entity}`}
                       style={{ background: getCollapsedChipBackground(entity) }}
                     >

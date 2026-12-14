@@ -154,6 +154,7 @@ When changing entity display behavior, always use `constants.ts` — never hardc
 - `featureFlags.pdfEntitiesOnly` — show only the data ids in `src/data/pdf-entities.json` (filter applied in `entities.ts`; search, slugs, aliases and downloads follow it). Every kept entry is shown at every width
 - `chipDisplayNames` — display-label overrides for chips whose visible text differs from the internal `entity` id
 - `governingBodies` — governing body id → governed entity ids. Governing bodies are never entries: they show as a "Governing body" section in the governed entity's sidebar, are found by search through it, and their old slugs resolve to it
+- `headingListPages` — headings whose link goes to a page listing bodies ("SUBSIDIARY ORGANS", "COMMISSIONS AND OTHER SUBSIDIARY ORGANS", "DEPARTMENTS AND OFFICES", "International Tribunals", the "Specialized Agencies" title): they render as a heading button (`HeadingDetailsButton`) that opens the same sidebar as a "list" card (own slug, not an entry, not in search). Organ titles linking to the organ's own home page (`labelLink`) stay direct links
 - `externalListDisclaimer` — wording shown under the outbound link(s) of every "list" placeholder's sidebar
 - `jointOrganCaption` — caption beside the chip of a body shown under two organs (PBC, HLPF): "Also under the …"; it is also part of the chip's accessible name
 - `categoryDisplayNames` — heading overrides (`"Organ|Category"`), e.g. the PKO category reads as the printed class item "Peacekeeping operations and special political missions"
@@ -161,7 +162,7 @@ When changing entity display behavior, always use `constants.ts` — never hardc
 - `hideCategoryForOrgan` — hide category/subcategory for dual-organ entities in specific sections (key format: `"ENTITY|Principal Organ"`)
 - `principalOrganConfigs` — colors, labels, and links for each UN principal organ section
 - `featureFlags` — staged UI behind a single switch; currently `contribute: false`, which gates the `/contribute` page, its header link, and the modal's contribute affordance
-- `placeholderEntities` — **display-only cards** not in Airtable/DB for PDF items the data lacks, merged into the entity list at runtime in `entities.ts`: `kind: "list"` (a class of bodies on an external index page, e.g. "Sanctions Committees") or `kind: "body"` (IRMCT). No card opens an external page directly: each opens the sidebar (own slug), which shows where it stands on the chart, its labelled outbound link(s) with the host visible, and — for lists — `externalListDisclaimer`.
+- `placeholderEntities` — **display-only cards** not in Airtable/DB for PDF items the data lacks, merged into the entity list at runtime in `entities.ts`: `kind: "list"` (a class of bodies on an external index page, e.g. "Sanctions Committees") or `kind: "body"` (IRMCT; IBRD, IDA and IFC, which `affiliatedEntities` joins after WORLD BANK GROUP as the PDF prints them). No card opens an external page directly: each opens the sidebar (own slug), which shows where it stands on the chart, its labelled outbound link(s) with the host visible, and — for lists — `externalListDisclaimer`.
 
 ## Styling Conventions
 

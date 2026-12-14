@@ -73,7 +73,14 @@ test.describe("entries", () => {
         .map((el) => el.textContent),
     );
     expect(hidden).toEqual([]);
-    for (const name of ["First Committee", "Sixth Committee", "UNMISS"])
+    for (const name of [
+      "First Committee",
+      "Sixth Committee",
+      "UNMISS",
+      "IBRD",
+      "IDA",
+      "IFC",
+    ])
       await expect(
         page.getByRole("button").filter({ hasText: new RegExp(`^${name}$`) }),
       ).toBeVisible();
@@ -147,6 +154,46 @@ test.describe("list cards open the sidebar", () => {
   });
 });
 
+test.describe("World Bank Group institutions", () => {
+  test("IBRD, IDA and IFC follow WORLD BANK GROUP, joined to it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("button").filter({ hasText: /^IFC$/ }),
+    ).toBeVisible();
+    const labels = await section(page, "Specialized Agencies")
+      .getByRole("button")
+      .allTextContents();
+    const at = labels.indexOf("WORLD BANK GROUP");
+    expect(labels.slice(at, at + 4)).toEqual([
+      "WORLD BANK GROUP",
+      "IBRD",
+      "IDA",
+      "IFC",
+    ]);
+  });
+
+  test("each opens a sidebar with name, place and website", async ({
+    page,
+  }) => {
+    await page.goto("/?entity=ibrd");
+    const p = panel(page);
+    await expect(
+      p.getByRole("heading", {
+        name: "International Bank for Reconstruction and Development",
+      }),
+    ).toBeVisible();
+    await expect(
+      p.getByText("Specialized Agencies › WORLD BANK GROUP"),
+    ).toBeVisible();
+    await expect(
+      p.getByRole("link", { name: /Official Website/ }),
+    ).toHaveAttribute("href", "https://www.worldbank.org/en/who-we-are/ibrd");
+    await expect(p.getByRole("note")).toHaveCount(0);
+  });
+});
+
 test.describe("governing bodies", () => {
   test("appear in the governed entity's sidebar", async ({ page }) => {
     await page.goto("/?entity=unicef");
@@ -199,5 +246,76 @@ test.describe("PBC shown under two organs", () => {
     ).toBeVisible();
     await sc.click();
     await expect(page).toHaveURL(/entity=pbc/);
+  });
+});
+
+test.describe("headings that link to lists open the sidebar", () => {
+  test("SUBSIDIARY ORGANS stays a heading and opens the list sidebar", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/");
+    let popups = 0;
+    context.on("page", () => popups++);
+    const heading = section(page, "General Assembly").getByRole("heading", {
+      level: 3,
+      name: /Subsidiary organs/i,
+    });
+    const button = heading.getByRole("button", {
+      name: "View details for Subsidiary organs, General Assembly",
+    });
+    // The search box takes focus on mount; wait for that before tabbing in.
+    await expect(page.locator("#entity-search")).toBeFocused();
+    await button.focus();
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/entity=ga-subsidiary-organs/);
+    const p = panel(page);
+    await expect(
+      p.getByText("General Assembly › Subsidiary organs"),
+    ).toBeVisible();
+    await expect(p.getByRole("link", { name: /un\.org/ })).toHaveAttribute(
+      "href",
+      "https://www.un.org/en/ga/about/subsidiary/index.shtml",
+    );
+    await expect(p.getByRole("note")).toContainText("legal status");
+    expect(popups).toBe(0);
+  });
+
+  test("International Tribunals and Specialized Agencies open the sidebar", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page
+      .getByRole("button", {
+        name: "View details for International Tribunals, Security Council",
+      })
+      .click();
+    await expect(page).toHaveURL(/entity=sc-international-tribunals/);
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: "View details for Specialized Agencies" })
+      .click();
+    await expect(page).toHaveURL(/entity=specialized-agencies-list/);
+  });
+
+  test("organ titles linking to the organ's home page stay links", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      section(page, "General Assembly").getByRole("link", {
+        name: /General Assembly/,
+      }),
+    ).toHaveAttribute("href", "https://www.un.org/ga/");
+    // No heading in the chart links out to a list of bodies any more
+    for (const href of [
+      "https://www.un.org/en/ga/about/subsidiary/index.shtml",
+      "https://main.un.org/securitycouncil/en/other-subsidiary-organs",
+      "https://ecosoc.un.org/about-us/ecosoc-subsidiary-bodies",
+      "https://www.un.org/about-us/specialized-agencies",
+      "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
+    ])
+      await expect(page.locator(`main a[href='${href}']`)).toHaveCount(0);
   });
 });

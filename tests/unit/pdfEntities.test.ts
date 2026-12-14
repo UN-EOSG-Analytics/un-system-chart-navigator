@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import rawData from "../../public/un-entities.json";
 import pdfList from "@/data/pdf-entities.json";
 import {
+  affiliatedEntities,
   externalListDisclaimer,
+  headingListPages,
+  principalOrganConfigs,
   featureFlags,
   governingBodies,
   placeholderEntities,
@@ -11,6 +14,7 @@ import {
   getAllEntities,
   getEntityBySlug,
   getGoverningBodies,
+  getHeadingListPage,
   isPlaceholderEntity,
   searchEntities,
 } from "@/lib/entities";
@@ -50,8 +54,17 @@ describe("PDF entity list (src/data/pdf-entities.json)", () => {
   });
 
   it("keeps the six Main Committees and the peacekeeping operations", () => {
-    for (const ordinal of ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"])
-      expect(getEntityBySlug(`${ordinal.toLowerCase()}-committee`)).not.toBeNull();
+    for (const ordinal of [
+      "First",
+      "Second",
+      "Third",
+      "Fourth",
+      "Fifth",
+      "Sixth",
+    ])
+      expect(
+        getEntityBySlug(`${ordinal.toLowerCase()}-committee`),
+      ).not.toBeNull();
     const pko = dataEntries().filter(
       (entity) => entity.category === "Peacekeeping Operations",
     );
@@ -69,6 +82,32 @@ describe("PDF entity list (src/data/pdf-entities.json)", () => {
           "Special Political Missions and Other Political Presences",
       ),
     ).toBe(false);
+  });
+});
+
+describe("PDF items without a data record", () => {
+  it("are listed in pdf-entities.json and match placeholderEntities", () => {
+    expect(pdfList.placeholders.map((p) => p.id).sort()).toEqual(
+      placeholderEntities.map((p) => p.entity).sort(),
+    );
+  });
+
+  it("IBRD, IDA and IFC stand under WORLD BANK GROUP, as printed", () => {
+    for (const [id, name] of [
+      ["IBRD", "International Bank for Reconstruction and Development"],
+      ["IDA", "International Development Association"],
+      ["IFC", "International Finance Corporation"],
+    ]) {
+      const entity = getEntityBySlug(id.toLowerCase())!;
+      expect(entity.entity_long).toBe(name);
+      expect(affiliatedEntities[id]?.parent).toBe("WORLD BANK GROUP");
+      expect(getChartPlacement(entity)).toEqual([
+        ["Specialized Agencies", "WORLD BANK GROUP"],
+      ]);
+    }
+    expect(searchEntities("finance corporation").map((e) => e.entity)).toEqual([
+      "IFC",
+    ]);
   });
 });
 
@@ -154,11 +193,67 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
     expect(getJointOrganCaption(pbc(), "Security Council")).toBe(
       "Also under the General Assembly",
     );
-    expect(getJointOrganCaption(getEntityBySlug("hlpf")!, "General Assembly")).toBe(
-      "Also under the Economic and Social Council",
-    );
+    expect(
+      getJointOrganCaption(getEntityBySlug("hlpf")!, "General Assembly"),
+    ).toBe("Also under the Economic and Social Council");
     expect(
       getJointOrganCaption(getEntityBySlug("unicef")!, "General Assembly"),
     ).toBeNull();
+  });
+});
+
+describe("headings that link to lists of bodies open the sidebar", () => {
+  it("each has a slug, a list link and the chart place, but is no entry", () => {
+    const entries = new Set(getAllEntities().map((e) => e.entity));
+    for (const page of headingListPages) {
+      expect(getEntityBySlug(createEntitySlug(page.entity))?.entity).toBe(
+        page.entity,
+      );
+      expect(entries.has(page.entity)).toBe(false);
+      expect(page.kind).toBe("list");
+      expect(page.links[0].url).toMatch(/^https:\/\//);
+    }
+    expect(searchEntities("subsidiary organs")).toEqual([]);
+  });
+
+  it("covers the box headings, International Tribunals and Specialized Agencies", () => {
+    for (const organ of [
+      "General Assembly",
+      "Security Council",
+      "Economic and Social Council",
+      "Secretariat",
+    ]) {
+      expect(getHeadingListPage(organ, "section"), organ).not.toBeNull();
+      // No direct link left on a heading that opens the sidebar
+      expect(principalOrganConfigs[organ].sectionHeadingLink).toBeUndefined();
+    }
+    expect(
+      getHeadingListPage(
+        "Security Council",
+        "category",
+        "International Tribunals",
+      ),
+    ).not.toBeNull();
+    expect(getHeadingListPage("Specialized Agencies", "organ")).not.toBeNull();
+    expect(
+      principalOrganConfigs["Specialized Agencies"].labelLink,
+    ).toBeUndefined();
+    expect(getChartPlacement(getEntityBySlug("ga-subsidiary-organs")!)).toEqual(
+      [["General Assembly", "Subsidiary organs"]],
+    );
+  });
+
+  it("organ titles linking to the organ's own site stay direct links", () => {
+    for (const organ of [
+      "General Assembly",
+      "Security Council",
+      "Economic and Social Council",
+      "Secretariat",
+      "International Court of Justice",
+      "Trusteeship Council",
+    ]) {
+      expect(principalOrganConfigs[organ].labelLink, organ).toMatch(/^https:/);
+      expect(getHeadingListPage(organ, "organ"), organ).toBeNull();
+    }
   });
 });
