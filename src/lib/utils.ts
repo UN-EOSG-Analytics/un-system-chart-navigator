@@ -6,8 +6,9 @@ import {
   categoryOrderByPrincipalOrgan,
   categoryDisplayNames,
   entityFootnotes,
-  jointOrganCaption,
   principalOrganConfigs,
+  unprintedCategoryHeadings,
+  unprintedSubcategoryHeadings,
 } from "@/lib/constants";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -383,26 +384,15 @@ export function getSortedCategories(
 }
 
 /**
- * Caption for a chip whose entity the chart places under more than one
- * principal organ: the same words in every placement, naming all its organs
- * in the chart's order (PBC: "One body, shown under both the General Assembly
- * and the Security Council"). Returns null for entities under a single organ,
- * or when `shownUnder` is not one of its organs.
+ * Whether a chip shown under `shownUnder` is one placement of a body the
+ * chart places under more than one principal organ (PBC, HLPF).
  */
-export function getJointOrganCaption(
+export function isJointPlacement(
   entity: { un_principal_organ: string[] | string | null },
   shownUnder: string,
-): string | null {
+): boolean {
   const organs = normalizePrincipalOrgan(entity.un_principal_organ);
-  if (!organs || organs.length < 2 || !organs.includes(shownUnder)) return null;
-  const labels = [...organs]
-    .sort(
-      (a, b) =>
-        (principalOrganConfigs[a]?.order ?? 999) -
-        (principalOrganConfigs[b]?.order ?? 999),
-    )
-    .map((organ) => principalOrganConfigs[organ]?.label ?? organ);
-  return jointOrganCaption(labels);
+  return !!organs && organs.length > 1 && organs.includes(shownUnder);
 }
 
 /**
@@ -425,9 +415,15 @@ export function getChartPlacement(entity: {
       const heading = config.sectionHeading.toLowerCase();
       path.push(heading.charAt(0).toUpperCase() + heading.slice(1));
     }
-    if (!config?.skipCategoryLayer && entity.category?.trim()) {
+    // Only the headings the page shows (unprinted ones are left out)
+    if (
+      !config?.skipCategoryLayer &&
+      entity.category?.trim() &&
+      !unprintedCategoryHeadings.has(`${organ}|${entity.category}`)
+    ) {
       path.push(getCategoryDisplayName(organ, entity.category).trim());
-      if (entity.subcategory?.trim()) path.push(entity.subcategory.trim());
+      const sub = entity.subcategory?.trim();
+      if (sub && !unprintedSubcategoryHeadings.has(sub)) path.push(sub);
     }
     const parent = entity.entity && affiliatedEntities[entity.entity]?.parent;
     if (parent) path.push(parent);

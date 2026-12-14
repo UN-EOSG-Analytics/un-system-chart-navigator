@@ -48,42 +48,25 @@ export function useJointHighlight(id: string) {
 }
 
 /**
- * One placement of a body shown under two principal organs: its chip and the
- * caption, identical in each placement; lit together with the other
- * placement(s) by `useJointHighlight`.
+ * One placement of a body shown under two principal organs: its chip, lit
+ * together with the other placement(s) by `useJointHighlight`.
  */
 export function JointPlacement({
   id,
-  caption,
   children,
 }: {
   id: string;
-  /** Omitted in a collapsed section's compact preview */
-  caption?: string;
   children: React.ReactNode;
 }) {
   const { on, handlers } = useJointHighlight(id);
   return (
     <span
-      className={cn(
-        entityChip.jointWrapper,
-        caption && "pr-2",
-        on && entityChip.jointLinked,
-      )}
+      className={cn(entityChip.jointWrapper, on && entityChip.jointLinked)}
       data-joint={id}
       data-joint-linked={on ? "" : undefined}
       {...handlers}
     >
       {children}
-      {caption && (
-        <span
-          className={entityChip.jointCaption}
-          aria-hidden="true"
-          data-joint-caption
-        >
-          {caption}
-        </span>
-      )}
     </span>
   );
 }

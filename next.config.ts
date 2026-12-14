@@ -9,8 +9,6 @@ const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
   reactStrictMode: true,
-  // @un-eosg/ui ships TypeScript source (BinaryToggle for the staff toggle)
-  transpilePackages: ["@un-eosg/ui"],
   poweredByHeader: false,
   images: {
     unoptimized: true,

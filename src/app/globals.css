@@ -51,34 +51,6 @@
   --color-foreground: var(--foreground);
 }
 
-/* ----------------------------------------------------------- */
-/* @un-eosg/ui — only what BinaryToggle (staff toggle) needs    */
-/* ----------------------------------------------------------- */
-/* Tailwind ignores node_modules: register the component and the type scale it
-   reads. The package's theme.css is not imported (it would redefine un-red,
-   un-gray, shuttle-gray and the sans stack, and scan every component). */
-@source "../../node_modules/@un-eosg/ui/components/binary-toggle.tsx";
-@source "../../node_modules/@un-eosg/ui/lib/typography.ts";
-
-@theme {
-  --color-un-white: #ffffff; /* brand token, as in @un-eosg/ui/theme.css */
-}
-
-/* Semantic layer the component reads. The values are set only inside
-   `.eosg-ui`, so shadcn primitives elsewhere that name these utilities keep
-   rendering as before (unset there). */
-@theme inline {
-  --color-border: var(--eosg-border);
-  --color-secondary: var(--eosg-secondary);
-  --color-muted-foreground: var(--eosg-muted-foreground);
-}
-
-.eosg-ui {
-  --eosg-border: var(--color-gray-300);
-  --eosg-secondary: var(--color-gray-200);
-  --eosg-muted-foreground: var(--color-gray-500);
-}
-
 /* Prevent layout shifts by always showing scrollbar */
 html {
   overflow-y: scroll;

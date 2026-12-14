@@ -1,3 +1,0 @@
-# shadcn/ui primitives are vendored and not edited (CLAUDE.md). The class
-# sorter orders their classes by the theme, which @un-eosg/ui tokens extend.
-src/components/ui/

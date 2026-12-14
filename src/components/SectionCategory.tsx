@@ -1,4 +1,5 @@
 import {
+  addedGroupHeadings,
   affiliatedEntities,
   categoryOverrideForOrgan,
   entitySortOrder,
@@ -7,6 +8,8 @@ import {
   sortLastEntities,
   subcategoryOverrideForOrgan,
   subcategorySortOrder,
+  unprintedCategoryHeadings,
+  unprintedSubcategoryHeadings,
 } from "@/lib/constants";
 import {
   getCategoryDisplayName,
@@ -23,7 +26,12 @@ import { getHeadingListPage } from "@/lib/entities";
 import { principalOrganConfigs } from "@/lib/constants";
 import EntityContainer from "./EntitiesContainer";
 import SubcategorySection from "./SectionSubcategory";
-import { categorySection } from "@/lib/styles";
+import { categorySection, subcategorySection } from "@/lib/styles";
+
+/** A subcategory the PDF does not print counts as none (its items join the row). */
+function printedSubcategory(sub: string | null | undefined): string | null {
+  return sub && !unprintedSubcategoryHeadings.has(sub) ? sub : null;
+}
 
 interface CategorySectionProps {
   category: string;
@@ -61,14 +69,20 @@ export default function CategorySection({
   // Only show the category header if:
   // 1. There's an actual category name, OR
   // 2. At least one entity is configured to show the empty category gap
-  const showCategoryHeader = !isEmptyCategory || hasEntityRequiringGap;
+  // 3. The PDF prints the heading (unprinted ones leave an unheaded row)
+  const showCategoryHeader =
+    (!isEmptyCategory || hasEntityRequiringGap) &&
+    !unprintedCategoryHeadings.has(`${groupKey}|${category}`);
   const categoryHeading = getCategoryDisplayName(groupKey, category);
   const categoryListPage = getHeadingListPage(groupKey, "category", category);
 
   // Header styling based on smallHeaders prop
-  const headerClasses = smallHeaders
-    ? categorySection.headerSmall
-    : categorySection.header;
+  // A grouping this version adds (peacekeeping operations) is a small heading
+  const headerClasses = addedGroupHeadings.has(`${groupKey}|${category}`)
+    ? subcategorySection.header
+    : smallHeaders
+      ? categorySection.headerSmall
+      : categorySection.header;
 
   /**
    * Get sort key for entities, handling affiliated entities that should follow their parent.
@@ -90,8 +104,9 @@ export default function CategorySection({
       const hideKey = `${e.entity}|${groupKey}`;
       const shouldHideSubcategory = hideCategoryForOrgan.has(hideKey);
       const subcategoryOverride = subcategoryOverrideForOrgan[hideKey];
-      const effectiveSubcategory =
-        subcategoryOverride !== undefined ? subcategoryOverride : e.subcategory;
+      const effectiveSubcategory = printedSubcategory(
+        subcategoryOverride !== undefined ? subcategoryOverride : e.subcategory,
+      );
 
       return !effectiveSubcategory || shouldHideSubcategory;
     })
@@ -125,10 +140,11 @@ export default function CategorySection({
       const categoryOverride = categoryOverrideForOrgan[hideKey];
       const subcategoryOverride = subcategoryOverrideForOrgan[hideKey];
       const effectiveCategory = categoryOverride || entity.category || " ";
-      const effectiveSubcategory =
+      const effectiveSubcategory = printedSubcategory(
         subcategoryOverride !== undefined
           ? subcategoryOverride
-          : entity.subcategory;
+          : entity.subcategory,
+      );
 
       if (
         effectiveCategory === category &&

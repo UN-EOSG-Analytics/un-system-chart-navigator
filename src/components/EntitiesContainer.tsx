@@ -13,9 +13,8 @@ import { Entity } from "@/types/entity";
 import { RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
-import { getJointOrganCaption } from "@/lib/utils";
-import { getStaffMark } from "@/lib/staffMarks";
-import { useStaffOn } from "./StaffToggle";
+import { isJointPlacement } from "@/lib/utils";
+import { useDimmed } from "./Filters";
 import { JointPlacement } from "./JointHighlight";
 
 interface EntityGridProps {
@@ -107,7 +106,7 @@ export default function EntityContainer({
   chipRefs,
   groupKey,
 }: EntityGridProps) {
-  const staffOn = useStaffOn();
+  const isDimmed = useDimmed();
   return (
     <div className={entityChip.container}>
       {entities.map((entity, index) => {
@@ -116,11 +115,9 @@ export default function EntityContainer({
         // with a hairline so they read as related rather than standalone chips.
         const { joinLeft, rounding } = getClusterShape(entities, index);
 
-        const jointCaption = groupKey
-          ? getJointOrganCaption(entity, groupKey)
-          : null;
+        const joint = groupKey ? isJointPlacement(entity, groupKey) : false;
         const label = entity.entity_long || entity.entity;
-        const staffState = getStaffMark(entity.entity).state;
+        const dimmed = isDimmed(entity.entity);
 
         const chip = (
           <EntityTooltip key={entity.entity} entity={entity}>
@@ -140,10 +137,10 @@ export default function EntityContainer({
                 showReviewBorders &&
                   entity.review_needed &&
                   "outline-2 outline-red-600",
-                staffOn && staffState === "not" && entityChip.dimmed,
+                dimmed && entityChip.dimmed,
               )}
-              data-staff={staffOn ? staffState : undefined}
-              aria-label={`View details for ${label}${jointCaption ? ` (${jointCaption.charAt(0).toLowerCase()}${jointCaption.slice(1)})` : ""}`}
+              data-dimmed={dimmed ? "" : undefined}
+              aria-label={`View details for ${label}`}
               style={{ background: getChipBackground(entity, customBgColor) }}
             >
               {chipDisplayNames[entity.entity] ?? entity.entity}
@@ -151,16 +148,11 @@ export default function EntityContainer({
           </EntityTooltip>
         );
 
-        if (!jointCaption) return chip;
-        // A body the chart places under two principal organs (PBC, HLPF): the
-        // same caption beside each of its chips names both organs, and its
-        // placements light up together, so they read as one body.
+        if (!joint) return chip;
+        // A body the chart places under two principal organs (PBC, HLPF): its
+        // placements light up together (hover, focus, open sidebar).
         return (
-          <JointPlacement
-            key={entity.entity}
-            id={entity.entity}
-            caption={jointCaption}
-          >
+          <JointPlacement key={entity.entity} id={entity.entity}>
             {chip}
           </JointPlacement>
         );

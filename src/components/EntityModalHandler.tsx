@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import EntityModal from "./EntityModal";
 import { getEntityBySlug } from "@/lib/entities";
 import { resolveEntityAlias } from "@/lib/entityAliases";
-import { isStaffOn } from "@/lib/staffMarks";
+import { filterParams, readFilters } from "@/lib/filters";
 
 // Session storage key for return URL (set by EntitiesGrid before opening modal)
 const RETURN_URL_KEY = "entityModalReturnUrl";
@@ -50,10 +50,11 @@ export default function ModalHandler() {
 
   const handleClose = () => {
     // Get stored return URL and clear it
-    // Opened by a link (no stored URL): keep the staff toggle as it was
-    const fallback = isStaffOn(new URLSearchParams(window.location.search))
-      ? "/?staff=1"
-      : "/";
+    // Opened by a link (no stored URL): keep the filters as they were
+    const kept = filterParams(
+      readFilters(new URLSearchParams(window.location.search)),
+    );
+    const fallback = kept.length ? `/?${kept.join("&")}` : "/";
     const returnUrl = sessionStorage.getItem(RETURN_URL_KEY) || fallback;
     sessionStorage.removeItem(RETURN_URL_KEY);
     router.replace(returnUrl, { scroll: false });
@@ -68,7 +69,7 @@ export default function ModalHandler() {
       entity={entity}
       onClose={handleClose}
       loading={false}
-      staffOn={isStaffOn(new URLSearchParams(searchParams.toString()))}
+      filters={readFilters(new URLSearchParams(searchParams.toString()))}
     />
   );
 }

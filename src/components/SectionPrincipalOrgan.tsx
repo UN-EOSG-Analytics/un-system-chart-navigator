@@ -17,7 +17,7 @@ import {
   getCategoryFootnote,
   getCssColorVar,
   getCssColorVarDark,
-  getJointOrganCaption,
+  isJointPlacement,
   getSortedCategories,
   naturalCompareEntities,
   normalizePrincipalOrgan,
@@ -43,9 +43,8 @@ import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
 import { getClusterShape } from "./EntitiesContainer";
-import { useStaffOn } from "./StaffToggle";
+import { useDimmed } from "./Filters";
 import { JointPlacement } from "./JointHighlight";
-import { getStaffMark } from "@/lib/staffMarks";
 import { entityChip, organSection } from "@/lib/styles";
 
 const placeholderEntityNames = new Set(
@@ -85,7 +84,10 @@ export default function PrincipalOrganSection({
   const skipCategoryLayer = organConfig?.skipCategoryLayer === true;
   const noCollapse = organConfig?.noCollapse === true;
   const smallCategoryHeaders = organConfig?.smallCategoryHeaders === true;
-  const headingOnly = organConfig?.headingOnly === true;
+  // An organ left with no items (a checked filter removed them all) shows only
+  // its title, as the heading-only organs do: no box, no collapse control
+  const headingOnly =
+    organConfig?.headingOnly === true || entities.length === 0;
   const [isExpanded, setIsExpanded] = useState(
     organConfig?.defaultCollapsed !== true,
   );
@@ -157,7 +159,7 @@ export default function PrincipalOrganSection({
     return naturalCompareEntities(left.entity, right.entity);
   });
 
-  const staffOn = useStaffOn();
+  const isDimmed = useDimmed();
   // FLIP animation refs
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const savedPositions = useRef<Map<string, DOMRect>>(new Map());
@@ -385,15 +387,9 @@ export default function PrincipalOrganSection({
                           joinLeft && "-ml-1 border-l-black/10 sm:-ml-1.5",
                           getReviewBorderClass(entity),
                           !isShownOnMobile(entity) && "hidden sm:block",
-                          staffOn &&
-                            getStaffMark(entity.entity).state === "not" &&
-                            entityChip.dimmed,
+                          isDimmed(entity.entity) && entityChip.dimmed,
                         )}
-                        data-staff={
-                          staffOn
-                            ? getStaffMark(entity.entity).state
-                            : undefined
-                        }
+                        data-dimmed={isDimmed(entity.entity) ? "" : undefined}
                         aria-label={`View details for ${entity.entity_long || entity.entity}`}
                         style={{
                           background: getCollapsedChipBackground(entity),
@@ -425,7 +421,7 @@ export default function PrincipalOrganSection({
             ) : (
               <div className={organSection.collapsedChipRow}>
                 {collapsedPreviewEntities.map((entity) => {
-                  const jointCaption = getJointOrganCaption(entity, groupKey);
+                  const joint = isJointPlacement(entity, groupKey);
                   const chip = (
                     <EntityTooltip key={entity.entity} entity={entity}>
                       <button
@@ -443,16 +439,10 @@ export default function PrincipalOrganSection({
                           entityChip.withBorder,
                           getReviewBorderClass(entity),
                           !isShownOnMobile(entity) && "hidden sm:block",
-                          staffOn &&
-                            getStaffMark(entity.entity).state === "not" &&
-                            entityChip.dimmed,
+                          isDimmed(entity.entity) && entityChip.dimmed,
                         )}
-                        data-staff={
-                          staffOn
-                            ? getStaffMark(entity.entity).state
-                            : undefined
-                        }
-                        aria-label={`View details for ${entity.entity_long || entity.entity}${jointCaption ? ` (${jointCaption.charAt(0).toLowerCase()}${jointCaption.slice(1)})` : ""}`}
+                        data-dimmed={isDimmed(entity.entity) ? "" : undefined}
+                        aria-label={`View details for ${entity.entity_long || entity.entity}`}
                         style={{
                           background: getCollapsedChipBackground(entity),
                         }}
@@ -464,7 +454,7 @@ export default function PrincipalOrganSection({
                   // A body shown under two organs: in the compact preview the
                   // chip has no caption but still lights up with its other
                   // placement (hover, focus, open sidebar)
-                  return jointCaption ? (
+                  return joint ? (
                     <JointPlacement key={entity.entity} id={entity.entity}>
                       {chip}
                     </JointPlacement>

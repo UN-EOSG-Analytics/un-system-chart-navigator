@@ -228,21 +228,30 @@ export const externalListDisclaimer =
   "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
 
 /**
- * Staff toggle (`?staff=1`): label, the two option labels `BinaryToggle`
- * requires (off, on), and the notice shown under the controls row while it is
- * on. Wording reused from the legal review branch (`src/draft/notices.ts`:
- * `markLabel`, first sentence of `markNotice`). The per-entry state and lines
- * are generated data (`src/data/staff-marks.json`).
+ * Filters in the controls row (checkboxes). Hovering or focusing an unchecked
+ * filter dims the entries it would remove; checking it removes them. The
+ * per-entry data is generated (`src/data/staff-marks.json`,
+ * `src/data/ceb-members.json`); the sidebar shows each filter's sourced line
+ * while it is checked, under `heading`.
  */
-export const staffToggle = {
-  label: "Staff or expenses reported",
-  options: [
-    { value: "off", label: "Off" },
-    { value: "on", label: "Staff or expenses reported" },
-  ],
-  notice:
-    "The highlight marks the items of the Chart for which a document reports staff or expenses, under the item’s own name or under “United Nations”, and items whose own instrument provides for an audited statement of its accounts.",
+export const filterConfigs = {
+  staff: {
+    label: "Staff or expenses reported",
+    heading: "Staff or expenses reported",
+  },
+  ceb: { label: "CEB members", heading: "CEB membership" },
 } as const;
+
+/** Status line under the controls row while a filter is checked. */
+export const filterStatus = (shown: number, total: number) =>
+  `Showing ${shown} of ${total} entries. Each entry\u2019s panel gives the source.`;
+
+/**
+ * Methodological note, a paragraph of its own after the Chart's disclaimer in
+ * the footer: what this view shows besides the published Chart.
+ */
+export const methodologyNote =
+  "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.";
 
 /**
  * Headings whose external link goes to a page listing bodies (not to the
@@ -296,24 +305,6 @@ export const headingListPages: HeadingListPage[] = [
       },
     ],
     pdfItem: "SUBSIDIARY ORGANS (Security Council box heading)",
-  },
-  {
-    entity: "SC international tribunals",
-    entity_long: "International Tribunals",
-    entity_link:
-      "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
-    un_principal_organ: ["Security Council"],
-    category: "International Tribunals",
-    subcategory: null,
-    kind: "list",
-    heading: "category",
-    links: [
-      {
-        label: "International tribunals",
-        url: "https://main.un.org/securitycouncil/content/repertoire/international-tribunals",
-      },
-    ],
-    pdfItem: "— (category heading of this site, not printed on the PDF)",
   },
   {
     entity: "ECOSOC subsidiary organs",
@@ -407,15 +398,6 @@ export const governingBodies: Record<string, string[]> = {
 };
 
 /**
- * Caption shown beside every chip of a body that the chart places under more
- * than one principal organ (PBC, HLPF). The same words in each placement,
- * naming all its organs in the chart's order, so that no placement reads as
- * the primary one and the two chips read as one body.
- */
-export const jointOrganCaption = (organLabels: string[]) =>
-  `One body, shown under both the ${organLabels.join(" and the ")}`;
-
-/**
  * Category heading overrides, keyed "PrincipalOrgan|Category". Used where a
  * category holds the members of a class item the PDF prints, so the heading
  * reads as that printed item.
@@ -423,7 +405,43 @@ export const jointOrganCaption = (organLabels: string[]) =>
 export const categoryDisplayNames: Record<string, string> = {
   "Security Council|Peacekeeping Operations":
     "Peacekeeping operations and special political missions",
+  // The PDF's heading ("Other Bodies", note 8)
+  "Economic and Social Council|Other Bodies and Committees": "Other Bodies",
 };
+
+/**
+ * Headings follow the PDF: a category heading the PDF does not print is not
+ * shown, and its items stay as an unheaded row in its place (keys
+ * "Organ|Category"). PBC and HLPF stand so, as the unheaded row at the end of
+ * their organs' sections, as on the PDF.
+ */
+export const unprintedCategoryHeadings = new Set<string>([
+  "General Assembly|Other Subsidiary Bodies",
+  "Security Council|Committees",
+  "Security Council|International Tribunals",
+  "Security Council|Other Subsidiary Bodies",
+  "Economic and Social Council|Other Subsidiary Bodies",
+]);
+
+/**
+ * Subcategory headings the PDF does not print: their items join their
+ * category's own row (GA, Intergovernmental and Expert Bodies).
+ */
+export const unprintedSubcategoryHeadings = new Set<string>([
+  "Commissions",
+  "Assemblies and Councils",
+  "Standing Committees and other bodies",
+]);
+
+/**
+ * Groupings this version adds for entries listed individually, shown as small
+ * headings: the Main Committees (a subcategory, small already) and the
+ * peacekeeping operations, under the PDF's item name "Peacekeeping operations
+ * and special political missions" (keys "Organ|Category").
+ */
+export const addedGroupHeadings = new Set<string>([
+  "Security Council|Peacekeeping Operations",
+]);
 
 /**
  * Entities that should always be sorted last within their subcategory.

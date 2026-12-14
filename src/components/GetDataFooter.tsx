@@ -1,6 +1,10 @@
 "use client";
 
-import { featureFlags, footnoteDefinitions } from "@/lib/constants";
+import {
+  featureFlags,
+  footnoteDefinitions,
+  methodologyNote,
+} from "@/lib/constants";
 import meta from "../../public/un-entities-meta.json";
 import {
   Check,
@@ -225,6 +229,14 @@ export default function DataDownloadBar() {
           Chart does not include all offices or entities of the United Nations
           system.
         </p>
+        {featureFlags.pdfEntitiesOnly && (
+          <p
+            className="mt-2 text-sm leading-tight text-gray-500"
+            data-methodology-note=""
+          >
+            {methodologyNote}
+          </p>
+        )}
         <button
           onClick={() => setNotesExpanded((prev) => !prev)}
           className="mt-3 flex w-full flex-col items-start text-left"

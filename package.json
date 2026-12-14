@@ -32,7 +32,6 @@
     "@radix-ui/react-slot": "^1.3.3",
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-tooltip": "^1.2.16",
-    "@un-eosg/ui": "git+https://github.com/UN-EOSG-Analytics/ui.git#026ad0bab23b94270a4ed456d6468f0561fd3241",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.33.0",

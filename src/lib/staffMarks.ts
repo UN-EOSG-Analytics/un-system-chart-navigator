@@ -31,8 +31,3 @@ export function getStaffMark(id: string): StaffMark {
 export function getStaffMarkIds(): string[] {
   return Object.keys(marks);
 }
-
-/** URL param and value of the toggle. */
-export const STAFF_PARAM = "staff";
-export const isStaffOn = (params: URLSearchParams): boolean =>
-  params.get(STAFF_PARAM) === "1";

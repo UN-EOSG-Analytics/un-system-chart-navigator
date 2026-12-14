@@ -5,15 +5,17 @@ import SearchInput from "@/components/SearchInput";
 import { Expand, FileText, Shrink } from "lucide-react";
 import { filterControls } from "@/lib/styles";
 import { useEffect, useRef } from "react";
-import { StaffToggle } from "./StaffToggle";
+import { FilterCheckbox } from "./Filters";
+import { FILTER_KEYS, type FilterKey, type Filters } from "@/lib/filters";
 
 interface FilterControlsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSearchEnter?: () => void;
   onReset: () => void;
-  staffOn: boolean;
-  onStaffChange: (on: boolean) => void;
+  filters: Filters;
+  onFilterChange: (key: FilterKey, checked: boolean) => void;
+  onFilterPreview: (key: FilterKey | null) => void;
   allExpanded?: boolean;
   onToggleExpandAll: () => void;
 }
@@ -23,8 +25,9 @@ export default function FilterControls({
   onSearchChange,
   onSearchEnter,
   onReset,
-  staffOn,
-  onStaffChange,
+  filters,
+  onFilterChange,
+  onFilterPreview,
   allExpanded,
   onToggleExpandAll,
 }: FilterControlsProps) {
@@ -79,8 +82,18 @@ export default function FilterControls({
           <ResetButton onClick={onReset} showLabel={false} />
         </div>
 
-        {/* Staff toggle — own row under the search field below 640 px */}
-        <StaffToggle on={staffOn} onChange={onStaffChange} />
+        {/* Filters — a row of their own under the search field below 1024 px */}
+        <div className={filterControls.filters}>
+          {FILTER_KEYS.map((key) => (
+            <FilterCheckbox
+              key={key}
+              filterKey={key}
+              checked={filters[key]}
+              onCheckedChange={(checked) => onFilterChange(key, checked)}
+              onPreview={onFilterPreview}
+            />
+          ))}
+        </div>
 
         {/* PDF Version link — right-aligned */}
         <a

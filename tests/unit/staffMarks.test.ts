@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import pdfList from "@/data/pdf-entities.json";
 import staffData from "@/data/staff-marks.json";
-import { headingListPages, staffToggle } from "@/lib/constants";
+import { headingListPages } from "@/lib/constants";
 import { getAllEntities } from "@/lib/entities";
-import { getStaffMark, getStaffMarkIds, isStaffOn } from "@/lib/staffMarks";
+import { getStaffMark, getStaffMarkIds } from "@/lib/staffMarks";
 
 const states = () => {
   const counts = { marked: 0, not: 0, neither: 0 };
@@ -95,18 +95,5 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
 
   it("names its generator", () => {
     expect(staffData._about).toMatch(/generate-staff-marks\.js/);
-  });
-
-  it("reads the toggle from ?staff=1 only", () => {
-    expect(isStaffOn(new URLSearchParams("staff=1"))).toBe(true);
-    expect(isStaffOn(new URLSearchParams("staff=0"))).toBe(false);
-    expect(isStaffOn(new URLSearchParams("q=unicef"))).toBe(false);
-  });
-
-  it("offers two option labels for the switch", () => {
-    expect(staffToggle.options.map((o) => o.label)).toEqual([
-      "Off",
-      "Staff or expenses reported",
-    ]);
   });
 });

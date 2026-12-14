@@ -19,10 +19,11 @@ import {
   searchEntities,
 } from "@/lib/entities";
 import { resolveEntityAlias } from "@/lib/entityAliases";
+import * as constants from "@/lib/constants";
 import {
   createEntitySlug,
   getChartPlacement,
-  getJointOrganCaption,
+  isJointPlacement,
 } from "@/lib/utils";
 
 const dataIds = new Set(
@@ -161,7 +162,6 @@ describe("placeholder cards open the sidebar", () => {
         "General Assembly",
         "Subsidiary organs",
         "Intergovernmental and Expert Bodies",
-        "Standing Committees and other bodies",
       ],
     ]);
     const spm = getEntityBySlug("special-political-missions")!;
@@ -186,30 +186,14 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
     );
   });
 
-  it("carry the same caption in every placement, naming both organs", () => {
-    const caption =
-      "One body, shown under both the General Assembly and the Security Council";
-    expect(getJointOrganCaption(pbc(), "General Assembly")).toBe(caption);
-    expect(getJointOrganCaption(pbc(), "Security Council")).toBe(caption);
-    const hlpf = getEntityBySlug("hlpf")!;
-    const hlpfCaption =
-      "One body, shown under both the General Assembly and the Economic and Social Council";
-    expect(getJointOrganCaption(hlpf, "General Assembly")).toBe(hlpfCaption);
-    expect(getJointOrganCaption(hlpf, "Economic and Social Council")).toBe(
-      hlpfCaption,
-    );
+  it("is a joint placement under each of its organs, with no caption", () => {
+    expect(isJointPlacement(pbc(), "General Assembly")).toBe(true);
+    expect(isJointPlacement(pbc(), "Security Council")).toBe(true);
+    expect(isJointPlacement(pbc(), "Secretariat")).toBe(false);
     expect(
-      getJointOrganCaption(getEntityBySlug("unicef")!, "General Assembly"),
-    ).toBeNull();
-    expect(getJointOrganCaption(pbc(), "Secretariat")).toBeNull();
-  });
-
-  it("present no placement as the primary one", () => {
-    for (const caption of [
-      getJointOrganCaption(pbc(), "General Assembly"),
-      getJointOrganCaption(getEntityBySlug("hlpf")!, "General Assembly"),
-    ])
-      expect(caption).not.toMatch(/also|other|primary|main|home/i);
+      isJointPlacement(getEntityBySlug("unicef")!, "General Assembly"),
+    ).toBe(false);
+    expect(Object.keys(constants)).not.toContain("jointOrganCaption");
   });
 });
 
@@ -227,7 +211,7 @@ describe("headings that link to lists of bodies open the sidebar", () => {
     expect(searchEntities("subsidiary organs")).toEqual([]);
   });
 
-  it("covers the box headings, International Tribunals and Specialized Agencies", () => {
+  it("covers the box headings and Specialized Agencies", () => {
     for (const organ of [
       "General Assembly",
       "Security Council",
@@ -238,13 +222,14 @@ describe("headings that link to lists of bodies open the sidebar", () => {
       // No direct link left on a heading that opens the sidebar
       expect(principalOrganConfigs[organ].sectionHeadingLink).toBeUndefined();
     }
+    // "International Tribunals" is not printed on the PDF: no heading, no page
     expect(
       getHeadingListPage(
         "Security Council",
         "category",
         "International Tribunals",
       ),
-    ).not.toBeNull();
+    ).toBeNull();
     expect(getHeadingListPage("Specialized Agencies", "organ")).not.toBeNull();
     expect(
       principalOrganConfigs["Specialized Agencies"].labelLink,
@@ -266,5 +251,60 @@ describe("headings that link to lists of bodies open the sidebar", () => {
       expect(principalOrganConfigs[organ].labelLink, organ).toMatch(/^https:/);
       expect(getHeadingListPage(organ, "organ"), organ).toBeNull();
     }
+  });
+});
+
+describe("headings follow the PDF", () => {
+  it("hides the category and subcategory headings the PDF does not print", () => {
+    expect([...constants.unprintedCategoryHeadings].sort()).toEqual([
+      "Economic and Social Council|Other Subsidiary Bodies",
+      "General Assembly|Other Subsidiary Bodies",
+      "Security Council|Committees",
+      "Security Council|International Tribunals",
+      "Security Council|Other Subsidiary Bodies",
+    ]);
+    expect([...constants.unprintedSubcategoryHeadings].sort()).toEqual([
+      "Assemblies and Councils",
+      "Commissions",
+      "Standing Committees and other bodies",
+    ]);
+  });
+
+  it("keeps the added groupings as small headings", () => {
+    expect([...constants.addedGroupHeadings]).toEqual([
+      "Security Council|Peacekeeping Operations",
+    ]);
+    expect(
+      getChartPlacement(getEntityBySlug("first-committee")!)[0].slice(-1),
+    ).toEqual(["Main Committees"]);
+  });
+
+  it("names ECOSOC's Other Bodies as the PDF does", () => {
+    expect(
+      constants.categoryDisplayNames[
+        "Economic and Social Council|Other Bodies and Committees"
+      ],
+    ).toBe("Other Bodies");
+  });
+
+  it("leaves unprinted headings out of the sidebar's chart place", () => {
+    expect(getChartPlacement(getEntityBySlug("hrc")!)).toEqual([
+      [
+        "General Assembly",
+        "Subsidiary organs",
+        "Intergovernmental and Expert Bodies",
+      ],
+    ]);
+    expect(getChartPlacement(getEntityBySlug("msc")!)).toEqual([
+      ["Security Council", "Subsidiary organs"],
+    ]);
+  });
+});
+
+describe("footer", () => {
+  it("has a short methodological paragraph of its own", () => {
+    expect(constants.methodologyNote).toBe(
+      "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.",
+    );
   });
 });

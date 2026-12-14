@@ -16,14 +16,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
-import { StaffContext, StaffNotice } from "./StaffToggle";
+import { FilterPreviewContext, FilterStatus } from "./Filters";
 import { JointHighlightProvider } from "./JointHighlight";
-import { isStaffOn, STAFF_PARAM } from "@/lib/staffMarks";
+import {
+  anyFilter,
+  type FilterKey,
+  filterParams,
+  type Filters,
+  matchesFilters,
+  NO_FILTERS,
+  readFilters,
+} from "@/lib/filters";
 
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
-  staffOn: boolean,
+  filters: Filters,
   allExpanded?: boolean | undefined,
 ): string {
   const parts: string[] = [];
@@ -31,7 +39,7 @@ function buildFilterUrl(
     parts.push(`entity=${encodeURIComponent(currentEntityParam)}`);
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
-  if (staffOn) parts.push(`${STAFF_PARAM}=1`);
+  parts.push(...filterParams(filters));
   if (allExpanded === true) parts.push("expand=true");
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
@@ -43,8 +51,9 @@ export default function EntitiesGrid() {
   // State starts at the server-rendered defaults; URL params are applied after
   // mount so the first client render matches the static HTML (no hydration mismatch).
   const [searchQuery, setSearchQuery] = useState<string>("");
-  // Staff toggle (`?staff=1`)
-  const [staffOn, setStaffOn] = useState(false);
+  // Filters (`?staff=1`, `?ceb=1`) and the one previewed (hover/focus)
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [preview, setPreview] = useState<FilterKey | null>(null);
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
@@ -60,7 +69,7 @@ export default function EntitiesGrid() {
     // params can only be read here, after the first client render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
-    setStaffOn(isStaffOn(params));
+    setFilters(readFilters(params));
     setAllExpanded(params.get("expand") === "true" ? true : undefined);
     setHydrated(true);
   }, []);
@@ -72,17 +81,17 @@ export default function EntitiesGrid() {
     allExpandedRef.current = allExpanded;
   }, [allExpanded]);
 
-  // The latest toggle state, for the debounced search URL write
-  const staffOnRef = useRef(false);
+  // The latest filters, for the debounced search URL write
+  const filtersRef = useRef<Filters>(NO_FILTERS);
   useEffect(() => {
-    staffOnRef.current = staffOn;
-  }, [staffOn]);
+    filtersRef.current = filters;
+  }, [filters]);
 
   const updateUrl = useCallback((query: string) => {
     const newUrl = buildFilterUrl(
       query,
       null,
-      staffOnRef.current,
+      filtersRef.current,
       allExpandedRef.current,
     );
     window.history.replaceState(null, "", newUrl);
@@ -111,7 +120,7 @@ export default function EntitiesGrid() {
     const newUrl = buildFilterUrl(
       searchQuery,
       params.get("entity"),
-      isStaffOn(params),
+      readFilters(params),
       allExpanded,
     );
     window.history.replaceState(null, "", newUrl);
@@ -122,7 +131,7 @@ export default function EntitiesGrid() {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
-      setStaffOn(isStaffOn(params));
+      setFilters(readFilters(params));
       setAllExpanded(params.get("expand") === "true" ? true : undefined);
     };
 
@@ -154,17 +163,18 @@ export default function EntitiesGrid() {
     return () => window.removeEventListener("keydown", handleKeyPress);
   }, []);
 
-  const handleStaffChange = (on: boolean) => {
+  const handleFilterChange = (key: FilterKey, checked: boolean) => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    setStaffOn(on);
-    staffOnRef.current = on;
+    const next = { ...filters, [key]: checked };
+    setFilters(next);
+    filtersRef.current = next;
     window.history.replaceState(
       null,
       "",
-      buildFilterUrl(searchQuery, null, on, allExpanded),
+      buildFilterUrl(searchQuery, null, next, allExpanded),
     );
   };
 
@@ -183,51 +193,54 @@ export default function EntitiesGrid() {
     const currentFilterUrl = buildFilterUrl(
       searchQuery,
       null,
-      staffOn,
+      filters,
       allExpanded,
     );
     sessionStorage.setItem("entityModalReturnUrl", currentFilterUrl);
 
-    // Navigate to the entity URL; the toggle state goes with it, so the
-    // sidebar shows the sourced lines while it is on
-    router.replace(buildFilterUrl("", entitySlug, staffOn, allExpanded), {
+    // Navigate to the entity URL; the filters go with it, so the sidebar
+    // shows their sourced lines while they are checked
+    router.replace(buildFilterUrl("", entitySlug, filters, allExpanded), {
       scroll: false,
     });
   };
 
   const handleReset = () => {
     setSearchQuery("");
-    router.replace(buildFilterUrl("", null, staffOn, allExpanded), {
+    router.replace(buildFilterUrl("", null, filters, allExpanded), {
       scroll: false,
     });
   };
 
+  // Checked filters remove the entries that do not match (chips, list cards)
   const visibleEntities = (
     searchQuery.trim() ? searchEntities(searchQuery) : entities
-  ).sort((a: Entity, b: Entity) => {
-    // Sort by principal organ order, then alphabetically
-    const aNormalized = normalizePrincipalOrgan(a.un_principal_organ);
-    const bNormalized = normalizePrincipalOrgan(b.un_principal_organ);
+  )
+    .filter((entity) => matchesFilters(entity.entity, filters))
+    .sort((a: Entity, b: Entity) => {
+      // Sort by principal organ order, then alphabetically
+      const aNormalized = normalizePrincipalOrgan(a.un_principal_organ);
+      const bNormalized = normalizePrincipalOrgan(b.un_principal_organ);
 
-    // Get primary organ for each entity (first one if array)
-    const aOrgan = aNormalized?.[0] || "Other";
-    const bOrgan = bNormalized?.[0] || "Other";
+      // Get primary organ for each entity (first one if array)
+      const aOrgan = aNormalized?.[0] || "Other";
+      const bOrgan = bNormalized?.[0] || "Other";
 
-    if (aOrgan !== bOrgan) {
-      const aConfig = principalOrganConfigs[aOrgan || ""];
-      const bConfig = principalOrganConfigs[bOrgan || ""];
-      const orderA = aConfig?.order ?? 999;
-      const orderB = bConfig?.order ?? 999;
-      return orderA - orderB;
-    }
+      if (aOrgan !== bOrgan) {
+        const aConfig = principalOrganConfigs[aOrgan || ""];
+        const bConfig = principalOrganConfigs[bOrgan || ""];
+        const orderA = aConfig?.order ?? 999;
+        const orderB = bConfig?.order ?? 999;
+        return orderA - orderB;
+      }
 
-    // Within the same organ, sort alphabetically but put "Other" at the end
-    const aIsOther = a.entity === "Other";
-    const bIsOther = b.entity === "Other";
-    if (aIsOther && !bIsOther) return 1;
-    if (!aIsOther && bIsOther) return -1;
-    return naturalCompareEntities(a.entity, b.entity);
-  });
+      // Within the same organ, sort alphabetically but put "Other" at the end
+      const aIsOther = a.entity === "Other";
+      const bIsOther = b.entity === "Other";
+      if (aIsOther && !bIsOther) return 1;
+      if (!aIsOther && bIsOther) return -1;
+      return naturalCompareEntities(a.entity, b.entity);
+    });
 
   // Group entities by principal organ
   // When filtering, entities appear only in their filtered organ(s)
@@ -255,6 +268,8 @@ export default function EntitiesGrid() {
   );
 
   const sortedGroupKeys = (() => {
+    // While searching, organs with no match are left out; with filters only,
+    // every organ keeps its title
     const isSearchActive = searchQuery.trim() !== "";
     const allOrgans = Object.keys(principalOrganConfigs);
     const organsWithEntities = Object.keys(groupedEntities);
@@ -279,13 +294,18 @@ export default function EntitiesGrid() {
           }
         }}
         onReset={handleReset}
-        staffOn={staffOn}
-        onStaffChange={handleStaffChange}
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onFilterPreview={setPreview}
         allExpanded={allExpanded}
         onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
       />
 
-      <StaffNotice on={staffOn} />
+      <FilterStatus
+        active={anyFilter(filters)}
+        shown={visibleEntities.length}
+        total={entities.length}
+      />
 
       {visibleEntities.length === 0 ? (
         <div className={layout.emptyState}>
@@ -294,7 +314,9 @@ export default function EntitiesGrid() {
           </p>
         </div>
       ) : (
-        <StaffContext.Provider value={staffOn}>
+        <FilterPreviewContext.Provider
+          value={preview && !filters[preview] ? preview : null}
+        >
           <JointHighlightProvider>
             <div className={layout.organSectionSpacing}>
               {sortedGroupKeys.map((groupKey) => {
@@ -313,7 +335,7 @@ export default function EntitiesGrid() {
               })}
             </div>
           </JointHighlightProvider>
-        </StaffContext.Provider>
+        </FilterPreviewContext.Provider>
       )}
     </div>
   );
