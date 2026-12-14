@@ -2,7 +2,7 @@
 
 import ResetButton from "@/components/ResetButton";
 import SearchInput from "@/components/SearchInput";
-import { FileText } from "lucide-react";
+import { Expand, FileText, Shrink } from "lucide-react";
 import { filterControls } from "@/lib/styles";
 import { useEffect, useRef } from "react";
 import { StaffToggle } from "./StaffToggle";
@@ -14,6 +14,8 @@ interface FilterControlsProps {
   onReset: () => void;
   staffOn: boolean;
   onStaffChange: (on: boolean) => void;
+  allExpanded?: boolean;
+  onToggleExpandAll: () => void;
 }
 
 export default function FilterControls({
@@ -23,6 +25,8 @@ export default function FilterControls({
   onReset,
   staffOn,
   onStaffChange,
+  allExpanded,
+  onToggleExpandAll,
 }: FilterControlsProps) {
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -49,6 +53,26 @@ export default function FilterControls({
             ariaLabel="Search for UN entities by keyword"
           />
         </div>
+
+        {/* Expand all — secondary, icon-only on mobile */}
+        <button
+          onClick={onToggleExpandAll}
+          className={`${filterControls.iconButton} ${allExpanded === true ? filterControls.iconButtonActive : filterControls.iconButtonInactive}`}
+          aria-label={
+            allExpanded === true
+              ? "Collapse all sections"
+              : "Expand all sections"
+          }
+        >
+          {allExpanded === true ? (
+            <Shrink className="h-4 w-4 shrink-0" />
+          ) : (
+            <Expand className="h-4 w-4 shrink-0" />
+          )}
+          <span className="hidden lg:inline">
+            {allExpanded === true ? "Collapse all" : "Expand all"}
+          </span>
+        </button>
 
         {/* Reset — only when needed */}
         <div className={isResetNeeded ? "contents" : "invisible"}>

@@ -562,7 +562,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     order: 1,
     bgColor: "bg-un-system-green",
     textColor: "text-black",
-    noCollapse: true,
+    defaultCollapsed: true,
   },
   "Security Council": {
     label: "Security Council",
@@ -572,7 +572,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     bgColor: "bg-un-system-red",
     textColor: "text-black",
     smallCategoryHeaders: true,
-    noCollapse: true,
+    defaultCollapsed: true,
   },
   "Economic and Social Council": {
     label: "Economic and Social Council",
@@ -581,7 +581,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     order: 3,
     bgColor: "bg-un-system-blue",
     textColor: "text-black",
-    noCollapse: true,
+    defaultCollapsed: true,
   },
   Secretariat: {
     label: "Secretariat",

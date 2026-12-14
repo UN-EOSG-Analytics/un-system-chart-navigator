@@ -138,17 +138,16 @@ agent-browser open "http://localhost:3000/?q=unicef&expand=true&entity=unicef"
 All interactive state lives in URL params — no global state store:
 
 - `?q=unicef` — search query
+- `?expand=true` — all sections expanded (omitted when false)
 - `?entity=unicef` — open entity modal (lowercase slug); placeholder cards have their own slug too (e.g. `?entity=sanctions-committees`)
 - `?staff=1` — staff toggle on: chips of `not` entries dim to 50%, the notice sentence shows under the controls row, and sidebars show the entry's sourced lines. It travels with `?entity=` and combines with `?q=`
 
 **Staff toggle** — [`StaffToggle.tsx`](src/components/StaffToggle.tsx) renders `BinaryToggle` (`variant="switch"`) from `@un-eosg/ui` as shipped (pinned to a commit of `github:UN-EOSG-Analytics/ui`: the latest tag has no `binary-toggle`; `transpilePackages` in `next.config.ts`). Its theme.css is not imported: `globals.css` registers the component and its type scale with `@source`, adds `--color-un-white`, and maps `border`/`secondary`/`muted-foreground` to variables set only inside `.eosg-ui`, so shadcn primitives elsewhere render as before. `.prettierignore` skips `src/components/ui/` (those tokens change the class sorter's order there). The global focus rule suppresses the switch's own focus-visible outline.
 
-Sections do not collapse (every organ shows its groups and headings); a legacy `?expand=` param still loads and is dropped from the URL.
-
-`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
+`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search and expand state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
 
 ```ts
-window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam));
+window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam, allExpanded));
 ```
 
 ## Configuration Patterns in `constants.ts`

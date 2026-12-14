@@ -165,7 +165,7 @@ export const entityChip = {
   container: "flex flex-wrap gap-1 sm:gap-1.5",
   /** Chip plus its "One body, shown under both …" caption */
   jointWrapper:
-    "inline-flex min-w-0 items-center gap-1.5 rounded-full pr-2 transition-colors",
+    "inline-flex min-w-0 items-center gap-1.5 rounded-full transition-colors",
   /** Both placements of the body while one is hovered/focused or its sidebar is open */
   jointLinked: "bg-white outline-2 outline-un-blue",
   /** Quiet caption beside the chip of a body shown under two organs */

@@ -58,25 +58,32 @@ export function JointPlacement({
   children,
 }: {
   id: string;
-  caption: string;
+  /** Omitted in a collapsed section's compact preview */
+  caption?: string;
   children: React.ReactNode;
 }) {
   const { on, handlers } = useJointHighlight(id);
   return (
     <span
-      className={cn(entityChip.jointWrapper, on && entityChip.jointLinked)}
+      className={cn(
+        entityChip.jointWrapper,
+        caption && "pr-2",
+        on && entityChip.jointLinked,
+      )}
       data-joint={id}
       data-joint-linked={on ? "" : undefined}
       {...handlers}
     >
       {children}
-      <span
-        className={entityChip.jointCaption}
-        aria-hidden="true"
-        data-joint-caption
-      >
-        {caption}
-      </span>
+      {caption && (
+        <span
+          className={entityChip.jointCaption}
+          aria-hidden="true"
+          data-joint-caption
+        >
+          {caption}
+        </span>
+      )}
     </span>
   );
 }

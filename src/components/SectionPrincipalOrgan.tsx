@@ -17,6 +17,7 @@ import {
   getCategoryFootnote,
   getCssColorVar,
   getCssColorVarDark,
+  getJointOrganCaption,
   getSortedCategories,
   naturalCompareEntities,
   normalizePrincipalOrgan,
@@ -30,6 +31,7 @@ import {
 import {
   KeyboardEvent,
   MouseEvent,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -42,6 +44,7 @@ import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
 import { getClusterShape } from "./EntitiesContainer";
 import { useStaffOn } from "./StaffToggle";
+import { JointPlacement } from "./JointHighlight";
 import { getStaffMark } from "@/lib/staffMarks";
 import { entityChip, organSection } from "@/lib/styles";
 
@@ -54,6 +57,7 @@ interface PrincipalOrganSectionProps {
   entities: Entity[];
   onEntityClick: (entitySlug: string) => void;
   showReviewBorders?: boolean;
+  forceExpanded?: boolean;
 }
 
 export default function PrincipalOrganSection({
@@ -61,6 +65,7 @@ export default function PrincipalOrganSection({
   entities,
   onEntityClick,
   showReviewBorders = false,
+  forceExpanded,
 }: PrincipalOrganSectionProps) {
   const organConfig = principalOrganConfigs[groupKey];
   const groupLabel = organConfig?.label || groupKey;
@@ -84,6 +89,17 @@ export default function PrincipalOrganSection({
   const [isExpanded, setIsExpanded] = useState(
     organConfig?.defaultCollapsed !== true,
   );
+
+  useEffect(() => {
+    if (forceExpanded !== undefined) {
+      savedPositions.current.clear();
+      chipRefs.current.forEach((el, key) => {
+        savedPositions.current.set(key, el.getBoundingClientRect());
+      });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsExpanded(forceExpanded);
+    }
+  }, [forceExpanded]);
 
   const contentId = `principal-organ-${principalOrganSlugs[groupKey] || groupKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
@@ -160,6 +176,9 @@ export default function PrincipalOrganSection({
   };
 
   const handleHeadingKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Keys on a control inside the heading (a heading that opens its list
+    // sidebar, a link) belong to that control, not to the section toggle
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       toggleExpanded();
@@ -405,37 +424,54 @@ export default function PrincipalOrganSection({
               </div>
             ) : (
               <div className={organSection.collapsedChipRow}>
-                {collapsedPreviewEntities.map((entity) => (
-                  <EntityTooltip key={entity.entity} entity={entity}>
-                    <button
-                      ref={(el) => {
-                        if (el) chipRefs.current.set(entity.entity, el);
-                        else chipRefs.current.delete(entity.entity);
-                      }}
-                      type="button"
-                      onClick={() =>
-                        onEntityClick(createEntitySlug(entity.entity))
-                      }
-                      className={cn(
-                        organBgColor,
-                        organTextColor,
-                        entityChip.withBorder,
-                        getReviewBorderClass(entity),
-                        !isShownOnMobile(entity) && "hidden sm:block",
-                        staffOn &&
-                          getStaffMark(entity.entity).state === "not" &&
-                          entityChip.dimmed,
-                      )}
-                      data-staff={
-                        staffOn ? getStaffMark(entity.entity).state : undefined
-                      }
-                      aria-label={`View details for ${entity.entity_long || entity.entity}`}
-                      style={{ background: getCollapsedChipBackground(entity) }}
-                    >
-                      {entity.entity}
-                    </button>
-                  </EntityTooltip>
-                ))}
+                {collapsedPreviewEntities.map((entity) => {
+                  const jointCaption = getJointOrganCaption(entity, groupKey);
+                  const chip = (
+                    <EntityTooltip key={entity.entity} entity={entity}>
+                      <button
+                        ref={(el) => {
+                          if (el) chipRefs.current.set(entity.entity, el);
+                          else chipRefs.current.delete(entity.entity);
+                        }}
+                        type="button"
+                        onClick={() =>
+                          onEntityClick(createEntitySlug(entity.entity))
+                        }
+                        className={cn(
+                          organBgColor,
+                          organTextColor,
+                          entityChip.withBorder,
+                          getReviewBorderClass(entity),
+                          !isShownOnMobile(entity) && "hidden sm:block",
+                          staffOn &&
+                            getStaffMark(entity.entity).state === "not" &&
+                            entityChip.dimmed,
+                        )}
+                        data-staff={
+                          staffOn
+                            ? getStaffMark(entity.entity).state
+                            : undefined
+                        }
+                        aria-label={`View details for ${entity.entity_long || entity.entity}${jointCaption ? ` (${jointCaption.charAt(0).toLowerCase()}${jointCaption.slice(1)})` : ""}`}
+                        style={{
+                          background: getCollapsedChipBackground(entity),
+                        }}
+                      >
+                        {entity.entity}
+                      </button>
+                    </EntityTooltip>
+                  );
+                  // A body shown under two organs: in the compact preview the
+                  // chip has no caption but still lights up with its other
+                  // placement (hover, focus, open sidebar)
+                  return jointCaption ? (
+                    <JointPlacement key={entity.entity} id={entity.entity}>
+                      {chip}
+                    </JointPlacement>
+                  ) : (
+                    chip
+                  );
+                })}
               </div>
             )}
           </div>

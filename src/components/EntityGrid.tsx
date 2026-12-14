@@ -20,12 +20,11 @@ import { StaffContext, StaffNotice } from "./StaffToggle";
 import { JointHighlightProvider } from "./JointHighlight";
 import { isStaffOn, STAFF_PARAM } from "@/lib/staffMarks";
 
-// Sections no longer collapse, so a legacy `?expand=` param is accepted and
-// dropped from the URL on the first rewrite.
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
   staffOn: boolean,
+  allExpanded?: boolean | undefined,
 ): string {
   const parts: string[] = [];
   if (currentEntityParam)
@@ -33,6 +32,7 @@ function buildFilterUrl(
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
   if (staffOn) parts.push(`${STAFF_PARAM}=1`);
+  if (allExpanded === true) parts.push("expand=true");
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
 
@@ -48,6 +48,9 @@ export default function EntitiesGrid() {
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
+  const [allExpanded, setAllExpanded] = useState<boolean | undefined>(
+    undefined,
+  );
   const [hydrated, setHydrated] = useState(false);
 
   // Read URL params once, after hydration
@@ -58,11 +61,16 @@ export default function EntitiesGrid() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
     setStaffOn(isStaffOn(params));
+    setAllExpanded(params.get("expand") === "true" ? true : undefined);
     setHydrated(true);
   }, []);
 
   // Debounce timer for URL updates
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const allExpandedRef = useRef(allExpanded);
+  useEffect(() => {
+    allExpandedRef.current = allExpanded;
+  }, [allExpanded]);
 
   // The latest toggle state, for the debounced search URL write
   const staffOnRef = useRef(false);
@@ -71,7 +79,12 @@ export default function EntitiesGrid() {
   }, [staffOn]);
 
   const updateUrl = useCallback((query: string) => {
-    const newUrl = buildFilterUrl(query, null, staffOnRef.current);
+    const newUrl = buildFilterUrl(
+      query,
+      null,
+      staffOnRef.current,
+      allExpandedRef.current,
+    );
     window.history.replaceState(null, "", newUrl);
   }, []);
 
@@ -99,16 +112,18 @@ export default function EntitiesGrid() {
       searchQuery,
       params.get("entity"),
       isStaffOn(params),
+      allExpanded,
     );
     window.history.replaceState(null, "", newUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated]);
+  }, [allExpanded, hydrated]);
 
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
       setStaffOn(isStaffOn(params));
+      setAllExpanded(params.get("expand") === "true" ? true : undefined);
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -149,7 +164,7 @@ export default function EntitiesGrid() {
     window.history.replaceState(
       null,
       "",
-      buildFilterUrl(searchQuery, null, on),
+      buildFilterUrl(searchQuery, null, on, allExpanded),
     );
   };
 
@@ -165,17 +180,26 @@ export default function EntitiesGrid() {
       debounceTimerRef.current = null;
     }
 
-    const currentFilterUrl = buildFilterUrl(searchQuery, null, staffOn);
+    const currentFilterUrl = buildFilterUrl(
+      searchQuery,
+      null,
+      staffOn,
+      allExpanded,
+    );
     sessionStorage.setItem("entityModalReturnUrl", currentFilterUrl);
 
     // Navigate to the entity URL; the toggle state goes with it, so the
     // sidebar shows the sourced lines while it is on
-    router.replace(buildFilterUrl("", entitySlug, staffOn), { scroll: false });
+    router.replace(buildFilterUrl("", entitySlug, staffOn, allExpanded), {
+      scroll: false,
+    });
   };
 
   const handleReset = () => {
     setSearchQuery("");
-    router.replace(buildFilterUrl("", null, staffOn), { scroll: false });
+    router.replace(buildFilterUrl("", null, staffOn, allExpanded), {
+      scroll: false,
+    });
   };
 
   const visibleEntities = (
@@ -257,6 +281,8 @@ export default function EntitiesGrid() {
         onReset={handleReset}
         staffOn={staffOn}
         onStaffChange={handleStaffChange}
+        allExpanded={allExpanded}
+        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
       />
 
       <StaffNotice on={staffOn} />
@@ -281,6 +307,7 @@ export default function EntitiesGrid() {
                     entities={entitiesInGroup}
                     onEntityClick={handleEntityClick}
                     showReviewBorders={showReviewBorders}
+                    forceExpanded={allExpanded}
                   />
                 );
               })}

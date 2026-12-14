@@ -12,10 +12,12 @@ const section = (page: Page, organ: string) =>
     .locator("xpath=ancestor::div[contains(@class,'animate-in')][1]");
 
 test.describe("entries", () => {
-  test("sections show their groups, with no collapse controls", async ({
-    page,
-  }) => {
+  test("collapsed sections expand to show their groups", async ({ page }) => {
     await page.goto("/");
+    await expect(
+      page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
+    ).toHaveCount(3);
+    await page.getByRole("button", { name: "Expand all sections" }).click();
     const ga = section(page, "General Assembly");
     for (const heading of [
       /^Intergovernmental and Expert Bodies$/,
@@ -24,14 +26,14 @@ test.describe("entries", () => {
     ])
       await expect(ga.getByText(heading)).toBeVisible();
     await expect(
-      page.locator("[aria-expanded][aria-controls^='principal-organ']"),
+      page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
     ).toHaveCount(0);
   });
 
   test("Main Committees and peacekeeping operations sit under their printed item", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     const ga = section(page, "General Assembly");
     const committees = ga
       .getByText("Main Committees", { exact: true })
@@ -65,7 +67,7 @@ test.describe("entries", () => {
 
   test("every entry is visible at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto("/");
+    await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
     const hidden = await page.evaluate(() =>
       [...document.querySelectorAll("button[aria-label^='View details']")]
@@ -87,7 +89,7 @@ test.describe("entries", () => {
   });
 
   test("Get data links the filtered files", async ({ page, request }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     await page.getByRole("button", { name: /Download entity data/ }).click();
     await expect(page.getByTitle("Download JSON")).toHaveAttribute(
       "href",
@@ -111,7 +113,7 @@ test.describe("list cards open the sidebar", () => {
     page,
     context,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     let popups = 0;
     context.on("page", () => popups++);
     await section(page, "Security Council")
@@ -205,7 +207,7 @@ test.describe("governing bodies", () => {
   });
 
   test("are not chips on the chart", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     await expect(
       page.getByRole("button", { name: /Executive Board/ }),
     ).toHaveCount(0);
@@ -233,7 +235,7 @@ test.describe("PBC shown under two organs", () => {
   test("both chips carry the same caption and open one sidebar", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     const ga = section(page, "General Assembly").getByRole("button", {
       name: /Peacebuilding Commission/,
     });
@@ -302,7 +304,8 @@ test.describe("staff toggle", () => {
   });
 
   test("from the URL: dims only the unmarked chips", async ({ page }) => {
-    await page.goto("/?staff=1");
+    // All sections open, so every chip of the version is on the page
+    await page.goto("/?staff=1&expand=true");
     await expect(sw(page)).toHaveAttribute("aria-checked", "true");
     // PBC and HLPF are shown twice
     await expect(chips(page, "not")).toHaveCount(31);
@@ -311,6 +314,23 @@ test.describe("staff toggle", () => {
     await expect(chips(page, "not").first()).toHaveCSS("opacity", "0.5");
     await expect(chips(page, "marked").first()).toHaveCSS("opacity", "1");
     await expect(chips(page, "neither").first()).toHaveCSS("opacity", "1");
+  });
+
+  test("dims the chips of collapsed sections too", async ({ page }) => {
+    await page.goto("/?staff=1");
+    await page.waitForLoadState("networkidle");
+    const ga = section(page, "General Assembly");
+    await expect(
+      ga.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
+    ).toHaveCount(1);
+    const first = ga.locator("button[data-staff='not']", {
+      hasText: "First Committee",
+    });
+    await expect(first).toBeVisible();
+    await expect(first).toHaveCSS("opacity", "0.5");
+    await expect(
+      ga.locator("button[data-staff='marked']", { hasText: "UNICEF" }),
+    ).toHaveCSS("opacity", "1");
   });
 
   test("combines with search", async ({ page }) => {
@@ -385,7 +405,7 @@ test.describe("headings that link to lists open the sidebar", () => {
     page,
     context,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     let popups = 0;
     context.on("page", () => popups++);
     const heading = section(page, "General Assembly").getByRole("heading", {
@@ -413,17 +433,35 @@ test.describe("headings that link to lists open the sidebar", () => {
     expect(popups).toBe(0);
   });
 
-  test("International Tribunals and Specialized Agencies open the sidebar", async ({
+  test("in a collapsed section, Enter on the heading opens the sidebar and leaves the section as it is", async ({
     page,
   }) => {
     await page.goto("/");
+    const ga = section(page, "General Assembly");
+    const toggle = ga.locator("[aria-controls^='principal-organ']");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const button = ga.getByRole("button", {
+      name: "View details for Subsidiary organs, General Assembly",
+      exact: true,
+    });
+    await expect(page.locator("#entity-search")).toBeFocused();
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/entity=ga-subsidiary-organs/);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("International Tribunals and Specialized Agencies open the sidebar", async ({
+    page,
+  }) => {
+    await page.goto("/?expand=true");
     await page
       .getByRole("button", {
         name: "View details for International Tribunals, Security Council",
       })
       .click();
     await expect(page).toHaveURL(/entity=sc-international-tribunals/);
-    await page.goto("/");
+    await page.goto("/?expand=true");
     await page
       .getByRole("button", { name: "View details for Specialized Agencies" })
       .click();
@@ -433,7 +471,7 @@ test.describe("headings that link to lists open the sidebar", () => {
   test("organ titles linking to the organ's home page stay links", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=true");
     await expect(
       section(page, "General Assembly").getByRole("link", {
         name: /General Assembly/,
