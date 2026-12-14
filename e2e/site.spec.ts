@@ -124,13 +124,13 @@ test.describe("entity panel (package DetailDrawer)", () => {
     await expect(chip).toBeFocused();
   });
 
-  test("keeps its content: governing body, view lines, list disclaimer", async ({
+  test("keeps its content: governing body, CEB line, list disclaimer", async ({
     page,
   }) => {
-    await page.goto("/?entity=unicef&show=staff");
+    await page.goto("/?entity=unicef&show=ceb");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Governing body");
-    await expect(dialog.locator("[data-filter-lines=staff]")).toBeVisible();
+    await expect(dialog.locator("[data-filter-lines=ceb]")).toBeVisible();
     await page.goto("/?entity=sanctions-committees");
     await expect(page.getByRole("dialog").getByRole("note")).toContainText(
       "This list is maintained on an external page.",
@@ -197,5 +197,91 @@ test.describe("motion", () => {
     expect(
       await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
     ).toBe(0);
+  });
+});
+
+test.describe("focus rings (keyboard only, as in @un-eosg/ui)", () => {
+  const ringOf = (el: Element) => getComputedStyle(el).boxShadow;
+
+  test("a chip shows the ring on Tab, not on a mouse press", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    // the search box takes focus on mount; Tab on from there to the first chip
+    await expect(page.locator("#entity-search")).toBeFocused();
+    let onChip = false;
+    for (let i = 0; i < 40 && !onChip; i++) {
+      await page.keyboard.press("Tab");
+      onChip = await page.evaluate(
+        () =>
+          !!document.activeElement?.matches(
+            "button[aria-label^='View details for']",
+          ),
+      );
+    }
+    expect(onChip).toBe(true);
+    const chip = page.locator(":focus");
+    expect(await chip.evaluate((el) => el.matches(":focus-visible"))).toBe(
+      true,
+    );
+    // the package's ring: 3px (--spacing-focus-ring), UN Blue at 50%
+    expect(await chip.evaluate(ringOf)).toMatch(
+      /(rgba\(0, 158, 219, 0\.5\)|color\(srgb 0 0\.6\d* 0\.8\d* \/ 0\.5\)|oklab\([^)]*\/ 0\.5\)) 0px 0px 0px 3px/,
+    );
+
+    // a mouse press focuses the chip without a ring
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const unicef = page
+      .getByRole("button", {
+        name: /^View details for United Nations Children/,
+      })
+      .first();
+    const box = (await unicef.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(unicef).toBeFocused();
+    expect(await unicef.evaluate((el) => el.matches(":focus-visible"))).toBe(
+      false,
+    );
+    expect(await unicef.evaluate(ringOf)).not.toMatch(/0px 0px 0px 3px/);
+    await page.mouse.up();
+  });
+});
+
+test.describe("staff data stays internal", () => {
+  test("the shipped scripts carry states only, no sourced lines", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const srcs = await page.evaluate(() =>
+      [...document.querySelectorAll("script[src]")].map(
+        (s) => (s as HTMLScriptElement).src,
+      ),
+    );
+    expect(srcs.length).toBeGreaterThan(0);
+    for (const src of srcs) {
+      const js = await (await request.get(src)).text();
+      for (const probe of [
+        "All-staff population",
+        "No row in A/81/408",
+        "shall publish an annual report",
+        "Staff or expenses reported",
+      ])
+        expect(js, `${src} contains ${probe}`).not.toContain(probe);
+    }
+  });
+
+  test("the methodology lists the sources; it sends no one to the panel", async ({
+    page,
+  }) => {
+    await page.goto("/about/#methodology");
+    const section = page.locator("section#methodology");
+    await expect(section).toContainText(
+      "the sources each view draws on are listed here",
+    );
+    await expect(section).not.toContainText(/panel then gives/);
   });
 });

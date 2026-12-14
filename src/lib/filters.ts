@@ -1,11 +1,11 @@
 import cebData from "../data/ceb-members.json";
 import { affiliatedEntities } from "./constants";
 import { getAllEntities } from "./entities";
-import { getStaffMark } from "./staffMarks";
+import { getStaffState } from "./staffMarks";
 
 /**
  * The view chosen in the controls row's segmented control: all entries,
- * "Staff or expenses reported" (generated data `src/data/staff-marks.json`)
+ * "With staff" (generated data `src/data/staff-states.json`)
  * or "CEB members" (generated data `src/data/ceb-members.json`). One URL
  * param, `?show=staff|ceb` (absent = all); the older `?staff=1` and `?ceb=1`
  * still load (`ceb` wins when both are set). Entries outside the view are
@@ -44,9 +44,7 @@ export const cebLine: string = cebData.line;
 
 /** Whether the entry's own data puts it in the view. */
 export function matchesOwn(id: string, key: FilterKey): boolean {
-  return key === "staff"
-    ? getStaffMark(id).state === "marked"
-    : isCebMember(id);
+  return key === "staff" ? getStaffState(id) === "marked" : isCebMember(id);
 }
 
 let partsOf: Map<string, string[]> | null = null;

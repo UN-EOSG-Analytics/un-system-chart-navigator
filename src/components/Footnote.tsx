@@ -4,16 +4,25 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { footnoteDefinitions } from "@/lib/constants";
+import { footnoteMark } from "@/lib/styles";
 
 interface CategoryFootnoteProps {
   footnoteNumbers: number[];
+  /**
+   * Reachable by Tab (opens the note on keyboard focus). Off inside a heading
+   * row that is itself a button, so no focusable element nests in another.
+   */
+  focusable?: boolean;
 }
 
-export default function Footnote({ footnoteNumbers }: CategoryFootnoteProps) {
+export default function Footnote({
+  footnoteNumbers,
+  focusable = true,
+}: CategoryFootnoteProps) {
   return (
     <Tooltip delayDuration={50} disableHoverableContent>
       <TooltipTrigger asChild>
-        <sup className="ml-[0.1em] cursor-help text-[0.65em] font-normal text-slate-500 normal-case">
+        <sup tabIndex={focusable ? 0 : undefined} className={footnoteMark}>
           {footnoteNumbers.join(",")}
         </sup>
       </TooltipTrigger>

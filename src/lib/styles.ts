@@ -83,14 +83,24 @@ export const layout = {
   emptyStateText: "text-lg text-gray-500",
 };
 
+// ─── Keyboard focus ────────────────────────────────────────────────────────────
+
+/**
+ * Focus-visible ring of the package's Chip and Button (`@un-eosg/ui`): a
+ * `--spacing-focus-ring` (3px) ring in UN Blue at 50%, no offset. Keyboard
+ * focus only; a mouse click shows nothing. Elements without it get the global
+ * fallback in globals.css (the package's 2px UN Blue outline, 2px offset).
+ */
+export const focusRing =
+  "focus-visible:ring-(length:--spacing-focus-ring) focus-visible:ring-un-blue/50 focus-visible:outline-none";
+
 // ─── Principal Organ section ──────────────────────────────────────────────────
 
 export const organSection = {
   /** Entrance animation on the outer wrapper */
   wrapper: "animate-in fade-in slide-in-from-bottom-4",
   /** Clickable heading strip (border-color set inline via CSS var) */
-  headingRow:
-    "group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5",
+  headingRow: `group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5 ${focusRing} focus-visible:ring-inset`,
   /** h2 — principal organ name (e.g. "General Assembly") */
   title:
     "text-base leading-tight font-bold tracking-normal text-black uppercase sm:text-[1.25rem] md:text-[1.45rem]",
@@ -125,10 +135,12 @@ export const organSection = {
 
 // ─── Heading that opens the sidebar of an external list (HeadingDetailsButton)
 
+/** Footnote mark (a tooltip trigger, reachable by Tab) */
+export const footnoteMark = `ml-[0.1em] cursor-help rounded-sm text-[0.65em] font-normal text-slate-500 normal-case ${focusRing}`;
+
 export const headingDetails = {
   /** Inherits the heading's font, case and colour; reads as the heading text */
-  button:
-    "inline cursor-pointer touch-manipulation text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:underline",
+  button: `inline cursor-pointer touch-manipulation rounded-sm text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:underline ${focusRing}`,
   /** Small "opens a panel" mark after the heading text */
   icon: "ml-[0.2em] inline-block h-[0.85em] w-[0.85em] shrink-0 -translate-y-[0.1em] align-middle opacity-70",
 };
@@ -166,13 +178,12 @@ export const entityChip = {
    * Standard chip — used in expanded category views (EntitiesContainer).
    * Color classes (`customBgColor`, `customTextColor`) are applied separately.
    */
-  base: "tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3.5 sm:py-1.5 sm:text-xs",
+  base: `${focusRing} tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3.5 sm:py-1.5 sm:text-xs`,
   /**
    * Bordered chip variant — used in collapsed organ preview rows.
    * Slightly smaller padding and adds a faint border.
    */
-  withBorder:
-    "tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]",
+  withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]`,
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
   /** A placement of a body shown under two organs (PBC, HLPF) */
@@ -217,7 +228,7 @@ export const entityModal = {
   /** Governing body name */
   governingBodyName: "text-base leading-snug font-medium text-foreground",
   /** Sourced lines of the selected view in the sidebar */
-  staffLines: `space-y-1.5 ${typography.body} text-foreground`,
+  filterLines: `space-y-1.5 ${typography.body} text-foreground`,
   /** The panel's content: sections apart, a hairline between them (as the
    *  package's DetailSection) */
   body: "space-y-8 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-8",

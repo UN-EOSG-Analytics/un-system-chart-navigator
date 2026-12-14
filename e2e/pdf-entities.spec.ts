@@ -372,10 +372,11 @@ test.describe("view control", () => {
     await expect(chips(page)).toHaveCount(30);
     const cebIds = await chips(page).allTextContents();
     expect(cebIds.filter((id) => !staffIds.includes(id))).toEqual([]);
+    // the staff data decides what is shown, nothing more: no sidebar line
     await page.goto("/?entity=world-bank-group&show=staff");
-    await expect(panel(page).locator("[data-filter-lines=staff]")).toHaveText(
-      /^Staff or expenses reported\s*Shown because IBRD, IDA and IFC are marked\.$/i,
-    );
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator("[data-filter-lines]")).toHaveCount(0);
+    await expect(panel(page)).not.toContainText(/Shown because|are marked/);
   });
 
   test("older ?staff=1 / ?ceb=1 URLs load and map to ?show= (ceb wins)", async ({
@@ -447,34 +448,21 @@ test.describe("view control", () => {
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
   });
 
-  test("sidebars give the sourced lines of the selected view", async ({
+  test("sidebars: no staff data under With staff; the CEB line under CEB members", async ({
     page,
   }) => {
-    await page.goto("/?entity=unicef&show=staff");
-    await expect(
-      panel(page).locator("[data-filter-lines=staff]"),
-    ).toContainText(
-      /Expenses 2025: US\$ 8,576,243 thousand \(A\/81\/408, table 3A, “UNICEF”\)/,
-    );
-    await expect(panel(page).locator("[data-filter-lines=ceb]")).toHaveCount(0);
+    for (const slug of ["unicef", "desa", "minusca", "world-bank-group"]) {
+      await page.goto(`/?entity=${slug}&show=staff`);
+      await expect(panel(page)).toBeVisible();
+      await expect(panel(page).locator("[data-filter-lines]")).toHaveCount(0);
+      await expect(panel(page)).not.toContainText(
+        /Staff or expenses|A\/81\/408|A\/80\/508|HLCM|Articles of Agreement|Shown because/,
+      );
+    }
     await page.goto("/?entity=unicef&show=ceb");
     await expect(panel(page).locator("[data-filter-lines=ceb]")).toContainText(
       /^CEB membership\s*Member of the UN System Chief Executives Board for Coordination \(unsceb\.org\/board-members, as at \d{1,2} \w+ \d{4}\)\.$/i,
     );
-    for (const [slug, line] of [
-      ["desa", /“DESA”/],
-      ["first-committee", /No row in A\/81\/408, table 3A/],
-      ["minusca", /1,301 \(A\/80\/508, annex, table 1\.B, “MINUSCA”\)/],
-      [
-        "ibrd",
-        /Articles of Agreement provide that it “shall publish an annual report/,
-      ],
-    ] as const) {
-      await page.goto(`/?entity=${slug}&show=staff`);
-      await expect(
-        panel(page).locator("[data-filter-lines=staff]"),
-      ).toContainText(line);
-    }
     await page.goto("/?entity=desa&show=ceb");
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).locator("[data-filter-lines]")).toHaveCount(0);

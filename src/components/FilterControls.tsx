@@ -44,7 +44,7 @@ export default function FilterControls({
     <div className={filterControls.bar}>
       {/* The row is built from @un-eosg/ui controls, which keep their
           focus-visible rings (globals.css) */}
-      <div className={filterControls.inner} data-eosg-ui="">
+      <div className={filterControls.inner}>
         {/* Search — primary, takes all available space; its clear button
             empties the field (Escape too) */}
         <div className="min-w-0 flex-1 lg:max-w-sm">

@@ -76,14 +76,19 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* Remove focus rings on the site's own controls (CLAUDE.md). The package's
-   components (header, footer, entity panel, marked data-eosg-ui) keep their
-   focus-visible rings, as the package requires (its AGENTS.md, rule 9). */
-:where(*):not([data-eosg-ui], [data-eosg-ui] *):focus,
-:where(*):not([data-eosg-ui], [data-eosg-ui] *):focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-  --tw-ring-shadow: none !important;
+/* Focus indicators follow @un-eosg/ui (its AGENTS.md, rule 9): keyboard focus
+   only (:focus-visible), never a mouse click. Elements with their own
+   focus-visible classes (the package's components; site chips, headings and
+   footnote marks via `focusRing` in styles.ts) keep those; everything else
+   gets the package's outline: 2px UN Blue, 2px offset. */
+@layer base {
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-un-blue);
+    outline-offset: 2px;
+  }
 }
 
 /* ----------------------------------------------------------- */

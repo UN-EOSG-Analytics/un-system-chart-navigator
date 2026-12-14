@@ -6,7 +6,7 @@ import {
   filterNotes,
   filterStatus,
   showControl,
-  shownThroughPartsLine,
+  shownThroughCebLine,
 } from "@/lib/constants";
 import { getAllEntities } from "@/lib/entities";
 import {
@@ -18,7 +18,7 @@ import {
   showParams,
   shownThroughParts,
 } from "@/lib/filters";
-import { getStaffMark } from "@/lib/staffMarks";
+import { getStaffState } from "@/lib/staffMarks";
 
 const ids = () => getAllEntities().map((e) => e.entity);
 
@@ -105,7 +105,7 @@ describe("view control (?show=)", () => {
 
   it("shows a group chip when any of its joined chips is shown, without changing its data", () => {
     expect(getParts("WORLD BANK GROUP")).toEqual(["IBRD", "IDA", "IFC"]);
-    expect(getStaffMark("WORLD BANK GROUP").state).toBe("neither");
+    expect(getStaffState("WORLD BANK GROUP")).toBe("neither");
     expect(matchesOwn("WORLD BANK GROUP", "staff")).toBe(false);
     expect(matchesShow("WORLD BANK GROUP", "staff")).toBe(true);
     expect(shownThroughParts("WORLD BANK GROUP", "staff")).toEqual([
@@ -113,11 +113,11 @@ describe("view control (?show=)", () => {
       "IDA",
       "IFC",
     ]);
-    expect(shownThroughPartsLine("staff", ["IBRD", "IDA", "IFC"])).toBe(
-      "Shown because IBRD, IDA and IFC are marked.",
+    expect(shownThroughCebLine(["IBRD", "IDA", "IFC"])).toBe(
+      "Shown because IBRD, IDA and IFC are members.",
     );
-    expect(shownThroughPartsLine("staff", ["IBRD"])).toBe(
-      "Shown because IBRD is marked.",
+    expect(shownThroughCebLine(["IBRD"])).toBe(
+      "Shown because IBRD is a member.",
     );
     // a group chip that matches itself is not shown "through" its parts
     for (const id of ids())
@@ -137,7 +137,10 @@ describe("view control (?show=)", () => {
     expect(showControl.label).toBe("Show");
     expect(showControl.all).toBe("All");
     expect(filterConfigs.staff.label).toBe("With staff");
-    expect(filterConfigs.staff.heading).toBe("Staff or expenses reported");
+    // the staff view puts nothing in the sidebar, so it has no heading there
+    expect("heading" in filterConfigs.staff).toBe(false);
+    expect(filterConfigs.staff.description).not.toMatch(/panel/);
+    expect(filterConfigs.ceb.heading).toBe("CEB membership");
     expect(filterConfigs.staff.description).toMatch(
       /UN system documents report staff or expenses/,
     );

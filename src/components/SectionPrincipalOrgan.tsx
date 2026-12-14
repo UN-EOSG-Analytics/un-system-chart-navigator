@@ -281,7 +281,10 @@ export default function PrincipalOrganSection({
                 groupLabel
               )}
               {getCategoryFootnote(groupKey) && (
-                <Footnote footnoteNumbers={getCategoryFootnote(groupKey)!} />
+                <Footnote
+                  footnoteNumbers={getCategoryFootnote(groupKey)!}
+                  focusable={headingOnly || noCollapse}
+                />
               )}
               {labelLink && (
                 <ExternalLinkIcon

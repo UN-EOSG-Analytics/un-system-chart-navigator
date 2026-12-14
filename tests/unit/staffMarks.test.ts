@@ -3,11 +3,20 @@ import pdfList from "@/data/pdf-entities.json";
 import staffData from "@/data/staff-marks.json";
 import { headingListPages } from "@/lib/constants";
 import { getAllEntities } from "@/lib/entities";
-import { getStaffMark, getStaffMarkIds } from "@/lib/staffMarks";
+import staffStates from "@/data/staff-states.json";
+import { getStaffMarkIds, getStaffState } from "@/lib/staffMarks";
+
+// The full sourced records: internal checking only, never imported by src/
+const full = staffData.entries as Record<
+  string,
+  { state: string; lines: string[] }
+>;
+const getStaffMark = (id: string) =>
+  full[id] ?? { state: "neither", lines: [] };
 
 const states = () => {
   const counts = { marked: 0, not: 0, neither: 0 };
-  for (const id of getStaffMarkIds()) counts[getStaffMark(id).state]++;
+  for (const id of getStaffMarkIds()) counts[getStaffState(id)]++;
   return counts;
 };
 
@@ -95,5 +104,17 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
 
   it("names its generator", () => {
     expect(staffData._about).toMatch(/generate-staff-marks\.js/);
+    expect(staffStates._about).toMatch(/generate-staff-marks\.js/);
+  });
+
+  it("ships only the states: staff-states.json is the state of each full record", () => {
+    expect(staffStates.entries).toEqual(
+      Object.fromEntries(
+        Object.entries(full).map(([id, rec]) => [id, rec.state]),
+      ),
+    );
+    for (const id of getStaffMarkIds())
+      expect(getStaffState(id)).toBe(getStaffMark(id).state);
+    expect(getStaffState("no such entry")).toBe("neither");
   });
 });

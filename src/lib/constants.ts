@@ -245,9 +245,10 @@ export const externalListDisclaimer =
  * The view control in the controls row: one segmented control (a radio
  * group) choosing all entries or one view. Hovering or focusing a segment
  * that is not selected dims the entries it would remove; selecting it removes
- * them. The per-entry data is generated (`src/data/staff-marks.json`,
- * `src/data/ceb-members.json`); the sidebar shows the view's sourced line
- * under `heading`.
+ * them. The per-entry data is generated (`src/data/staff-states.json`,
+ * `src/data/ceb-members.json`). Under "CEB members" the sidebar shows the
+ * membership line under `heading`; "With staff" adds nothing to the sidebar
+ * (its sources are in the methodology on the About page).
  */
 export const showControl = {
   /** Accessible name of the group */
@@ -261,14 +262,13 @@ export const filterConfigs = {
     label: "With staff",
     /** The precise basis, the segment's accessible description */
     description:
-      "Entries for which UN system documents report staff or expenses; each entry\u2019s panel gives the source.",
-    /** Heading of the sourced lines in the sidebar */
-    heading: "Staff or expenses reported",
+      "Entries for which UN system documents report staff or expenses; the sources are listed in the methodology on the About page.",
   },
   ceb: {
     label: "CEB members",
     description:
       "Members of the UN System Chief Executives Board for Coordination, as listed on its website; each entry\u2019s panel gives the source.",
+    /** Heading of the membership line in the sidebar */
     heading: "CEB membership",
   },
 } as const;
@@ -294,25 +294,12 @@ const listWords = (items: string[]) =>
     : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
 /**
- * Sidebar line of a group chip shown in a view only because of its joined
- * chips (e.g. WORLD BANK GROUP under its IBRD, IDA and IFC). It says why the
- * chip is shown and makes no claim about the group itself.
+ * Sidebar line of a group chip shown under "CEB members" only because of its
+ * joined chips. It says why the chip is shown and makes no claim about the
+ * group itself.
  */
-export const shownThroughPartsLine = (
-  key: "staff" | "ceb",
-  parts: string[],
-) => {
-  const plural = parts.length > 1;
-  const state =
-    key === "staff"
-      ? plural
-        ? "are marked"
-        : "is marked"
-      : plural
-        ? "are members"
-        : "is a member";
-  return `Shown because ${listWords(parts)} ${state}.`;
-};
+export const shownThroughCebLine = (parts: string[]) =>
+  `Shown because ${listWords(parts)} ${parts.length > 1 ? "are members" : "is a member"}.`;
 
 /**
  * Methodological note, a paragraph of its own after the Chart's disclaimer in

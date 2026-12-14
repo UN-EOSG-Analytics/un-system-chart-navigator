@@ -126,8 +126,8 @@ export default function AboutPage() {
           <h3 className={h3}>The views</h3>
           <p className={p}>
             &ldquo;{showControl.all}&rdquo; shows every entry. The other two
-            views keep only some entries; each entry&rsquo;s panel then gives
-            the source for it.
+            views keep only some entries; the sources each view draws on are
+            listed here.
           </p>
           <p className={cn(p, "mb-2")}>
             <strong className="font-semibold">

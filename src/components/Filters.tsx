@@ -7,7 +7,7 @@ import {
   filterNotes,
   filterStatus,
   showControl,
-  shownThroughPartsLine,
+  shownThroughCebLine,
 } from "@/lib/constants";
 import {
   cebLine,
@@ -18,7 +18,6 @@ import {
   type Show,
   shownThroughParts,
 } from "@/lib/filters";
-import { getStaffMark } from "@/lib/staffMarks";
 import { entityModal, filterControls } from "@/lib/styles";
 
 /**
@@ -122,7 +121,11 @@ export function FilterStatus({
   );
 }
 
-/** The entry's sourced lines for the selected view, in its sidebar. */
+/**
+ * The entry's CEB membership line, in its sidebar, while "CEB members" is
+ * selected. The "With staff" view puts nothing in the sidebar: its data only
+ * decides which chips are shown (sources: the methodology on the About page).
+ */
 export function FilterLines({
   id,
   show,
@@ -132,21 +135,19 @@ export function FilterLines({
   show: Show;
   heading: (text: string) => React.ReactNode;
 }) {
-  if (!show) return null;
+  if (show !== "ceb") return null;
   const parts = shownThroughParts(id, show);
   const lines =
     parts.length > 0
-      ? [shownThroughPartsLine(show, parts)]
-      : show === "staff"
-        ? getStaffMark(id).lines
-        : isCebMember(id)
-          ? [cebLine]
-          : [];
+      ? [shownThroughCebLine(parts)]
+      : isCebMember(id)
+        ? [cebLine]
+        : [];
   if (lines.length === 0) return null;
   return (
     <div data-filter-lines={show}>
-      {heading(filterConfigs[show].heading)}
-      <div className={entityModal.staffLines}>
+      {heading(filterConfigs.ceb.heading)}
+      <div className={entityModal.filterLines}>
         {lines.map((line) => (
           <p key={line}>{line}</p>
         ))}

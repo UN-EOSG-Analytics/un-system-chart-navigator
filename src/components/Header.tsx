@@ -32,7 +32,7 @@ export default function Header() {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} data-eosg-ui="" className="contents">
+    <div ref={ref} className="contents">
       <SiteHeader
         brand={siteChrome.brand}
         descriptor={siteChrome.descriptor}

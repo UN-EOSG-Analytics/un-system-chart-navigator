@@ -755,7 +755,7 @@ export default function EntityModal({
       aria-busy={loading || undefined}
       className={entityModal.panel}
     >
-      <div data-eosg-ui="" className="h-full" data-entity-panel="">
+      <div className="h-full" data-entity-panel="">
         <DetailPanel
           title={title}
           titleId={titleId}
