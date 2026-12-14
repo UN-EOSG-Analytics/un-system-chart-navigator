@@ -67,31 +67,23 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
       page.on("pageerror", (error) => pageErrors.push(error.message));
       await page.goto(url);
       await expect(
-        page.getByRole("heading", { name: /General Assembly/i }).first(),
+        page.getByRole("button", { name: "Collapse all sections" }),
       ).toBeVisible();
       expect(pageErrors).toEqual([]);
     });
   }
 
-  test("legacy ?expand=true still loads and is dropped from the URL", async ({
+  test("?expand=true survives the post-hydration URL rewrite", async ({
     page,
   }) => {
-    // Sections no longer collapse; old links carrying ?expand= must still
-    // open the same view, keeping the other params.
     await page.goto("/?entity=unicef&q=unicef&expand=true");
     await expect(
       page.getByRole("heading", { name: /United Nations Children/i }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /expand all|collapse all/i }),
-    ).toHaveCount(0);
-    // The rewrite happens after hydration; poll until it lands.
-    await expect
-      .poll(() => page.evaluate(() => window.location.search))
-      .not.toContain("expand");
     const search = await page.evaluate(() => window.location.search);
     const params = new URLSearchParams(search);
     expect(params.get("entity")).toBe("unicef");
     expect(params.get("q")).toBe("unicef");
+    expect(params.get("expand")).toBe("true");
   });
 });

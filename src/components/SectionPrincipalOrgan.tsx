@@ -30,6 +30,7 @@ import {
 import {
   KeyboardEvent,
   MouseEvent,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -52,6 +53,7 @@ interface PrincipalOrganSectionProps {
   entities: Entity[];
   onEntityClick: (entitySlug: string) => void;
   showReviewBorders?: boolean;
+  forceExpanded?: boolean;
 }
 
 export default function PrincipalOrganSection({
@@ -59,6 +61,7 @@ export default function PrincipalOrganSection({
   entities,
   onEntityClick,
   showReviewBorders = false,
+  forceExpanded,
 }: PrincipalOrganSectionProps) {
   const organConfig = principalOrganConfigs[groupKey];
   const groupLabel = organConfig?.label || groupKey;
@@ -82,6 +85,17 @@ export default function PrincipalOrganSection({
   const [isExpanded, setIsExpanded] = useState(
     organConfig?.defaultCollapsed !== true,
   );
+
+  useEffect(() => {
+    if (forceExpanded !== undefined) {
+      savedPositions.current.clear();
+      chipRefs.current.forEach((el, key) => {
+        savedPositions.current.set(key, el.getBoundingClientRect());
+      });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsExpanded(forceExpanded);
+    }
+  }, [forceExpanded]);
 
   const contentId = `principal-organ-${principalOrganSlugs[groupKey] || groupKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 

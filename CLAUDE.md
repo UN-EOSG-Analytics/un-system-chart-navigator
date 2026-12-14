@@ -137,14 +137,13 @@ agent-browser open "http://localhost:3000/?q=unicef&expand=true&entity=unicef"
 All interactive state lives in URL params — no global state store:
 
 - `?q=unicef` — search query
+- `?expand=true` — all sections expanded (omitted when false)
 - `?entity=unicef` — open entity modal (lowercase slug); placeholder cards have their own slug too (e.g. `?entity=sanctions-committees`)
 
-Sections do not collapse (every organ shows its groups and headings); a legacy `?expand=` param still loads and is dropped from the URL.
-
-`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
+`EntityModalHandler` reads `?entity=` via `useSearchParams`, resolves aliases, and renders `EntityModal`. `EntityGrid` manages search and expand state and syncs to URL using the **native history API** (not `router.push`) to avoid Next.js re-renders:
 
 ```ts
-window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam));
+window.history.replaceState(null, "", buildFilterUrl(searchQuery, entityParam, allExpanded));
 ```
 
 ## Configuration Patterns in `constants.ts`
