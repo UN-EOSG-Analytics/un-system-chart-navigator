@@ -5,16 +5,16 @@ import SearchInput from "@/components/SearchInput";
 import { Expand, FileText, Shrink } from "lucide-react";
 import { filterControls } from "@/lib/styles";
 import { useEffect, useRef } from "react";
-import { FilterCheckbox } from "./Filters";
-import { FILTER_KEYS, type FilterKey, type Filters } from "@/lib/filters";
+import { ShowControl } from "./Filters";
+import type { FilterKey, Show } from "@/lib/filters";
 
 interface FilterControlsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSearchEnter?: () => void;
   onReset: () => void;
-  filters: Filters;
-  onFilterChange: (key: FilterKey, checked: boolean) => void;
+  show: Show;
+  onShowChange: (show: Show) => void;
   onFilterPreview: (key: FilterKey | null) => void;
   allExpanded?: boolean;
   onToggleExpandAll: () => void;
@@ -25,8 +25,8 @@ export default function FilterControls({
   onSearchChange,
   onSearchEnter,
   onReset,
-  filters,
-  onFilterChange,
+  show,
+  onShowChange,
   onFilterPreview,
   allExpanded,
   onToggleExpandAll,
@@ -82,17 +82,13 @@ export default function FilterControls({
           <ResetButton onClick={onReset} showLabel={false} />
         </div>
 
-        {/* Filters — a row of their own under the search field below 1024 px */}
+        {/* View control — a row of its own under the search field below 1024 px */}
         <div className={filterControls.filters}>
-          {FILTER_KEYS.map((key) => (
-            <FilterCheckbox
-              key={key}
-              filterKey={key}
-              checked={filters[key]}
-              onCheckedChange={(checked) => onFilterChange(key, checked)}
-              onPreview={onFilterPreview}
-            />
-          ))}
+          <ShowControl
+            show={show}
+            onShowChange={onShowChange}
+            onPreview={onFilterPreview}
+          />
         </div>
 
         {/* PDF Version link — right-aligned */}

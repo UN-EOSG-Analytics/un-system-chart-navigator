@@ -286,11 +286,13 @@ test.describe("PBC shown under two organs", () => {
   });
 });
 
-test.describe("filters", () => {
-  const box = (page: Page, name: string) =>
-    page.getByRole("checkbox", { name });
-  const staff = (page: Page) => box(page, "Staff or expenses reported");
-  const ceb = (page: Page) => box(page, "CEB members");
+test.describe("view control", () => {
+  const group = (page: Page) => page.getByRole("radiogroup", { name: "Show" });
+  const seg = (page: Page, name: string) =>
+    group(page).getByRole("radio", { name, exact: true });
+  const all = (page: Page) => seg(page, "All");
+  const staff = (page: Page) => seg(page, "With staff");
+  const ceb = (page: Page) => seg(page, "CEB members");
   const chips = (page: Page) =>
     page.locator("button[aria-label^='View details for']:visible", {
       hasNot: page.locator("xpath=ancestor::h2|ancestor::h3"),
@@ -300,31 +302,31 @@ test.describe("filters", () => {
       hasText: new RegExp(`^${text}$`),
     });
 
-  test("are checkboxes in the controls row, unchecked by default", async ({
+  test("is one named radio group in the controls row, All by default", async ({
     page,
   }) => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    for (const c of [staff(page), ceb(page)]) {
-      await expect(c).toBeVisible();
-      await expect(c).not.toBeChecked();
-    }
+    await expect(group(page)).toBeVisible();
+    await expect(group(page).getByRole("radio")).toHaveCount(3);
+    await expect(all(page)).toBeChecked();
     await expect(page.locator("[data-filter-status]")).toHaveText("");
-    // The label is clickable
-    await page.locator("[data-filter=ceb]").getByText("CEB members").click();
+    await ceb(page).click();
     await expect(ceb(page)).toBeChecked();
-    await expect(page).toHaveURL(/[?&]ceb=1/);
+    await expect(all(page)).not.toBeChecked();
+    await expect(page).toHaveURL(/[?&]show=ceb/);
+    await all(page).click();
+    await expect(page).not.toHaveURL(/show=/);
   });
 
-  test("hovering an unchecked filter dims what it would remove", async ({
-    page,
-  }) => {
+  test("hovering a segment dims what it would remove", async ({ page }) => {
     await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
-    await page.locator("[data-filter=staff]").hover();
+    await staff(page).hover();
     await expect(chipFor(page, "First Committee")).toHaveCSS("opacity", "0.5");
     await expect(chipFor(page, "UNICEF")).toHaveCSS("opacity", "1");
+    await expect(chipFor(page, "WORLD BANK GROUP")).toHaveCSS("opacity", "1");
     // a list card dims too
     await expect(chipFor(page, "Sanctions Committees").first()).toHaveAttribute(
       "data-dimmed",
@@ -335,35 +337,72 @@ test.describe("filters", () => {
     await expect(chips(page)).toHaveCount(133);
   });
 
-  test("checking removes unmatched items, list cards included", async ({
+  test("selecting a view removes the entries outside it, list cards included", async ({
     page,
   }) => {
     await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
-    await staff(page).check();
-    await expect(page).toHaveURL(/[?&]staff=1/);
-    await expect(chips(page)).toHaveCount(96);
+    await staff(page).click();
+    await expect(page).toHaveURL(/[?&]show=staff/);
+    await expect(chips(page)).toHaveCount(97);
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
     await expect(chipFor(page, "Sanctions Committees")).toHaveCount(0);
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
     await expect(page.locator("[data-filter-status]")).toHaveText(
-      "Showing 97 of 132 entries. Each entry\u2019s panel gives the source.",
+      "Showing 98 of 132 entries for which UN system documents report staff or expenses.",
     );
+    await expect(staff(page)).toHaveAccessibleDescription(
+      /UN system documents report staff or expenses/,
+    );
+    await expect(page.locator("[data-filter-note]")).toHaveCount(0);
     // a heading left with no items is gone (Main Committees)
     await expect(
       page.getByText("Main Committees", { exact: true }),
     ).toHaveCount(0);
   });
 
-  test("both checked keep the entries matching both; from the URL", async ({
+  test("a group chip is shown through its parts; every CEB member is in the staff view", async ({
+    page,
+  }) => {
+    await page.goto("/?show=staff&expand=true");
+    for (const id of ["WORLD BANK GROUP", "IBRD", "IDA", "IFC"])
+      await expect(chipFor(page, id)).toBeVisible();
+    const staffIds = await chips(page).allTextContents();
+    await page.goto("/?show=ceb&expand=true");
+    await expect(chips(page)).toHaveCount(30);
+    const cebIds = await chips(page).allTextContents();
+    expect(cebIds.filter((id) => !staffIds.includes(id))).toEqual([]);
+    await page.goto("/?entity=world-bank-group&show=staff");
+    await expect(panel(page).locator("[data-filter-lines=staff]")).toHaveText(
+      /^Staff or expenses reported\s*Shown because IBRD, IDA and IFC are marked\.$/i,
+    );
+  });
+
+  test("older ?staff=1 / ?ceb=1 URLs load and map to ?show= (ceb wins)", async ({
     page,
   }) => {
     await page.goto("/?staff=1&ceb=1&expand=true");
-    await expect(staff(page)).toBeChecked();
     await expect(ceb(page)).toBeChecked();
-    await expect(chips(page)).toHaveCount(29);
-    await expect(chipFor(page, "UNICEF")).toBeVisible();
-    await expect(chipFor(page, "WORLD BANK GROUP")).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]show=ceb/);
+    await expect(page).not.toHaveURL(/staff=1|ceb=1/);
+    await expect(chips(page)).toHaveCount(30);
+    await page.goto("/?staff=1");
+    await expect(staff(page)).toBeChecked();
+    await expect(page).toHaveURL(/[?&]show=staff/);
+  });
+
+  test("CEB members: members only, not their parts; the UN note", async ({
+    page,
+  }) => {
+    await page.goto("/?show=ceb&expand=true");
+    await expect(chips(page)).toHaveCount(30);
+    for (const id of ["WORLD BANK GROUP", "IOM", "UNOPS", "UN-Women"])
+      await expect(chipFor(page, id)).toBeVisible();
+    for (const id of ["IBRD", "DESA", "ITC", "UNAIDS PCB"])
+      await expect(chipFor(page, id)).toHaveCount(0);
+    await expect(page.locator("[data-filter-note=ceb]")).toHaveText(
+      "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+    );
     // organs with nothing left keep only their title
     await expect(section(page, "Trusteeship Council")).toBeVisible();
     await expect(
@@ -373,34 +412,33 @@ test.describe("filters", () => {
     ).toHaveCount(0);
   });
 
-  test("CEB members: members only, not their parts", async ({ page }) => {
-    await page.goto("/?ceb=1&expand=true");
-    await expect(chips(page)).toHaveCount(30);
-    for (const id of ["WORLD BANK GROUP", "IOM", "UNOPS", "UN-Women"])
-      await expect(chipFor(page, id)).toBeVisible();
-    for (const id of ["IBRD", "DESA", "ITC", "UNAIDS PCB"])
-      await expect(chipFor(page, id)).toHaveCount(0);
-  });
-
-  test("keyboard: focus previews, Space toggles", async ({ page }) => {
+  test("keyboard: radio-group arrows move and select", async ({ page }) => {
     await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
-    await ceb(page).focus();
-    await expect(chipFor(page, "DESA")).toHaveAttribute("data-dimmed", "");
-    await page.keyboard.press("Space");
+    // Radix selects on the focus an arrow moves (a timeout after keydown);
+    // hold the key as a person would, so keyup does not come first
+    const arrow = (key: string) => page.keyboard.press(key, { delay: 60 });
+    await all(page).focus();
+    await arrow("ArrowRight");
+    await expect(staff(page)).toBeFocused();
+    await expect(staff(page)).toBeChecked();
+    await expect(chipFor(page, "First Committee")).toHaveCount(0);
+    await arrow("ArrowRight");
     await expect(ceb(page)).toBeChecked();
     await expect(chipFor(page, "DESA")).toHaveCount(0);
-    await page.keyboard.press("Space");
-    await expect(ceb(page)).not.toBeChecked();
-    await expect(page).not.toHaveURL(/ceb=/);
+    await arrow("ArrowRight"); // loops
+    await expect(all(page)).toBeChecked();
+    await expect(page).not.toHaveURL(/show=/);
+    await arrow("ArrowLeft");
+    await expect(ceb(page)).toBeChecked();
   });
 
-  test("combine with search and with collapsed sections", async ({ page }) => {
-    await page.goto("/?q=committee&staff=1");
+  test("combines with search and with collapsed sections", async ({ page }) => {
+    await page.goto("/?q=committee&show=staff");
     await expect(page.locator("#entity-search")).toHaveValue("committee");
     await expect(chips(page)).toHaveCount(0);
     await expect(page.getByText(/No entities match/)).toBeVisible();
-    await page.goto("/?ceb=1");
+    await page.goto("/?show=ceb");
     const ga = section(page, "General Assembly");
     await expect(
       ga.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
@@ -409,15 +447,18 @@ test.describe("filters", () => {
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
   });
 
-  test("sidebars give the sourced lines of the checked filters", async ({
+  test("sidebars give the sourced lines of the selected view", async ({
     page,
   }) => {
-    await page.goto("/?entity=unicef&staff=1&ceb=1");
-    const p = panel(page);
-    await expect(p.locator("[data-filter-lines=staff]")).toContainText(
+    await page.goto("/?entity=unicef&show=staff");
+    await expect(
+      panel(page).locator("[data-filter-lines=staff]"),
+    ).toContainText(
       /Expenses 2025: US\$ 8,576,243 thousand \(A\/81\/408, table 3A, “UNICEF”\)/,
     );
-    await expect(p.locator("[data-filter-lines=ceb]")).toContainText(
+    await expect(panel(page).locator("[data-filter-lines=ceb]")).toHaveCount(0);
+    await page.goto("/?entity=unicef&show=ceb");
+    await expect(panel(page).locator("[data-filter-lines=ceb]")).toContainText(
       /^CEB membership\s*Member of the UN System Chief Executives Board for Coordination \(unsceb\.org\/board-members, as at \d{1,2} \w+ \d{4}\)\.$/i,
     );
     for (const [slug, line] of [
@@ -429,12 +470,12 @@ test.describe("filters", () => {
         /Articles of Agreement provide that it “shall publish an annual report/,
       ],
     ] as const) {
-      await page.goto(`/?entity=${slug}&staff=1`);
+      await page.goto(`/?entity=${slug}&show=staff`);
       await expect(
         panel(page).locator("[data-filter-lines=staff]"),
       ).toContainText(line);
     }
-    await page.goto("/?entity=desa&ceb=1");
+    await page.goto("/?entity=desa&show=ceb");
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).locator("[data-filter-lines]")).toHaveCount(0);
     await page.goto("/?entity=unicef");
@@ -442,33 +483,28 @@ test.describe("filters", () => {
     await expect(panel(page).locator("[data-filter-lines]")).toHaveCount(0);
   });
 
-  test("a chip opened while filtered keeps the filters in the URL", async ({
+  test("a chip opened in a view keeps the view in the URL", async ({
     page,
   }) => {
-    await page.goto("/?ceb=1");
+    await page.goto("/?show=ceb");
     await page.waitForLoadState("networkidle");
     await chipFor(page, "UNICEF").click();
-    await expect(page).toHaveURL(/entity=unicef&ceb=1/);
+    await expect(page).toHaveURL(/entity=unicef&show=ceb/);
     await expect(panel(page).locator("[data-filter-lines=ceb]")).toBeVisible();
   });
 
-  test("labelled and usable at 375 px", async ({ page }) => {
+  test("fits on one row at 375 px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    for (const name of ["Staff or expenses reported", "CEB members"]) {
-      const label = page.locator("label", { hasText: name });
-      await expect(label).toBeVisible();
-      const b = (await label.boundingBox())!;
-      expect(b.x + b.width).toBeLessThanOrEqual(375);
-    }
-    const s = (await page.locator("[data-filter=staff]").boundingBox())!;
-    const c = (await page.locator("[data-filter=ceb]").boundingBox())!;
-    expect(Math.abs(s.y - c.y)).toBeLessThan(2); // one row
-    await page.locator("[data-filter=staff]").click();
+    const g = (await group(page).boundingBox())!;
+    expect(g.x).toBeGreaterThanOrEqual(0);
+    expect(g.x + g.width).toBeLessThanOrEqual(375);
+    expect(g.height).toBeLessThan(44); // one row
+    await staff(page).click();
     await expect(staff(page)).toBeChecked();
     const status = (await page.locator("[data-filter-status]").boundingBox())!;
-    expect(status.y).toBeGreaterThan(s.y + s.height);
+    expect(status.y).toBeGreaterThan(g.y + g.height);
   });
 });
 

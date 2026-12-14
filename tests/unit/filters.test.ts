@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import cebData from "@/data/ceb-members.json";
 import pdfList from "@/data/pdf-entities.json";
-import { filterConfigs, filterStatus } from "@/lib/constants";
+import {
+  filterConfigs,
+  filterNotes,
+  filterStatus,
+  showControl,
+  shownThroughPartsLine,
+} from "@/lib/constants";
 import { getAllEntities } from "@/lib/entities";
 import {
-  filterParams,
+  getParts,
   isCebMember,
-  matchesFilters,
-  readFilters,
+  matchesOwn,
+  matchesShow,
+  readShow,
+  showParams,
+  shownThroughParts,
 } from "@/lib/filters";
+import { getStaffMark } from "@/lib/staffMarks";
 
 const ids = () => getAllEntities().map((e) => e.entity);
 
@@ -60,41 +70,87 @@ describe("CEB members (src/data/ceb-members.json)", () => {
   });
 });
 
-describe("filters", () => {
-  it("read and write ?staff=1 and ?ceb=1", () => {
-    expect(readFilters(new URLSearchParams("staff=1&ceb=1"))).toEqual({
-      staff: true,
-      ceb: true,
-    });
-    expect(readFilters(new URLSearchParams("staff=0"))).toEqual({
-      staff: false,
-      ceb: false,
-    });
-    expect(filterParams({ staff: true, ceb: true })).toEqual([
-      "staff=1",
-      "ceb=1",
-    ]);
+describe("view control (?show=)", () => {
+  it("reads ?show= and maps the older ?staff=1 / ?ceb=1 (ceb wins)", () => {
+    const read = (q: string) => readShow(new URLSearchParams(q));
+    expect(read("")).toBe(null);
+    expect(read("show=staff")).toBe("staff");
+    expect(read("show=ceb")).toBe("ceb");
+    expect(read("show=bogus")).toBe(null);
+    expect(read("staff=1")).toBe("staff");
+    expect(read("ceb=1")).toBe("ceb");
+    expect(read("staff=1&ceb=1")).toBe("ceb");
+    expect(read("staff=0")).toBe(null);
+    expect(read("show=staff&ceb=1")).toBe("staff");
+    expect(showParams(null)).toEqual([]);
+    expect(showParams("staff")).toEqual(["show=staff"]);
+    expect(showParams("ceb")).toEqual(["show=ceb"]);
   });
 
-  it("keep only matching entries; both checked, entries matching both", () => {
-    const count = (staff: boolean, ceb: boolean) =>
-      ids().filter((id) => matchesFilters(id, { staff, ceb })).length;
-    expect(count(false, false)).toBe(132);
-    expect(count(true, false)).toBe(97);
-    expect(count(false, true)).toBe(30);
-    expect(count(true, true)).toBe(29);
-    // list cards match neither filter
+  it("keeps only the entries in the view", () => {
+    const count = (show: "staff" | "ceb" | null) =>
+      ids().filter((id) => matchesShow(id, show)).length;
+    expect(count(null)).toBe(132);
+    // 97 marked, plus WORLD BANK GROUP through IBRD, IDA and IFC
+    expect(count("staff")).toBe(98);
+    expect(count("ceb")).toBe(30);
+    // list cards are in neither view
     for (const p of pdfList.placeholders.filter((p) =>
       /list card/i.test(p.note ?? ""),
-    ))
-      expect(matchesFilters(p.id, { staff: true, ceb: false })).toBe(false);
+    )) {
+      expect(matchesShow(p.id, "staff")).toBe(false);
+      expect(matchesShow(p.id, "ceb")).toBe(false);
+    }
   });
 
-  it("label the controls and the status", () => {
-    expect(filterConfigs.staff.label).toBe("Staff or expenses reported");
-    expect(filterConfigs.ceb.label).toBe("CEB members");
-    expect(filterStatus(97, 132)).toBe(
-      "Showing 97 of 132 entries. Each entry’s panel gives the source.",
+  it("shows a group chip when any of its joined chips is shown, without changing its data", () => {
+    expect(getParts("WORLD BANK GROUP")).toEqual(["IBRD", "IDA", "IFC"]);
+    expect(getStaffMark("WORLD BANK GROUP").state).toBe("neither");
+    expect(matchesOwn("WORLD BANK GROUP", "staff")).toBe(false);
+    expect(matchesShow("WORLD BANK GROUP", "staff")).toBe(true);
+    expect(shownThroughParts("WORLD BANK GROUP", "staff")).toEqual([
+      "IBRD",
+      "IDA",
+      "IFC",
+    ]);
+    expect(shownThroughPartsLine("staff", ["IBRD", "IDA", "IFC"])).toBe(
+      "Shown because IBRD, IDA and IFC are marked.",
     );
+    expect(shownThroughPartsLine("staff", ["IBRD"])).toBe(
+      "Shown because IBRD is marked.",
+    );
+    // a group chip that matches itself is not shown "through" its parts
+    for (const id of ids())
+      for (const key of ["staff", "ceb"] as const)
+        if (matchesOwn(id, key))
+          expect(shownThroughParts(id, key), id).toEqual([]);
+  });
+
+  it("every CEB member is also shown under the staff view (CEB ⊂ staff)", () => {
+    const outside = ids().filter(
+      (id) => matchesShow(id, "ceb") && !matchesShow(id, "staff"),
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it("labels the control, the status and the CEB note", () => {
+    expect(showControl.label).toBe("Show");
+    expect(showControl.all).toBe("All");
+    expect(filterConfigs.staff.label).toBe("With staff");
+    expect(filterConfigs.staff.heading).toBe("Staff or expenses reported");
+    expect(filterConfigs.staff.description).toMatch(
+      /UN system documents report staff or expenses/,
+    );
+    expect(filterConfigs.ceb.label).toBe("CEB members");
+    expect(filterStatus("staff", 97, 132)).toBe(
+      "Showing 97 of 132 entries for which UN system documents report staff or expenses.",
+    );
+    expect(filterStatus("ceb", 30, 132)).toBe(
+      "Showing 30 of 132 entries. Each entry’s panel gives the source.",
+    );
+    expect(filterNotes.ceb).toBe(
+      "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+    );
+    expect(filterNotes.staff).toBeUndefined();
   });
 });

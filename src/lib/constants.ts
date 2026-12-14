@@ -228,23 +228,77 @@ export const externalListDisclaimer =
   "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
 
 /**
- * Filters in the controls row (checkboxes). Hovering or focusing an unchecked
- * filter dims the entries it would remove; checking it removes them. The
- * per-entry data is generated (`src/data/staff-marks.json`,
- * `src/data/ceb-members.json`); the sidebar shows each filter's sourced line
- * while it is checked, under `heading`.
+ * The view control in the controls row: one segmented control (a radio
+ * group) choosing all entries or one view. Hovering or focusing a segment
+ * that is not selected dims the entries it would remove; selecting it removes
+ * them. The per-entry data is generated (`src/data/staff-marks.json`,
+ * `src/data/ceb-members.json`); the sidebar shows the view's sourced line
+ * under `heading`.
  */
-export const filterConfigs = {
-  staff: {
-    label: "Staff or expenses reported",
-    heading: "Staff or expenses reported",
-  },
-  ceb: { label: "CEB members", heading: "CEB membership" },
+export const showControl = {
+  /** Accessible name of the group */
+  label: "Show",
+  all: "All",
 } as const;
 
-/** Status line under the controls row while a filter is checked. */
-export const filterStatus = (shown: number, total: number) =>
-  `Showing ${shown} of ${total} entries. Each entry\u2019s panel gives the source.`;
+export const filterConfigs = {
+  staff: {
+    /** The segment's label (and accessible name) */
+    label: "With staff",
+    /** The precise basis, the segment's accessible description */
+    description:
+      "Entries for which UN system documents report staff or expenses; each entry\u2019s panel gives the source.",
+    /** Heading of the sourced lines in the sidebar */
+    heading: "Staff or expenses reported",
+  },
+  ceb: {
+    label: "CEB members",
+    description:
+      "Members of the UN System Chief Executives Board for Coordination, as listed on its website; each entry\u2019s panel gives the source.",
+    heading: "CEB membership",
+  },
+} as const;
+
+/** Status line under the controls row while a view is selected. */
+export const filterStatus = (
+  key: "staff" | "ceb",
+  shown: number,
+  total: number,
+) =>
+  key === "staff"
+    ? `Showing ${shown} of ${total} entries for which UN system documents report staff or expenses.`
+    : `Showing ${shown} of ${total} entries. Each entry\u2019s panel gives the source.`;
+
+/** A plain note under the status line, per view. */
+export const filterNotes: Partial<Record<"staff" | "ceb", string>> = {
+  ceb: "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+};
+
+const listWords = (items: string[]) =>
+  items.length <= 1
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/**
+ * Sidebar line of a group chip shown in a view only because of its joined
+ * chips (e.g. WORLD BANK GROUP under its IBRD, IDA and IFC). It says why the
+ * chip is shown and makes no claim about the group itself.
+ */
+export const shownThroughPartsLine = (
+  key: "staff" | "ceb",
+  parts: string[],
+) => {
+  const plural = parts.length > 1;
+  const state =
+    key === "staff"
+      ? plural
+        ? "are marked"
+        : "is marked"
+      : plural
+        ? "are members"
+        : "is a member";
+  return `Shown because ${listWords(parts)} ${state}.`;
+};
 
 /**
  * Methodological note, a paragraph of its own after the Chart's disclaimer in

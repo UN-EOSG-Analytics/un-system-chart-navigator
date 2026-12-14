@@ -46,15 +46,18 @@ export const filterControls = {
   /** Inactive / default state for icon buttons */
   iconButtonInactive:
     "border-slate-300 bg-white text-slate-400 hover:border-un-blue hover:text-un-blue",
-  /** The filters' group: after the search field from 1024 px, else its own row */
-  filters: "order-last flex basis-full gap-2 lg:order-none lg:basis-auto",
-  /** Filter checkbox control (label styled as the row's buttons) */
-  filter: "cursor-pointer px-2.5 text-xs select-none sm:px-3 sm:text-sm",
-  /** The checkbox inside a filter control */
-  checkbox:
-    "border-slate-300 data-[state=checked]:border-un-blue data-[state=checked]:bg-un-blue data-[state=checked]:text-white",
-  /** Status line under the controls row while a filter is checked */
+  /** The view control's slot: after the search field from 1024 px, else its own row */
+  filters: "order-last flex basis-full lg:order-none lg:basis-auto",
+  /** The view control (segmented, a radio group) */
+  segments:
+    "flex h-10 shrink-0 items-stretch gap-0.5 rounded-lg border border-slate-300 bg-white p-0.5 text-xs sm:text-sm",
+  /** One segment of the view control (a radio) */
+  segment:
+    "flex cursor-pointer items-center rounded-md px-2.5 whitespace-nowrap text-slate-400 transition-colors select-none hover:text-un-blue sm:px-3 data-[state=checked]:bg-un-blue/10 data-[state=checked]:text-un-blue",
+  /** Status line under the controls row while a view is selected */
   status: "mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
+  /** The view's plain note, under the status line */
+  note: "-mt-2 mb-3 text-sm leading-snug text-gray-600 sm:-mt-3 sm:mb-4",
 };
 
 // ─── Page layout ─────────────────────────────────────────────────────────────

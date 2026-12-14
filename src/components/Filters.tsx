@@ -1,22 +1,29 @@
 "use client";
 
 import { createContext, useContext, useId } from "react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { filterConfigs, filterStatus } from "@/lib/constants";
+import * as RadioGroup from "@radix-ui/react-radio-group";
+import {
+  filterConfigs,
+  filterNotes,
+  filterStatus,
+  showControl,
+  shownThroughPartsLine,
+} from "@/lib/constants";
 import {
   cebLine,
+  FILTER_KEYS,
   type FilterKey,
-  type Filters,
   isCebMember,
   matchesFilter,
+  type Show,
+  shownThroughParts,
 } from "@/lib/filters";
 import { getStaffMark } from "@/lib/staffMarks";
-import { cn } from "@/lib/utils";
 import { entityModal, filterControls } from "@/lib/styles";
 
 /**
- * The filter being previewed: an unchecked filter under the pointer or with
- * keyboard focus. Its unmatched chips dim; nothing is removed.
+ * The view being previewed: a segment that is not selected, under the
+ * pointer or with keyboard focus. Chips outside it dim; nothing is removed.
  */
 export const FilterPreviewContext = createContext<FilterKey | null>(null);
 
@@ -26,104 +33,124 @@ export function useDimmed(): (id: string) => boolean {
   return (id) => preview !== null && !matchesFilter(id, preview);
 }
 
+const ALL = "all";
+
 /**
- * One filter in the controls row: a real checkbox (Radix; Space toggles)
- * inside a label styled as the row's buttons, so the whole control is
- * clickable.
+ * The view control in the controls row: one segmented control with radio
+ * semantics (Radix RadioGroup: arrow keys move and select, Tab enters at the
+ * selected segment), named by `showControl.label`.
  */
-export function FilterCheckbox({
-  filterKey,
-  checked,
-  onCheckedChange,
+export function ShowControl({
+  show,
+  onShowChange,
   onPreview,
 }: {
-  filterKey: FilterKey;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
+  show: Show;
+  onShowChange: (show: Show) => void;
   onPreview: (key: FilterKey | null) => void;
 }) {
-  const id = useId();
-  const start = () => onPreview(filterKey);
-  const end = () => onPreview(null);
+  const options: { value: string; label: string; key: FilterKey | null }[] = [
+    { value: ALL, label: showControl.all, key: null },
+    ...FILTER_KEYS.map((key) => ({
+      value: key,
+      label: filterConfigs[key].label,
+      key,
+    })),
+  ];
+  const descId = useId();
   return (
-    <label
-      htmlFor={id}
-      className={cn(
-        filterControls.iconButton,
-        filterControls.filter,
-        checked
-          ? filterControls.iconButtonActive
-          : filterControls.iconButtonInactive,
-      )}
-      onMouseEnter={start}
-      onMouseLeave={end}
-      data-filter={filterKey}
+    <RadioGroup.Root
+      value={show ?? ALL}
+      onValueChange={(v) => onShowChange(v === ALL ? null : (v as FilterKey))}
+      orientation="horizontal"
+      loop
+      aria-label={showControl.label}
+      className={filterControls.segments}
+      data-show-control=""
     >
-      <Checkbox
-        id={id}
-        checked={checked}
-        onCheckedChange={(v) => onCheckedChange(v === true)}
-        onFocus={start}
-        onBlur={end}
-        className={filterControls.checkbox}
-      />
-      <span className="whitespace-nowrap">
-        {filterConfigs[filterKey].label}
-      </span>
-    </label>
+      {options.map((o) => (
+        <RadioGroup.Item
+          key={o.value}
+          value={o.value}
+          className={filterControls.segment}
+          data-filter={o.value}
+          onMouseEnter={() => onPreview(o.key)}
+          onMouseLeave={() => onPreview(null)}
+          onFocus={() => onPreview(o.key)}
+          onBlur={() => onPreview(null)}
+          aria-describedby={o.key ? `${descId}-${o.key}` : undefined}
+        >
+          {o.label}
+        </RadioGroup.Item>
+      ))}
+      {/* Descriptions sit outside the radios, so they stay out of the names */}
+      {FILTER_KEYS.map((key) => (
+        <span key={key} id={`${descId}-${key}`} className="sr-only">
+          {filterConfigs[key].description}
+        </span>
+      ))}
+    </RadioGroup.Root>
   );
 }
 
-/** Live status under the controls row while a filter is checked. */
+/** Live status under the controls row while a view is selected. */
 export function FilterStatus({
-  active,
+  show,
   shown,
   total,
 }: {
-  active: boolean;
+  show: Show;
   shown: number;
   total: number;
 }) {
+  const note = show ? filterNotes[show] : undefined;
   return (
-    <p
-      role="status"
-      className={active ? filterControls.status : "sr-only"}
-      data-filter-status=""
-    >
-      {active ? filterStatus(shown, total) : ""}
-    </p>
+    <>
+      <p
+        role="status"
+        className={show ? filterControls.status : "sr-only"}
+        data-filter-status=""
+      >
+        {show ? filterStatus(show, shown, total) : ""}
+      </p>
+      {note && (
+        <p className={filterControls.note} data-filter-note={show}>
+          {note}
+        </p>
+      )}
+    </>
   );
 }
 
-/** The entry's sourced lines for the checked filters, in its sidebar. */
+/** The entry's sourced lines for the selected view, in its sidebar. */
 export function FilterLines({
   id,
-  filters,
+  show,
   heading,
 }: {
   id: string;
-  filters: Filters;
+  show: Show;
   heading: (text: string) => React.ReactNode;
 }) {
-  const blocks: { key: FilterKey; lines: string[] }[] = [];
-  if (filters.staff)
-    blocks.push({ key: "staff", lines: getStaffMark(id).lines });
-  if (filters.ceb && isCebMember(id))
-    blocks.push({ key: "ceb", lines: [cebLine] });
+  if (!show) return null;
+  const parts = shownThroughParts(id, show);
+  const lines =
+    parts.length > 0
+      ? [shownThroughPartsLine(show, parts)]
+      : show === "staff"
+        ? getStaffMark(id).lines
+        : isCebMember(id)
+          ? [cebLine]
+          : [];
+  if (lines.length === 0) return null;
   return (
-    <>
-      {blocks
-        .filter((b) => b.lines.length > 0)
-        .map((b) => (
-          <div key={b.key} data-filter-lines={b.key}>
-            {heading(filterConfigs[b.key].heading)}
-            <div className={entityModal.staffLines}>
-              {b.lines.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-          </div>
+    <div data-filter-lines={show}>
+      {heading(filterConfigs[show].heading)}
+      <div className={entityModal.staffLines}>
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
         ))}
-    </>
+      </div>
+    </div>
   );
 }
