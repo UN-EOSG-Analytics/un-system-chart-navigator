@@ -25,6 +25,12 @@
  * found in the cached source texts (docs/legal-review/sources/*.txt), and
  * every name said to have no row is absent from them.
  *
+ * One principal organ tile carries a state too: the Secretariat (an organ
+ * page, not an entry; its tile and sidebar follow the views). Its lines are
+ * composed here from A/80/508 (the Secretariat's total staff population) and
+ * the A/81/408 row "United Nations", whose operations comprise the core
+ * operations of the Secretariat (A/81/5 (Vol. I)).
+ *
  * The legal-review directory is not part of this branch: pass it with --from
  * or LEGAL_REVIEW_DIR (default: ../un-system-chart-navigator/docs/legal-review
  * next to this checkout). --check compares instead of writing.
@@ -233,6 +239,26 @@ for (const p of pdf.placeholders) {
     : fromMarks(id);
   if (!rec) fail(`${id}: no record for a body placeholder`);
   entries[id] = rec;
+}
+
+// Principal organ tiles with a state of their own (organ pages, not entries)
+{
+  const total =
+    "The total population of Secretariat staff as at 31 December 2024 was 35,231";
+  requireIn("A_80_508", total);
+  requireIn("A_81_408", "7 440 790");
+  requireIn(
+    "A_81_5_Vol.I",
+    "The operations of the United Nations, as reported in volume I, comprise the core operations of the Secretariat",
+  );
+  entries.Secretariat = {
+    state: "marked",
+    lines: [
+      `The Secretariat as a whole: “${total}” (A/80/508, para. 32).`,
+      `${EXPENSES_REF}, row “United Nations” (US$ 7,440,790 thousand in 2025): the operations reported in A/81/5 (Vol. I), which “comprise the core operations of the Secretariat” (A/81/5 (Vol. I), note 1, para. 4).`,
+    ],
+    basis: "organ tile",
+  };
 }
 
 const FORBIDDEN =

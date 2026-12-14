@@ -3,6 +3,7 @@
 import { createContext, useContext, useId } from "react";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import {
+  cebSecretariatLine,
   filterConfigs,
   filterNotes,
   filterStatus,
@@ -124,7 +125,7 @@ export function FilterStatus({
 /**
  * The entry's CEB membership line, in its sidebar, while "CEB members" is
  * selected. The "With staff" view puts nothing in the sidebar: its data only
- * decides which chips are shown (sources: the methodology on the About page).
+ * decides which chips are shown.
  */
 export function FilterLines({
   id,
@@ -141,7 +142,9 @@ export function FilterLines({
     parts.length > 0
       ? [shownThroughCebLine(parts)]
       : isCebMember(id)
-        ? [cebLine]
+        ? id === "Secretariat"
+          ? [cebLine, cebSecretariatLine]
+          : [cebLine]
         : [];
   if (lines.length === 0) return null;
   return (

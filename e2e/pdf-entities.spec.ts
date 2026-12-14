@@ -402,7 +402,7 @@ test.describe("view control", () => {
     for (const id of ["IBRD", "DESA", "ITC", "UNAIDS PCB"])
       await expect(chipFor(page, id)).toHaveCount(0);
     await expect(page.locator("[data-filter-note=ceb]")).toHaveText(
-      "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+      "The United Nations is a member through its Secretariat, as a whole; the Secretariat's departments and offices are not listed separately.",
     );
     // organs with nothing left keep only their title
     await expect(section(page, "Trusteeship Council")).toBeVisible();
@@ -411,6 +411,38 @@ test.describe("view control", () => {
         "button[aria-label^='View details for']:not(h2 *):not(h3 *)",
       ),
     ).toHaveCount(0);
+  });
+
+  test("under a view an organ tile follows the sidebar it opens: the ICJ entry, the Secretariat's page, the others dimmed", async ({
+    page,
+  }) => {
+    const dimmed = async () => {
+      const out: Record<string, boolean> = {};
+      for (const section of await page.locator("[data-organ-section]").all())
+        out[(await section.getAttribute("data-organ-section"))!] =
+          (await section.locator("[data-dimmed]:has(h2)").count()) > 0;
+      return out;
+    };
+    await page.goto("/");
+    expect(Object.values(await dimmed()).some(Boolean)).toBe(false);
+    await page.goto("/?show=staff");
+    await expect(staff(page)).toBeChecked();
+    expect(await dimmed()).toMatchObject({
+      "General Assembly": true,
+      Secretariat: false,
+      "International Court of Justice": false,
+      "Trusteeship Council": true,
+      "Specialized Agencies": false,
+    });
+    await page.goto("/?show=ceb");
+    await expect(ceb(page)).toBeChecked();
+    expect(await dimmed()).toMatchObject({
+      "General Assembly": true,
+      "Security Council": true,
+      Secretariat: false,
+      "International Court of Justice": true,
+      "Trusteeship Council": true,
+    });
   });
 
   test("keyboard: radio-group arrows move and select", async ({ page }) => {
@@ -574,15 +606,34 @@ test.describe("headings that link to lists open the sidebar", () => {
     await expect(page).toHaveURL(/entity=specialized-agencies-list/);
   });
 
-  test("organ titles linking to the organ's home page stay links", async ({
+  test("organ titles open the organ's sidebar; no heading links out", async ({
     page,
   }) => {
     await page.goto("/?expand=true");
+    await page
+      .getByRole("button", { name: "View details for General Assembly" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/entity=ga\b/);
     await expect(
-      section(page, "General Assembly").getByRole("link", {
-        name: /General Assembly/,
+      page.locator("[data-detail-drawer]").getByRole("link", {
+        name: /General Assembly website/,
       }),
     ).toHaveAttribute("href", "https://www.un.org/ga/");
+    await page
+      .getByRole("button", {
+        name: "View details for International Court of Justice",
+      })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/entity=icj\b/);
+    for (const href of [
+      "https://www.un.org/ga/",
+      "https://main.un.org/securitycouncil/",
+      "https://ecosoc.un.org/",
+      "https://www.icj-cij.org/home",
+    ])
+      await expect(page.locator(`main a[href='${href}']`)).toHaveCount(0);
     // No heading in the chart links out to a list of bodies any more
     for (const href of [
       "https://www.un.org/en/ga/about/subsidiary/index.shtml",

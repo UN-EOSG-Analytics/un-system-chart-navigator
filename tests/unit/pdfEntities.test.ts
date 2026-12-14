@@ -15,6 +15,8 @@ import {
   getEntityBySlug,
   getGoverningBodies,
   getHeadingListPage,
+  getOrganDetailsSlug,
+  getPlaceholder,
   isPlaceholderEntity,
   searchEntities,
 } from "@/lib/entities";
@@ -22,6 +24,8 @@ import { resolveEntityAlias } from "@/lib/entityAliases";
 import * as constants from "@/lib/constants";
 import {
   createEntitySlug,
+  getChartFootnotes,
+  getSidebarNotes,
   getChartPlacement,
   isJointPlacement,
 } from "@/lib/utils";
@@ -198,15 +202,19 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
 });
 
 describe("headings that link to lists of bodies open the sidebar", () => {
-  it("each has a slug, a list link and the chart place, but is no entry", () => {
+  it("each has a slug, a link and the chart place, but is no entry", () => {
     const entries = new Set(getAllEntities().map((e) => e.entity));
     for (const page of headingListPages) {
       expect(getEntityBySlug(createEntitySlug(page.entity))?.entity).toBe(
         page.entity,
       );
       expect(entries.has(page.entity)).toBe(false);
-      expect(page.kind).toBe("list");
-      expect(page.links[0].url).toMatch(/^https:\/\//);
+      // a list of bodies, or an organ's or group's own page (with its
+      // "On the chart" line); only Related Organizations has no UN page
+      if (page.kind === "body") expect(page.fact, page.entity).toBeTruthy();
+      else expect(page.kind).toBe("list");
+      if (page.entity !== "Related Organizations")
+        expect(page.links[0].url).toMatch(/^https:\/\//);
     }
     expect(searchEntities("subsidiary organs")).toEqual([]);
   });
@@ -231,26 +239,86 @@ describe("headings that link to lists of bodies open the sidebar", () => {
       ),
     ).toBeNull();
     expect(getHeadingListPage("Specialized Agencies", "organ")).not.toBeNull();
-    expect(
-      principalOrganConfigs["Specialized Agencies"].labelLink,
-    ).toBeUndefined();
     expect(getChartPlacement(getEntityBySlug("ga-subsidiary-organs")!)).toEqual(
       [["General Assembly", "Subsidiary organs"]],
     );
   });
 
-  it("organ titles linking to the organ's own site stay direct links", () => {
+  it("every organ title opens a sidebar: its own page, or the ICJ's entry", () => {
     for (const organ of [
       "General Assembly",
       "Security Council",
       "Economic and Social Council",
       "Secretariat",
-      "International Court of Justice",
       "Trusteeship Council",
     ]) {
-      expect(principalOrganConfigs[organ].labelLink, organ).toMatch(/^https:/);
-      expect(getHeadingListPage(organ, "organ"), organ).toBeNull();
+      const page = getHeadingListPage(organ, "organ");
+      expect(page?.kind, organ).toBe("body");
+      expect(page?.links[0].url, organ).toMatch(/^https:/);
+      expect(getEntityBySlug(getOrganDetailsSlug(organ)!), organ).toBe(page);
     }
+    expect(getOrganDetailsSlug("International Court of Justice")).toBe("icj");
+    expect(getEntityBySlug("icj")?.entity_long).toBe(
+      "International Court of Justice",
+    );
+    expect(getOrganDetailsSlug("Related Organizations")).toBe(
+      "related-organizations",
+    );
+  });
+});
+
+describe("the Chart's notes in the sidebar", () => {
+  const notes = (slug: string) => {
+    const entity = getEntityBySlug(slug)!;
+    return getChartFootnotes(getPlaceholder(entity) ?? entity);
+  };
+  it("lists an entry's own marks and those of the headings above it", () => {
+    expect(notes("unhcr")).toEqual([1]);
+    expect(notes("hlpf")).toEqual([9]);
+    expect(notes("eclac")).toEqual([6]);
+    expect(notes("who")).toEqual([1, 3]);
+    expect(notes("ctbto")).toEqual([3]);
+    expect(notes("unicef")).toEqual([1]);
+  });
+  it("shows a data note that restates a Chart note once, as that note", () => {
+    const who = getEntityBySlug("who")!;
+    expect(getSidebarNotes(who)).toEqual({ chart: [1, 3], own: [] });
+    // every data note either restates a Chart note or is the entry's own
+    const own = getAllEntities().flatMap((e) => getSidebarNotes(e).own);
+    for (const line of own) {
+      expect(line, line).not.toMatch(
+        /Chief Executives Board|separate and independent|part of the United Nations Secretariat/,
+      );
+    }
+  });
+  it("lists the marks of an organ, group or box heading on its page", () => {
+    expect(notes("trusteeship-council")).toEqual([4]);
+    expect(notes("related-organizations")).toEqual([3]);
+    expect(notes("specialized-agencies-list")).toEqual([1, 3]);
+    expect(notes("secretariat-departments-and-offices")).toEqual([7]);
+    expect(notes("ga")).toEqual([]);
+  });
+});
+
+describe("the six principal organs", () => {
+  it("are marked, in the Chart's order, before the sections outside them", () => {
+    const keys = Object.keys(principalOrganConfigs).sort(
+      (a, b) => principalOrganConfigs[a].order - principalOrganConfigs[b].order,
+    );
+    expect(keys.filter((k) => principalOrganConfigs[k].principalOrgan)).toEqual(
+      [
+        "General Assembly",
+        "Security Council",
+        "Economic and Social Council",
+        "Secretariat",
+        "International Court of Justice",
+        "Trusteeship Council",
+      ],
+    );
+    expect(keys.slice(6)).toEqual([
+      "Specialized Agencies",
+      "Related Organizations",
+    ]);
   });
 });
 

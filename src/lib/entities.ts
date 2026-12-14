@@ -7,6 +7,7 @@ import {
   headingListPages,
   hiddenDisplayCategoryGroups,
   placeholderEntities,
+  principalOrganConfigs,
 } from "./constants";
 import { createEntitySlug, parseEntityAliases } from "./utils";
 
@@ -128,6 +129,25 @@ export const getHeadingListPage = (
       p.un_principal_organ.includes(organ) &&
       (heading !== "category" || p.category === category),
   ) ?? null;
+
+/**
+ * Slug of the sidebar an organ's (or section's) title opens: its heading
+ * page, or the data entry named by `detailsEntity` (the ICJ). Null if the
+ * title opens nothing.
+ */
+export const getOrganDetailsSlug = (organ: string): string | null => {
+  const id = getOrganDetailsId(organ);
+  return id ? createEntitySlug(id) : null;
+};
+
+/** Id of that sidebar's page or entry (its view state is the tile's). */
+export function getOrganDetailsId(organ: string): string | null {
+  return (
+    getHeadingListPage(organ, "organ")?.entity ??
+    principalOrganConfigs[organ]?.detailsEntity ??
+    null
+  );
+}
 
 /**
  * Whether an entity's chip is shown at phone widths. When only PDF entities

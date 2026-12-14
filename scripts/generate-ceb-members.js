@@ -14,9 +14,13 @@
  * nothing is written. The entry data's `is_ceb_member` column is compared and
  * any difference is reported.
  *
- * Membership is not passed down: the member "UN" (the United Nations, whose
- * executive head is the Secretary-General) maps to no entry, so no Secretariat
- * department or office is marked; the World Bank Group is the member, not
+ * The member "UN" (the United Nations, whose executive head is the
+ * Secretary-General) maps to the Secretariat's own tile ("Secretariat", an
+ * organ page, not an entry): in the CEB's code lists ("UN Data Standards",
+ * sheet "I UN entity"), code UN is "UN Secretariat: United Nations
+ * Secretariat, including those UN Secretariat offices not specifically
+ * mentioned below". Membership is not passed down: no Secretariat department
+ * or office is marked; the World Bank Group is the member, not
  * IBRD, IDA or IFC; bodies the page names only as invited to meetings (UNU,
  * OHCHR, UNFCCC, UNAIDS, the regional commissions) are not members.
  */
@@ -38,7 +42,7 @@ const fail = (msg) => {
 
 /** Each member as the page names it → this version's entry id (null: none). */
 const MEMBERS = {
-  UN: null, // the United Nations itself; not transferred to Secretariat entries
+  UN: "Secretariat", // the organ's tile; not transferred to Secretariat entries
   ILO: "ILO",
   FAO: "FAO",
   UNESCO: "UNESCO",
@@ -137,9 +141,12 @@ async function main() {
       "utf8",
     ),
   );
+  // Principal organ tiles that can carry a state (organ pages, not entries)
+  const ORGAN_TILES = ["Secretariat"];
   const ids = new Set([
     ...pdf.entries.map((e) => e.id),
     ...pdf.placeholders.map((p) => p.id),
+    ...ORGAN_TILES,
   ]);
   const members = {};
   for (const [name, id] of Object.entries(MEMBERS)) {
@@ -153,12 +160,15 @@ async function main() {
     fs.readFileSync(path.join(ROOT, "public", "un-entities.json"), "utf8"),
   );
   const flagged = data
-    .filter((e) => e.is_ceb_member && ids.has(e.entity))
+    .filter(
+      (e) =>
+        e.is_ceb_member && ids.has(e.entity) && !ORGAN_TILES.includes(e.entity),
+    )
     .map((e) => e.entity);
   const diff = [
     ...flagged.filter((id) => !(id in members)).map((id) => `data only: ${id}`),
     ...Object.keys(members)
-      .filter((id) => !flagged.includes(id))
+      .filter((id) => !flagged.includes(id) && !ORGAN_TILES.includes(id))
       .map((id) => `page only: ${id}`),
   ];
 
@@ -180,7 +190,7 @@ async function main() {
     ),
   };
   const json = `${JSON.stringify(out, null, 2)}\n`;
-  const summary = `${Object.keys(members).length} entries are CEB members (page: ${named.length} members incl. the United Nations)${diff.length ? `; differs from is_ceb_member: ${diff.join(", ")}` : "; agrees with is_ceb_member"}`;
+  const summary = `${Object.keys(members).length} entries and tiles are CEB members (page: ${named.length} members; the United Nations: the Secretariat tile)${diff.length ? `; differs from is_ceb_member: ${diff.join(", ")}` : "; agrees with is_ceb_member"}`;
   if (process.argv.includes("--check")) {
     const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
     if (cur !== json) fail(`${path.relative(ROOT, OUT)} is out of date`);

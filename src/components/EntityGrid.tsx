@@ -4,6 +4,7 @@ import { withTransition } from "@/lib/viewTransition";
 import {
   principalOrganConfigs,
   defaultShowReviewBorders,
+  organGroups,
 } from "@/lib/constants";
 import { getAllEntities, searchEntities } from "@/lib/entities";
 import { Entity } from "@/types/entity";
@@ -322,19 +323,39 @@ export default function EntitiesGrid() {
           value={preview && preview !== show ? preview : null}
         >
           <JointHighlightProvider>
-            <div className={layout.organSectionSpacing}>
-              {sortedGroupKeys.map((groupKey) => {
-                const entitiesInGroup = groupedEntities[groupKey] || [];
-
+            {/* As on the published Chart: the six principal organs, then
+                the organizations outside them */}
+            <div className={layout.groups}>
+              {(["organs", "other"] as const).map((group) => {
+                const keys = sortedGroupKeys.filter(
+                  (key) =>
+                    (principalOrganConfigs[key]?.principalOrgan === true) ===
+                    (group === "organs"),
+                );
+                if (keys.length === 0) return null;
+                const headingId = `group-${group}`;
                 return (
-                  <PrincipalOrganSection
-                    key={groupKey}
-                    groupKey={groupKey}
-                    entities={entitiesInGroup}
-                    onEntityClick={handleEntityClick}
-                    showReviewBorders={showReviewBorders}
-                    forceExpanded={allExpanded}
-                  />
+                  <section key={group} aria-labelledby={headingId}>
+                    <p id={headingId} className={layout.groupHeading}>
+                      {organGroups[group].heading}
+                    </p>
+                    <p className={layout.groupNote}>
+                      {organGroups[group].note}
+                    </p>
+                    <div className={layout.organSectionSpacing}>
+                      {keys.map((groupKey) => (
+                        <PrincipalOrganSection
+                          key={groupKey}
+                          groupKey={groupKey}
+                          entities={groupedEntities[groupKey] || []}
+                          onEntityClick={handleEntityClick}
+                          showReviewBorders={showReviewBorders}
+                          forceExpanded={allExpanded}
+                          show={show}
+                        />
+                      ))}
+                    </div>
+                  </section>
                 );
               })}
             </div>

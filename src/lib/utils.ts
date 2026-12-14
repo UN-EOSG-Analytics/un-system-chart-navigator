@@ -357,6 +357,80 @@ export function getEntityFootnote(entityShortName: string): number[] | null {
 }
 
 /**
+ * The Chart's numbered notes that bear on an entity or heading page, as its
+ * sidebar lists them: its own marks, and the marks on the organ section and
+ * the category heading it stands under (for a box heading page, the marks
+ * on that box's category: the Secretariat's note 7).
+ */
+export function getChartFootnotes(entity: {
+  entity: string;
+  entity_long?: string | null;
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  heading?: string;
+}): number[] {
+  const numbers = new Set<number>(entityFootnotes[entity.entity] ?? []);
+  const add = (key: string) =>
+    categoryFootnotes[key]?.forEach((n) => numbers.add(n));
+  for (const organ of normalizePrincipalOrgan(entity.un_principal_organ) ??
+    []) {
+    if (entity.heading === "section" || entity.heading === "category") {
+      const name = entity.category?.trim() || entity.entity_long || "";
+      const key = Object.keys(categoryFootnotes).find(
+        (k) => k.toLowerCase() === `${organ}|${name}`.toLowerCase(),
+      );
+      if (key) add(key);
+      continue;
+    }
+    add(organ);
+    if (entity.category?.trim()) add(`${organ}|${entity.category}`);
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
+
+/**
+ * Lines of the entry data's own notes (`entity_footnotes`) that restate one
+ * of the Chart's numbered notes, in the singular ("This organization is…"),
+ * by note number. Such a line is shown as that Chart note, not twice.
+ */
+const DATA_NOTE_RESTATES: [RegExp, number][] = [
+  [
+    /^Member of the United Nations System Chief Executives Board for Coordination \(CEB\)\.?$/,
+    1,
+  ],
+  [/focal point vis-[àa]-vis the United Nations Foundation/, 2],
+  [/separate and independent from the United Nations/, 3],
+  [/^International Centre for Settlement of Investment Disputes \(ICSID\)/, 5],
+  [/secretariat of this entity is part of the United Nations Secretariat/, 6],
+  [/^HLPF was established by the General Assembly/, 9],
+];
+
+/**
+ * The notes a sidebar lists: the Chart's numbered notes that bear on the
+ * entry (`getChartFootnotes`, plus any its data notes restate), and the data
+ * notes that restate none of them, as written.
+ */
+export function getSidebarNotes(entity: {
+  entity: string;
+  entity_long?: string | null;
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  heading?: string;
+  entity_footnotes?: string | null;
+}): { chart: number[]; own: string[] } {
+  const chart = new Set(getChartFootnotes(entity));
+  const own: string[] = [];
+  for (const raw of (entity.entity_footnotes ?? "").split("\n")) {
+    const line = raw.replace(/^-\s*/, "").trim();
+    if (!line) continue;
+    const restated = DATA_NOTE_RESTATES.find(([re]) => re.test(line));
+    if (restated) chart.add(restated[1]);
+    else own.push(line);
+  }
+  return { chart: [...chart].sort((a, b) => a - b), own };
+}
+
+/**
  * Get all categories sorted by their order within a principal organ context
  * @param categories - Array of category names to sort
  * @param principalOrgan - The principal organ context for hierarchical sorting

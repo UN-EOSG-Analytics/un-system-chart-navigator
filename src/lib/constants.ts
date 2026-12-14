@@ -78,6 +78,34 @@ export const siteChrome = {
 } as const;
 
 /**
+ * Title and intro at the top of the home page (as the other EOSG sites: a
+ * short headline, then one paragraph of at most two lines on a desktop).
+ */
+export const homeHeading = {
+  title: "Find your way around the UN system.",
+  intro:
+    "The UN System Chart, made searchable: find any entity or organ, see where it sits, and follow its links.",
+} as const;
+
+/**
+ * The two groups of sections on the home page, as the published Chart sets
+ * them apart: the six principal organs, then the organizations outside them
+ * (the Chart's note 3).
+ */
+export const organGroups = {
+  organs: {
+    heading: "Principal organs",
+    note: "The six main organs of the United Nations, established by its Charter.",
+  },
+  other: {
+    heading: "Specialized agencies and related organizations",
+    note: "Separate and independent organizations, brought into relationship with the United Nations through agreements.",
+  },
+  /** "On the chart" in a principal organ's own sidebar */
+  organFact: "One of the six principal organs of the United Nations",
+} as const;
+
+/**
  * Display-only placeholder entities that are NOT real UN entities and should
  * never appear in the dataset (Airtable, PostgreSQL, CSV exports).
  *
@@ -247,8 +275,7 @@ export const externalListDisclaimer =
  * that is not selected dims the entries it would remove; selecting it removes
  * them. The per-entry data is generated (`src/data/staff-states.json`,
  * `src/data/ceb-members.json`). Under "CEB members" the sidebar shows the
- * membership line under `heading`; "With staff" adds nothing to the sidebar
- * (its sources are in the methodology on the About page).
+ * membership line under `heading`; "With staff" adds nothing to the sidebar.
  */
 export const showControl = {
   /** Accessible name of the group */
@@ -262,7 +289,7 @@ export const filterConfigs = {
     label: "With staff",
     /** The precise basis, the segment's accessible description */
     description:
-      "Entries for which UN system documents report staff or expenses; the sources are listed in the methodology on the About page.",
+      "Entries for which UN system documents report staff or expenses.",
   },
   ceb: {
     label: "CEB members",
@@ -285,8 +312,16 @@ export const filterStatus = (
 
 /** A plain note under the status line, per view. */
 export const filterNotes: Partial<Record<"staff" | "ceb", string>> = {
-  ceb: "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+  ceb: "The United Nations is a member through its Secretariat, as a whole; the Secretariat's departments and offices are not listed separately.",
 };
+
+/**
+ * Under CEB members, the Secretariat's sidebar line after the membership
+ * line: why the United Nations' seat is the Secretariat's (the CEB's code
+ * lists, generate-ceb-members.js).
+ */
+export const cebSecretariatLine =
+  "The CEB lists the member as “United Nations”; in the CEB's data standards, that is the United Nations Secretariat, whose head, the Secretary-General, chairs the Board.";
 
 const listWords = (items: string[]) =>
   items.length <= 1
@@ -315,12 +350,16 @@ export const methodologyLink = {
 };
 
 /**
- * Headings whose external link goes to a page listing bodies (not to the
- * organ's own home page). Such a heading does not leave the site: it opens
- * the sidebar (own `?entity=` slug) with the same layout as a "list" card —
- * the heading's name, where it stands on the chart, the outbound link with
- * its host, and `externalListDisclaimer`. Headings linking to an organ's home
- * page (`labelLink`) stay direct links.
+ * Headings that open the sidebar (own `?entity=` slug) instead of linking
+ * out. No heading leaves the site.
+ *
+ * `kind: "list"` — the heading's link goes to a page listing bodies: the
+ * sidebar has the layout of a "list" card (the heading's name, where it
+ * stands on the chart, the outbound link with its host, and
+ * `externalListDisclaimer`).
+ * `kind: "body"` with `heading: "organ"` — a principal organ's own tile: the
+ * sidebar says it is a principal organ and links to the organ's website.
+ * (The ICJ has a data entry; its tile opens that: `detailsEntity`.)
  *
  * `heading`: "organ" — the organ title; "section" — the box heading under it
  * (`sectionHeading`, e.g. "SUBSIDIARY ORGANS"); "category" — a category
@@ -328,9 +367,99 @@ export const methodologyLink = {
  */
 export interface HeadingListPage extends PlaceholderEntity {
   heading: "organ" | "section" | "category";
+  /** "On the chart" line, in place of the chart path (organ and group pages) */
+  fact?: string;
 }
 
 export const headingListPages: HeadingListPage[] = [
+  // The principal organs (the ICJ opens its data entry instead)
+  {
+    entity: "GA",
+    entity_long: "General Assembly",
+    entity_link: "https://www.un.org/ga/",
+    un_principal_organ: ["General Assembly"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.organFact,
+    links: [
+      { label: "General Assembly website", url: "https://www.un.org/ga/" },
+    ],
+    pdfItem: "GENERAL ASSEMBLY (principal organ)",
+  },
+  {
+    entity: "SC",
+    entity_long: "Security Council",
+    entity_link: "https://main.un.org/securitycouncil/",
+    un_principal_organ: ["Security Council"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.organFact,
+    links: [
+      {
+        label: "Security Council website",
+        url: "https://main.un.org/securitycouncil/",
+      },
+    ],
+    pdfItem: "SECURITY COUNCIL (principal organ)",
+  },
+  {
+    entity: "ECOSOC",
+    entity_long: "Economic and Social Council",
+    entity_link: "https://ecosoc.un.org/",
+    un_principal_organ: ["Economic and Social Council"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.organFact,
+    links: [
+      {
+        label: "Economic and Social Council website",
+        url: "https://ecosoc.un.org/",
+      },
+    ],
+    pdfItem: "ECONOMIC AND SOCIAL COUNCIL (principal organ)",
+  },
+  {
+    entity: "Secretariat",
+    entity_long: "Secretariat",
+    entity_link: "https://www.un.org/about-us/secretariat",
+    un_principal_organ: ["Secretariat"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.organFact,
+    links: [
+      {
+        label: "Secretariat website",
+        url: "https://www.un.org/about-us/secretariat",
+      },
+    ],
+    pdfItem: "SECRETARIAT (principal organ)",
+  },
+  {
+    entity: "Trusteeship Council",
+    entity_long: "Trusteeship Council",
+    entity_link: "https://www.un.org/about-us/trusteeship-council",
+    un_principal_organ: ["Trusteeship Council"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.organFact,
+    links: [
+      {
+        label: "Trusteeship Council website",
+        url: "https://www.un.org/about-us/trusteeship-council",
+      },
+    ],
+    pdfItem: "TRUSTEESHIP COUNCIL (principal organ)",
+  },
   {
     entity: "GA subsidiary organs",
     entity_long: "Subsidiary organs",
@@ -417,6 +546,20 @@ export const headingListPages: HeadingListPage[] = [
       },
     ],
     pdfItem: "SPECIALIZED AGENCIES (column heading)",
+  },
+  {
+    // No UN page lists them: the sidebar has no outbound link
+    entity: "Related Organizations",
+    entity_long: "Related Organizations",
+    entity_link: "",
+    un_principal_organ: ["Related Organizations"],
+    category: "",
+    subcategory: null,
+    kind: "body",
+    heading: "organ",
+    fact: organGroups.other.heading,
+    links: [],
+    pdfItem: "RELATED ORGANIZATIONS (column heading)",
   },
 ];
 
@@ -622,7 +765,6 @@ export interface PrincipalOrganConfig {
   bgColor: string;
   textColor: string;
   sectionHeading?: string; // Optional higher-level heading for the organ
-  labelLink?: string; //
   sectionHeadingLink?: string; // Optional link for the section heading
   borderColor?: string; // Optional border color override
   skipCategoryLayer?: boolean; // If true, render entities directly without category grouping
@@ -630,24 +772,26 @@ export interface PrincipalOrganConfig {
   defaultCollapsed?: boolean; // If true, start with the organ section collapsed
   noCollapse?: boolean; // If true, always show chips without a collapse toggle
   headingOnly?: boolean; // If true, render as a static heading bar with no collapse, chips, or content
+  principalOrgan?: boolean; // One of the six principal organs of the Charter (grouped first, each its own tile)
+  detailsEntity?: string; // Data entry whose sidebar the organ's tile opens (when it is not in headingListPages)
 }
 
 // NOTE: keys here need to match entity.un_principal_organ
 export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   "General Assembly": {
     label: "General Assembly",
-    labelLink: "https://www.un.org/ga/",
     sectionHeading: "SUBSIDIARY ORGANS", // opens the sidebar: headingListPages
     order: 1,
+    principalOrgan: true,
     bgColor: "bg-un-system-green",
     textColor: "text-black",
     defaultCollapsed: true,
   },
   "Security Council": {
     label: "Security Council",
-    labelLink: "https://main.un.org/securitycouncil/",
     sectionHeading: "SUBSIDIARY ORGANS", // opens the sidebar: headingListPages
     order: 2,
+    principalOrgan: true,
     bgColor: "bg-un-system-red",
     textColor: "text-black",
     smallCategoryHeaders: true,
@@ -655,18 +799,18 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   },
   "Economic and Social Council": {
     label: "Economic and Social Council",
-    labelLink: "https://ecosoc.un.org/",
     sectionHeading: "COMMISSIONS AND OTHER SUBSIDIARY ORGANS", // headingListPages
     order: 3,
+    principalOrgan: true,
     bgColor: "bg-un-system-blue",
     textColor: "text-black",
     defaultCollapsed: true,
   },
   Secretariat: {
     label: "Secretariat",
-    labelLink: "https://www.un.org/about-us/secretariat",
     sectionHeading: "DEPARTMENTS AND OFFICES", // opens the sidebar: headingListPages
     order: 4,
+    principalOrgan: true,
     bgColor: "bg-un-system-yellow",
     textColor: "text-black",
     skipCategoryLayer: true,
@@ -675,9 +819,10 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
 
   "International Court of Justice": {
     label: "International Court of Justice",
-    labelLink: "https://www.icj-cij.org/home",
     sectionHeading: "",
-    order: 7,
+    order: 5,
+    principalOrgan: true,
+    detailsEntity: "ICJ",
     bgColor: "bg-un-system-purple",
     textColor: "text-black",
     skipCategoryLayer: true,
@@ -685,9 +830,9 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
   },
   "Trusteeship Council": {
     label: "Trusteeship Council",
-    labelLink: "https://www.un.org/about-us/trusteeship-council",
     sectionHeading: "",
-    order: 8,
+    order: 6,
+    principalOrgan: true,
     bgColor: "bg-un-system-brown",
     textColor: "text-black",
     skipCategoryLayer: true,
@@ -699,7 +844,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     sectionHeading: "",
     skipCategoryLayer: true,
     noCollapse: true,
-    order: 6,
+    order: 8,
     bgColor: "bg-gray-300",
     borderColor: "un-system-gray-dark",
     textColor: "text-black",
@@ -710,7 +855,7 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     sectionHeading: "",
     skipCategoryLayer: true,
     noCollapse: true,
-    order: 5,
+    order: 7,
     // bgColor: "bg-un-system-gray",
     bgColor: "bg-gray-300",
     borderColor: "un-system-gray-dark",

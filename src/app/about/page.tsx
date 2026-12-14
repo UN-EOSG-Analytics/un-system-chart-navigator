@@ -1,28 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { typography } from "@un-eosg/ui/typography";
-import cebData from "@/data/ceb-members.json";
-import { filterConfigs, showControl } from "@/lib/constants";
 import { layout } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "About the UN System Chart Navigator — its purpose, what it shows, where its data comes from and how its views are defined.",
+    "About the UN System Chart Navigator — its purpose, context and methodology.",
   alternates: { canonical: "/about/" },
 };
-
-const cebDate = new Date(cebData.source.date + "T00:00:00").toLocaleDateString(
-  "en-GB",
-  { day: "numeric", month: "long", year: "numeric" },
-);
 
 const a = "text-un-blue-text underline-offset-2 hover:underline";
 const h2 = cn(typography.sectionTitle, "mb-3");
 const h3 = cn(typography.subTitle, "mt-6 mb-2");
 const p = cn(typography.prose, "mb-4");
-const list = cn(typography.prose, "mb-4 list-disc space-y-1.5 ps-5");
 
 function Doc({ symbol }: { symbol: string }) {
   return (
@@ -107,77 +99,6 @@ export default function AboutPage() {
             its notes. It also lists the six Main Committees of the General
             Assembly and the peacekeeping operations one by one.
           </p>
-          <p className={p}>
-            Where the Chart names a group of bodies, such as the sanctions
-            committees, the item (and some headings) opens a panel that links to
-            the list kept on a United Nations website, with a note that the list
-            is external. Governing bodies, such as executive boards, are not
-            separate entries: they appear in the panel of the entity they
-            govern.
-          </p>
-
-          <h3 className={h3}>Where the data comes from</h3>
-          <p className={p}>
-            Names, websites, headquarters and the other details in each panel
-            come from the navigator&rsquo;s entity dataset. The entries shown
-            can be downloaded under &ldquo;Get data&rdquo; on the home page.
-          </p>
-
-          <h3 className={h3}>The views</h3>
-          <p className={p}>
-            &ldquo;{showControl.all}&rdquo; shows every entry. The other two
-            views keep only some entries; the sources each view draws on are
-            listed here.
-          </p>
-          <p className={cn(p, "mb-2")}>
-            <strong className="font-semibold">
-              {filterConfigs.staff.label}
-            </strong>{" "}
-            — entries for which UN system documents report staff or expenses. An
-            entry is included when it has:
-          </p>
-          <ul className={list}>
-            <li>
-              a row of its own in the table of expenses of the organizations of
-              the UN system (<Doc symbol="A/81/408" />, table 3A);
-            </li>
-            <li>
-              a line in the CEB&rsquo;s staff statistics (CEB/2026/HLCM/HR/18,
-              table 1A); or
-            </li>
-            <li>
-              an entry in the table of Secretariat staff by department and
-              office (<Doc symbol="A/80/508" />, annex, table 1.B).
-            </li>
-          </ul>
-          <p className={p}>
-            An office under the Secretariat with no row of its own in A/81/408
-            is included through that table&rsquo;s row &ldquo;United
-            Nations&rdquo;, which covers the core operations of the Secretariat.
-            For the IMF, IBRD, IDA and IFC, the basis is the clause of their
-            Articles of Agreement that requires an annual report with an audited
-            statement of accounts. The World Bank Group is shown whenever IBRD,
-            IDA or IFC is, since its entry groups them. List items are not
-            included.
-          </p>
-          <p className={p}>
-            <strong className="font-semibold">{filterConfigs.ceb.label}</strong>{" "}
-            — members of the UN System Chief Executives Board for Coordination,
-            as listed on the CEB&rsquo;s{" "}
-            <a
-              href={cebData.source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={a}
-            >
-              Board Members
-            </a>{" "}
-            page as at {cebDate}. The United Nations is a member as a whole; its
-            departments and offices are not listed separately. Membership is not
-            extended to the parts of a member: the World Bank Group is included,
-            IBRD, IDA and IFC are not.
-          </p>
-
           <h3 className={h3}>Scope &amp; Limitations</h3>
           <p className={p}>
             This navigator is intended for informational and exploratory

@@ -13,24 +13,17 @@ test.describe("About and methodology", () => {
     await expect(
       section.getByRole("heading", { level: 2, name: "Methodology" }),
     ).toBeVisible();
-    for (const name of [
-      "What the chart shows",
-      "Where the data comes from",
-      "The views",
-      "Scope & Limitations",
-    ])
+    for (const name of ["What the chart shows", "Scope & Limitations"])
       await expect(
         section.getByRole("heading", { level: 3, name }),
       ).toBeVisible();
-    // the views' sources, and no sources the old page listed that no longer apply
-    for (const text of [
-      "A/81/408",
-      "CEB/2026/HLCM/HR/18",
-      "A/80/508",
-      "Articles of Agreement",
-      "Board Members",
-    ])
-      await expect(section).toContainText(text);
+    // Dropped: the views' sources, the data-source note, the list/governing
+    // body paragraph
+    for (const name of ["Where the data comes from", "The views"])
+      await expect(
+        section.getByRole("heading", { level: 3, name }),
+      ).toHaveCount(0);
+    await expect(section).not.toContainText("sanctions committees");
     await expect(section).not.toContainText("programme budget");
     await expect(section).not.toContainText("Leadership by entity");
   });
@@ -79,9 +72,12 @@ test.describe("shared header and footer", () => {
     await expect(
       footer.getByRole("link", { name: /Terms of use/i }),
     ).toBeVisible();
-    // the controls row sits right under the fixed header at every width
+    // once scrolled, the controls row sits right under the fixed header at
+    // every width (above it: the page title and intro)
     for (const width of [1440, 1024, 375]) {
       await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => window.scrollTo(0, 1500));
+      await page.waitForTimeout(100);
       const header = (await banner.boundingBox())!;
       const search = (await page.locator("#entity-search").boundingBox())!;
       expect(search.y).toBeGreaterThanOrEqual(header.y + header.height);
@@ -91,9 +87,10 @@ test.describe("shared header and footer", () => {
 });
 
 test.describe("entity panel (package DetailDrawer)", () => {
-  test("is a named modal dialog: focus moves in, is trapped, returns on close", async ({
+  test("from 1024 px: a side panel, the chart stays usable and shows the open chip", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?expand=true");
     await page.waitForLoadState("networkidle");
     const chip = page.getByRole("button", {
@@ -101,12 +98,69 @@ test.describe("entity panel (package DetailDrawer)", () => {
     });
     await chip.focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", {
-      name: "United Nations Children's Fund",
+    const panel = page.getByRole("complementary", { name: "UNICEF" });
+    await expect(panel).toBeVisible();
+    await expect(panel).not.toHaveAttribute("aria-modal");
+    await expect(panel).toContainText("United Nations Children's Fund");
+    // the page makes room instead of hiding behind an overlay
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-detail-panel",
+      "side",
+    );
+    const box = await panel.boundingBox();
+    const main = await page.locator("main").boundingBox();
+    expect(main!.x + main!.width).toBeLessThanOrEqual(box!.x + 1);
+    // full height; the site header narrows beside it, as the page
+    expect(box!.y).toBe(0);
+    const header = await page.locator("header").first().boundingBox();
+    const about = await page
+      .getByRole("banner")
+      .getByRole("link", { name: "About" })
+      .boundingBox();
+    expect(header!.width).toBe(1440);
+    expect(about!.x + about!.width).toBeLessThanOrEqual(box!.x);
+    // the chart stays in the accessibility tree, and the open chip is marked
+    await expect(
+      page.getByRole("button", { name: /Expand all|Collapse all/ }),
+    ).toBeVisible();
+    await expect(chip).toHaveAttribute("aria-current", "true");
+    // another chip switches the panel
+    await page
+      .getByRole("button", { name: "View details for World Food Programme" })
+      .click();
+    await expect(page).toHaveURL(/entity=wfp/);
+    await expect(
+      page.getByRole("complementary", { name: "WFP" }),
+    ).toBeVisible();
+    await expect(chip).not.toHaveAttribute("aria-current");
+    // Escape inside the panel closes it; the page takes its full width again
+    await page.getByRole("button", { name: "Close sidebar" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-detail-drawer]")).toHaveCount(0);
+    await expect(page).not.toHaveURL(/entity=/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-detail-panel");
+  });
+
+  test("below 1024 px: a named modal dialog, focus trapped, returns on close", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto("/?expand=true");
+    await page.waitForLoadState("networkidle");
+    const chip = page.getByRole("button", {
+      name: "View details for United Nations Children's Fund",
     });
+    const ga = page.getByRole("heading", {
+      level: 2,
+      name: /General Assembly/i,
+    });
+    const left = async () => (await ga.boundingBox())!.x;
+    const before = await left();
+    await chip.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "UNICEF" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute("aria-modal", "true");
-    // focus is inside, and Tab keeps it there
     expect(
       await dialog.evaluate((el) => el.contains(document.activeElement)),
     ).toBe(true);
@@ -114,10 +168,12 @@ test.describe("entity panel (package DetailDrawer)", () => {
     expect(
       await dialog.evaluate((el) => el.contains(document.activeElement)),
     ).toBe(true);
-    // the page behind is out of the accessibility tree
+    // the page behind is out of the accessibility tree, and does not shift
     await expect(
       page.getByRole("button", { name: /Expand all|Collapse all/ }),
     ).toHaveCount(0);
+    // (the scroll lock used to zero the body's side padding)
+    expect(await left()).toBe(before);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page).not.toHaveURL(/entity=/);
@@ -128,13 +184,102 @@ test.describe("entity panel (package DetailDrawer)", () => {
     page,
   }) => {
     await page.goto("/?entity=unicef&show=ceb");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("Governing body");
-    await expect(dialog.locator("[data-filter-lines=ceb]")).toBeVisible();
+    const panel = page.locator("[data-detail-drawer]");
+    await expect(panel).toContainText("Governing body");
+    await expect(panel.locator("[data-filter-lines=ceb]")).toBeVisible();
     await page.goto("/?entity=sanctions-committees");
-    await expect(page.getByRole("dialog").getByRole("note")).toContainText(
-      "This list is maintained on an external page.",
+    await expect(
+      page.locator("[data-detail-drawer]").getByRole("note"),
+    ).toContainText("This list is maintained on an external page.");
+  });
+
+  test("the share control copies the link and says so", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/?entity=unicef");
+    await page.getByRole("button", { name: "Copy link to clipboard" }).click();
+    await expect(page.getByRole("status")).toHaveText("Link copied!");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+      "entity=unicef",
     );
+  });
+});
+
+test.describe("home heading", () => {
+  test("the six principal organs: a group of their own, each a tile above its box", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const organs = page.getByRole("region", { name: "Principal organs" });
+    await expect(organs.locator("[data-organ-section]")).toHaveCount(6);
+    const other = page.getByRole("region", {
+      name: "Specialized agencies and related organizations",
+    });
+    await expect(other.locator("[data-organ-section]")).toHaveCount(2);
+    // at every width the organ's tile stands above its box
+    const ga = organs.locator("[data-organ-section='General Assembly']");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const tile = (await ga.getByRole("heading", { level: 2 }).boundingBox())!;
+      const box = (await ga
+        .getByRole("heading", { level: 3, name: /Subsidiary organs/i })
+        .boundingBox())!;
+      expect(tile.y + tile.height).toBeLessThan(box.y);
+    }
+  });
+
+  test("a title and a two-line intro, then the controls, which stick under the header", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Find your way around the UN system.",
+      }),
+    ).toBeVisible();
+    const intro = page.locator("main p").first();
+    await expect(intro).toContainText("The UN System Chart, made searchable");
+    // at most two lines on a desktop
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const lineHeight = await intro.evaluate((el) =>
+      parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect((await intro.boundingBox())!.height).toBeLessThanOrEqual(
+      2 * lineHeight + 1,
+    );
+    const bar = page.locator("[data-controls-bar]");
+    const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+    expect((await bar.boundingBox())!.y).toBeGreaterThan(h1!.y + h1!.height);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    const header = await page.getByRole("banner").boundingBox();
+    await expect
+      .poll(async () => Math.round((await bar.boundingBox())!.y))
+      .toBe(Math.round(header!.y + header!.height));
+  });
+});
+
+test.describe("chip clusters", () => {
+  test("WORLD BANK GROUP, IBRD, IDA and IFC stay on one line", async ({
+    page,
+  }) => {
+    for (const width of [1440, 1100, 800, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const tops = await Promise.all(
+        ["WORLD BANK GROUP", "IBRD", "IDA", "IFC"].map(async (name) => {
+          const chip = page
+            .getByRole("button")
+            .filter({ hasText: new RegExp(`^${name}$`) })
+            .first();
+          return (await chip.boundingBox())!.y;
+        }),
+      );
+      expect(new Set(tops.map(Math.round)).size, `at ${width}px`).toBe(1);
+    }
   });
 });
 
@@ -274,14 +419,9 @@ test.describe("staff data stays internal", () => {
     }
   });
 
-  test("the methodology lists the sources; it sends no one to the panel", async ({
-    page,
-  }) => {
+  test("the methodology sends no one to the panel", async ({ page }) => {
     await page.goto("/about/#methodology");
     const section = page.locator("section#methodology");
-    await expect(section).toContainText(
-      "the sources each view draws on are listed here",
-    );
     await expect(section).not.toContainText(/panel then gives/);
   });
 });

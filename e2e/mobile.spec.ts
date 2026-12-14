@@ -236,7 +236,7 @@ test("modal scrolls to its end and contains its overscroll", async ({
 
 test("modal closes by tapping the close button", async ({ page }) => {
   await page.goto("/?entity=unicef");
-  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  await page.getByRole("button", { name: "Close sidebar", exact: true }).tap();
   await expect(page.locator("div[class*='shadow-2xl']")).toHaveCount(0);
 });
 

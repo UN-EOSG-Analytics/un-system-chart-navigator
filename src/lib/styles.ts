@@ -13,6 +13,17 @@
 
 import { typography } from "@un-eosg/ui/typography";
 
+// ─── Keyboard focus ────────────────────────────────────────────────────────────
+
+/**
+ * Focus-visible ring of the package's Chip and Button (`@un-eosg/ui`): a
+ * `--spacing-focus-ring` (3px) ring in UN Blue at 50%, no offset. Keyboard
+ * focus only; a mouse click shows nothing. Elements without it get the global
+ * fallback in globals.css (the package's 2px UN Blue outline, 2px offset).
+ */
+export const focusRing =
+  "focus-visible:ring-(length:--spacing-focus-ring) focus-visible:ring-un-blue/50 focus-visible:outline-none";
+
 // ─── Application header (fixed top bar) ────────────────────────────────────
 
 export const appHeader = {
@@ -35,8 +46,10 @@ export const appFooter = {
 // ─── Filter controls bar (fixed below header) ───────────────────────────────
 
 export const filterControls = {
-  /** Outer fixed gradient bar */
-  bar: "fixed top-(--header-h) right-0 left-0 z-30 [view-transition-name:controls] bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Outer gradient bar: in the page flow after the title, then sticky
+   *  under the header. It bleeds into the page padding; its short faded bottom
+   *  has its own space, so at rest it covers no content */
+  bar: "sticky top-(--header-h) z-30 -mx-4 [view-transition-name:controls] bg-[linear-gradient(to_bottom,white_calc(100%-1.25rem),transparent)] px-4 pt-3 pb-5 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16",
   /** Inner flex row */
   inner:
     "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
@@ -65,9 +78,13 @@ export const filterControls = {
 // ─── Page layout ─────────────────────────────────────────────────────────────
 
 export const layout = {
-  /** The home page's main column: starts under the fixed header and controls */
+  /** The home page's main column: starts under the fixed header */
   homeMain:
-    "w-full grow pt-[calc(var(--header-h)+6.5rem)] pb-3 sm:pb-4 md:pb-5 lg:pt-[calc(var(--header-h)+5rem)] lg:pb-6 xl:pb-8",
+    "w-full grow pt-[calc(var(--header-h)+2rem)] pb-3 sm:pb-4 md:pb-5 md:pt-[calc(var(--header-h)+2.5rem)] lg:pb-6 xl:pb-8",
+  /** The home page's title and intro (as open.un.org's PageHeading) */
+  heading: "max-w-3xl",
+  title: "mb-2 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl",
+  intro: "text-base leading-relaxed text-gray-700",
   /** A text page's main column (About): under the fixed header */
   pageMain:
     "mx-auto w-full max-w-3xl flex-1 pt-[calc(var(--header-h)+2.5rem)] pb-16",
@@ -75,6 +92,14 @@ export const layout = {
   pagePadding: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Max-width centring container */
   maxWidth: "mx-auto w-full max-w-7xl",
+  /** The two groups of sections (principal organs; agencies and related
+   *  organizations), apart from each other */
+  groups: "space-y-10 sm:space-y-12",
+  /** A group's label, as the Chart's "PRINCIPAL ORGANS" */
+  groupHeading:
+    "text-sm font-bold tracking-wider text-gray-900 uppercase sm:text-base",
+  /** The line under a group's label */
+  groupNote: "mt-0.5 mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
   /** Vertical gap between principal organ sections */
   organSectionSpacing: "space-y-4 sm:space-y-5",
   /** Empty-state wrapper */
@@ -83,17 +108,6 @@ export const layout = {
   emptyStateText: "text-lg text-gray-500",
 };
 
-// ─── Keyboard focus ────────────────────────────────────────────────────────────
-
-/**
- * Focus-visible ring of the package's Chip and Button (`@un-eosg/ui`): a
- * `--spacing-focus-ring` (3px) ring in UN Blue at 50%, no offset. Keyboard
- * focus only; a mouse click shows nothing. Elements without it get the global
- * fallback in globals.css (the package's 2px UN Blue outline, 2px offset).
- */
-export const focusRing =
-  "focus-visible:ring-(length:--spacing-focus-ring) focus-visible:ring-un-blue/50 focus-visible:outline-none";
-
 // ─── Principal Organ section ──────────────────────────────────────────────────
 
 export const organSection = {
@@ -101,6 +115,18 @@ export const organSection = {
   wrapper: "animate-in fade-in slide-in-from-bottom-4",
   /** Clickable heading strip (border-color set inline via CSS var) */
   headingRow: `group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5 ${focusRing} focus-visible:ring-inset`,
+  /** A section: the organ's tile, then its box */
+  layout: "grid grid-cols-1 items-start gap-1.5",
+  /** A principal organ's own tile (fill and accent set inline), as the
+   *  Chart's left column */
+  organTile: "justify-self-start border-l-[6px] px-3 py-2",
+  /** The organ's name in its tile */
+  organName:
+    "text-sm leading-tight font-bold tracking-wide text-black uppercase sm:text-base",
+  /** A box's title ("SUBSIDIARY ORGANS", "SPECIALIZED AGENCIES"), as the
+   *  Chart's box labels */
+  boxTitle:
+    "text-sm leading-tight font-bold tracking-wider text-gray-800 uppercase sm:text-base",
   /** h2 — principal organ name (e.g. "General Assembly") */
   title:
     "text-base leading-tight font-bold tracking-normal text-black uppercase sm:text-[1.25rem] md:text-[1.45rem]",
@@ -141,8 +167,6 @@ export const footnoteMark = `ml-[0.1em] cursor-help rounded-sm text-[0.65em] fon
 export const headingDetails = {
   /** Inherits the heading's font, case and colour; reads as the heading text */
   button: `inline cursor-pointer touch-manipulation rounded-sm text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:underline ${focusRing}`,
-  /** Small "opens a panel" mark after the heading text */
-  icon: "ml-[0.2em] inline-block h-[0.85em] w-[0.85em] shrink-0 -translate-y-[0.1em] align-middle opacity-70",
 };
 
 // ─── Category section (h2 within a principal organ) ──────────────────────────
@@ -191,6 +215,12 @@ export const entityChip = {
     "inline-flex min-w-0 items-center gap-1.5 rounded-full transition-colors",
   /** Both placements of the body while one is hovered/focused or its sidebar is open */
   jointLinked: "bg-white outline-2 outline-un-blue",
+  /** The chip whose sidebar is open: a dark ring with a white gap, as the
+   *  package's selected treemap tile */
+  selected: "relative z-10 outline-2 outline-offset-2 outline-foreground",
+  /** A parent and its affiliated entities (WORLD BANK GROUP, IBRD, IDA, IFC):
+   *  one segmented bar that never breaks across lines */
+  cluster: "inline-flex shrink-0 whitespace-nowrap",
   /** Chip an unchecked filter would remove, while it is hovered or focused */
   dimmed: "opacity-50",
   /** Every chip: the hover preview fades (no jump) */
@@ -200,35 +230,61 @@ export const entityChip = {
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
 
 export const entityModal = {
-  /** The drawer (package DetailDrawer): its width, and a short slide-in */
+  /** The drawer (package DetailDrawer): its width as a modal drawer (below
+   *  1024 px) and a short slide-in. As a side panel it is full height, its
+   *  width --detail-panel-width (globals.css) */
   panel:
-    "duration-200 ease-out data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none sm:w-2/3 sm:min-w-100 md:w-1/2 lg:w-1/3 lg:min-w-125",
+    "duration-200 ease-out data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none sm:w-2/3 sm:min-w-100 md:w-1/2 data-[detail-drawer-layout=side]:shadow-none",
+  /** Key facts under the header: each at its natural width, side by side
+   *  while they fit (no half-width grid cells) */
+  facts: "flex flex-wrap gap-x-10 gap-y-4",
   /** The panel body (the package shell's one scroll container) */
-  scroll: "px-5 pt-5 pb-8 sm:px-7",
-  /** Small entity acronym label above a governing body's name */
-  acronym: `${typography.eyebrow} text-muted-foreground`,
-  /** Section headings inside the panel ("Overview", "Links", "Socials") */
+  scroll: "px-5 pt-5 pb-10 sm:px-6",
+  /** "Link copied!" under the share control (as open.un.org) */
+  copied:
+    "absolute end-0 top-full z-10 mt-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm whitespace-nowrap text-foreground shadow-lg",
+  /** The entity's logo, above its key facts */
+  logo: "h-10 w-auto max-w-40 sm:h-12",
+  /** Small entity acronym (governing bodies) */
+  acronym: typography.caption,
+  /** Section headings inside the panel ("Links", "Governing body") */
   subHeader: `${typography.subTitle} mb-3`,
-  /** Field label above a value ("Headquarters", "Principal Organ") */
+  /** Field label above a value (hidden Leadership block) */
   fieldLabel: `${typography.eyebrow} text-muted-foreground`,
   /** Pill badge (used for leadership level, tags) */
   badge:
     "inline-block rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground",
-  /** Clickable link row (website, socials, reports, etc.) */
+  /** A list of outbound links: rows split by hairlines */
+  linkList: "-mx-2 divide-y divide-border",
+  /** One outbound link row (website, reports, external list, …) */
   linkItem:
-    "-ms-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 ps-2 pe-3 text-un-blue-text transition-colors duration-200 hover:bg-accent",
+    "flex touch-manipulation items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 hover:bg-accent",
+  /** Its icon */
+  linkIcon: "shrink-0 text-un-blue-text",
+  /** Its label */
+  linkLabel: `${typography.body} min-w-0 font-medium text-un-blue-text`,
   /** Host shown after an outbound link's label (e.g. "www.un.org") */
   linkHost: `ms-auto shrink-0 ps-3 ${typography.caption}`,
+  /** Social profiles: compact links in one wrapping row */
+  socialList: "flex flex-wrap gap-2",
+  socialItem:
+    "inline-flex touch-manipulation items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors duration-150 hover:border-un-blue hover:text-un-blue-text",
   /** "On the chart" path line (organ › heading › category) */
   chartPath: `${typography.body} text-foreground`,
   /** Disclaimer beneath the outbound link(s) of an external list */
-  disclaimer: `rounded-lg border border-border bg-muted px-5 py-3 ${typography.body} text-foreground`,
-  /** One governing body inside the entity sidebar */
-  governingBody: "-ms-1 rounded-lg border border-border px-4 py-3",
+  disclaimer: `rounded-lg border border-border bg-muted px-4 py-3 ${typography.body} text-foreground`,
   /** Governing body name */
-  governingBodyName: "text-base leading-snug font-medium text-foreground",
+  governingBodyName: `${typography.body} font-medium text-foreground`,
   /** Sourced lines of the selected view in the sidebar */
   filterLines: `space-y-1.5 ${typography.body} text-foreground`,
+  /** The notes heading: an eyebrow, below the sections in weight */
+  notesHeading: `${typography.tableHeader} mb-2`,
+  /** The notes: small, muted, one per line */
+  notes: `list-disc space-y-1 ps-4 ${typography.caption}`,
+  /** The Chart's numbered notes, with the Chart's own numbers */
+  chartNotes: `space-y-1.5 ${typography.caption}`,
+  chartNote: "flex gap-2",
+  chartNoteNumber: "w-3 shrink-0 text-right font-medium tabular-nums",
   /** The panel's content: sections apart, a hairline between them (as the
    *  package's DetailSection) */
   body: "space-y-8 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-8",

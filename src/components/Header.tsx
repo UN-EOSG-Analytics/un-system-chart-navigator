@@ -32,7 +32,7 @@ export default function Header() {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className="contents">
+    <div ref={ref} className="contents" data-site-header="">
       <SiteHeader
         brand={siteChrome.brand}
         descriptor={siteChrome.descriptor}
@@ -42,6 +42,9 @@ export default function Header() {
         navItems={navItems}
         activeHref={pathname}
         currentHref={pathname}
+        // Opaque, as the controls row below it: one white surface, not a
+        // see-through bar over an opaque one
+        transparency="none"
         className={appHeader.bar}
         containerClassName={appHeader.inner}
       />

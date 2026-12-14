@@ -28,22 +28,32 @@ import {
   normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
+import { Maximize2, Minimize2 } from "lucide-react";
 import {
-  ExternalLink as ExternalLinkIcon,
-  Maximize2,
-  Minimize2,
-} from "lucide-react";
-import { KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
-import { getHeadingListPage, isShownOnMobile } from "@/lib/entities";
+  KeyboardEvent,
+  MouseEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  getHeadingListPage,
+  getOrganDetailsId,
+  getOrganDetailsSlug,
+  isShownOnMobile,
+} from "@/lib/entities";
 import HeadingDetailsButton from "./HeadingDetailsButton";
 import Footnote from "./Footnote";
 import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
-import { getClusterShape } from "./EntitiesContainer";
-import { useDimmed } from "./Filters";
+import { getClusterShape, groupClusters } from "./EntitiesContainer";
+import { useOpenEntitySlug } from "@/lib/useOpenEntity";
+import { FilterPreviewContext, useDimmed } from "./Filters";
+import { matchesFilter, type Show } from "@/lib/filters";
 import { JointPlacement } from "./JointHighlight";
-import { entityChip, organSection } from "@/lib/styles";
+import { entityChip, headingDetails, organSection } from "@/lib/styles";
 
 const placeholderEntityNames = new Set(
   placeholderEntities.map((entity) => entity.entity),
@@ -55,6 +65,8 @@ interface PrincipalOrganSectionProps {
   onEntityClick: (entitySlug: string) => void;
   showReviewBorders?: boolean;
   forceExpanded?: boolean;
+  /** The selected view (With staff, CEB members), or null for all */
+  show?: Show;
 }
 
 export default function PrincipalOrganSection({
@@ -63,6 +75,7 @@ export default function PrincipalOrganSection({
   onEntityClick,
   showReviewBorders = false,
   forceExpanded,
+  show = null,
 }: PrincipalOrganSectionProps) {
   const organConfig = principalOrganConfigs[groupKey];
   const groupLabel = organConfig?.label || groupKey;
@@ -70,7 +83,6 @@ export default function PrincipalOrganSection({
   const organTextColor = organConfig?.textColor || "text-black";
   const sectionHeading = organConfig?.sectionHeading || null;
   const sectionHeadingLink = organConfig?.sectionHeadingLink || null;
-  const labelLink = organConfig?.labelLink || null;
   // Headings whose link lists bodies open the sidebar (headingListPages)
   const titleListPage = getHeadingListPage(groupKey, "organ");
   const sectionListPage = getHeadingListPage(groupKey, "section");
@@ -156,6 +168,9 @@ export default function PrincipalOrganSection({
   });
 
   const isDimmed = useDimmed();
+  const preview = useContext(FilterPreviewContext);
+
+  const openSlug = useOpenEntitySlug();
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   // Chips glide between the preview row and their sections, and the box
@@ -181,6 +196,54 @@ export default function PrincipalOrganSection({
   const stopTogglePropagation = (event: MouseEvent<HTMLAnchorElement>) => {
     event.stopPropagation();
   };
+
+  // A principal organ shows its own tile; its box holds its subsidiary
+  // bodies. An organ with nothing under it (ICJ, Trusteeship Council, or one
+  // a view emptied) is the tile alone. A section that is not an organ is its
+  // box alone, titled with its name.
+  const isOrgan = organConfig?.principalOrgan === true;
+  // A view is about entries. An organ tile stands for the sidebar it opens:
+  // the ICJ's data entry, or the organ's own page (the Secretariat's carries
+  // the United Nations' CEB membership and its staff; the others none), so
+  // under a view (or its preview) the tile is dimmed unless that matches.
+  const tileId = getOrganDetailsId(groupKey);
+  const tileDimmed =
+    tileId !== null &&
+    ((show !== null && !matchesFilter(tileId, show)) ||
+      (preview !== null && isDimmed(tileId)));
+  const hasBox = !isOrgan || !headingOnly;
+  const collapsible = !headingOnly && !noCollapse;
+
+  // The organ's (or section's) name, with its footnote marks. It opens the
+  // organ's sidebar (no title links out); the tile is marked while it is open
+  const detailsSlug = getOrganDetailsSlug(groupKey);
+  const detailsOpen = detailsSlug !== null && openSlug === detailsSlug;
+  const titleNode = (footnoteFocusable: boolean) => (
+    <>
+      {detailsSlug ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onEntityClick(detailsSlug);
+          }}
+          aria-label={`View details for ${titleListPage?.entity_long ?? groupLabel}`}
+          aria-current={detailsOpen ? "true" : undefined}
+          className={cn(headingDetails.button, "font-bold text-black")}
+        >
+          {groupLabel}
+        </button>
+      ) : (
+        groupLabel
+      )}
+      {getCategoryFootnote(groupKey) && (
+        <Footnote
+          footnoteNumbers={getCategoryFootnote(groupKey)!}
+          focusable={footnoteFocusable}
+        />
+      )}
+    </>
+  );
 
   const getReviewBorderClass = (entity: Entity) =>
     showReviewBorders && entity.review_needed
@@ -223,235 +286,257 @@ export default function PrincipalOrganSection({
 
   return (
     <div
+      data-organ-section={groupKey}
       className={organSection.wrapper}
       style={{
         viewTransitionName: organTransitionName(groupKey),
         viewTransitionClass: "organ",
       }}
     >
-      <div
-        className="relative"
-        style={{
-          background: `linear-gradient(to bottom, color-mix(in srgb, ${getCssColorVar(organBgColor)} 15%, transparent), color-mix(in srgb, ${getCssColorVar(organBgColor)} 20%, transparent))`,
-        }}
-      >
-        {/* Principal Organ Heading */}
-        <div
-          role={headingOnly || noCollapse ? undefined : "button"}
-          tabIndex={headingOnly || noCollapse ? undefined : 0}
-          aria-controls={headingOnly || noCollapse ? undefined : contentId}
-          aria-expanded={headingOnly || noCollapse ? undefined : isExpanded}
-          onClick={headingOnly || noCollapse ? undefined : handleHeadingClick}
-          onKeyDown={
-            headingOnly || noCollapse ? undefined : handleHeadingKeyDown
-          }
-          title={
-            headingOnly || noCollapse
-              ? undefined
-              : isExpanded
-                ? "Click to collapse"
-                : "Click to expand"
-          }
-          className={`${organSection.headingRow}${headingOnly || noCollapse ? "" : "cursor-pointer"}`}
-          style={{
-            borderColor: borderColor,
-          }}
-        >
-          <div className="min-w-0 flex-1">
-            <h2 className={organSection.title}>
-              {titleListPage ? (
-                <HeadingDetailsButton
-                  page={titleListPage}
-                  onEntityClick={onEntityClick}
-                  className="font-bold text-black"
-                  iconClassName="h-[0.6em] w-[0.6em]"
-                >
-                  {groupLabel}
-                </HeadingDetailsButton>
-              ) : labelLink ? (
-                <ExternalLink
-                  href={labelLink}
-                  className="font-bold text-black hover:underline"
-                  icon={false}
-                  onClick={stopTogglePropagation}
-                >
-                  {groupLabel}
-                </ExternalLink>
-              ) : (
-                groupLabel
-              )}
-              {getCategoryFootnote(groupKey) && (
-                <Footnote
-                  footnoteNumbers={getCategoryFootnote(groupKey)!}
-                  focusable={headingOnly || noCollapse}
-                />
-              )}
-              {labelLink && (
-                <ExternalLinkIcon
-                  className="ml-[0.15em] inline-block h-[0.6em] w-[0.6em] shrink-0 -translate-y-[0.15em] align-middle"
-                  aria-hidden="true"
-                />
-              )}
-            </h2>
-            {sectionHeading && (
-              <h3 className={organSection.subtitle}>
-                {sectionListPage ? (
-                  <HeadingDetailsButton
-                    page={sectionListPage}
-                    onEntityClick={onEntityClick}
-                    organLabel={groupLabel}
-                    className="font-semibold text-gray-500"
-                  >
-                    {sectionHeading}
-                  </HeadingDetailsButton>
-                ) : sectionHeadingLink ? (
-                  <ExternalLink
-                    href={sectionHeadingLink}
-                    className="font-semibold text-gray-500 hover:underline"
-                    onClick={stopTogglePropagation}
-                  >
-                    {sectionHeading}
-                  </ExternalLink>
-                ) : (
-                  sectionHeading
-                )}
-              </h3>
-            )}
-          </div>
-
-          {!headingOnly && !noCollapse && (
-            <div className={organSection.collapseButtonWrapper}>
-              <div className={organSection.collapseButton}>
-                <span className="sr-only">
-                  {isExpanded ? "Collapse section" : "Expand section"}
-                </span>
-                {isExpanded ? (
-                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {!headingOnly && (
+      <div className={organSection.layout}>
+        {/* A principal organ: its own tile, in its colour (as the Chart's
+            left column), above its box. */}
+        {isOrgan ? (
           <div
-            id={contentId}
-            className={`${organSection.contentBorder} ${organSection.content}`}
-            style={{ borderColor: borderColor }}
+            className={cn(
+              organSection.organTile,
+              entityChip.fade,
+              tileDimmed && entityChip.dimmed,
+              detailsOpen && entityChip.selected,
+            )}
+            data-dimmed={tileDimmed ? "" : undefined}
+            style={{
+              background: getCssColorVar(organBgColor),
+              borderColor: borderColor,
+            }}
           >
-            {skipCategoryLayer || !hasDefinedCategories ? (
-              <div className={organSection.skipCategoryChipRow}>
-                {skipLayerEntities.map((entity, index) => {
-                  const { joinLeft, rounding } = getClusterShape(
-                    skipLayerEntities,
-                    index,
-                  );
-                  return (
-                    <EntityTooltip key={entity.entity} entity={entity}>
-                      <button
-                        ref={(el) => {
-                          if (el) chipRefs.current.set(entity.entity, el);
-                          else chipRefs.current.delete(entity.entity);
-                        }}
-                        type="button"
-                        onClick={() =>
-                          onEntityClick(createEntitySlug(entity.entity))
-                        }
-                        className={cn(
-                          organBgColor,
-                          organTextColor,
-                          entityChip.withBorder,
-                          rounding,
-                          joinLeft && "-ml-1 border-l-black/10 sm:-ml-1.5",
-                          getReviewBorderClass(entity),
-                          !isShownOnMobile(entity) && "hidden sm:block",
-                          entityChip.fade,
-                          isDimmed(entity.entity) && entityChip.dimmed,
-                        )}
-                        data-dimmed={isDimmed(entity.entity) ? "" : undefined}
-                        aria-label={`View details for ${entity.entity_long || entity.entity}`}
-                        style={{
-                          background: getCollapsedChipBackground(entity),
-                          viewTransitionName: chipTransitionName(
-                            entity.entity,
-                            groupKey,
-                          ),
-                        }}
-                      >
-                        {chipDisplayNames[entity.entity] ?? entity.entity}
-                      </button>
-                    </EntityTooltip>
-                  );
-                })}
+            <h2 className={organSection.organName}>{titleNode(true)}</h2>
+          </div>
+        ) : null}
+
+        {/* The box: the organ's subsidiary bodies (or, for a section that is
+            not an organ, its members) under the box's own title */}
+        {hasBox && (
+          <div
+            className="relative"
+            style={{
+              background: `linear-gradient(to bottom, color-mix(in srgb, ${getCssColorVar(organBgColor)} 15%, transparent), color-mix(in srgb, ${getCssColorVar(organBgColor)} 20%, transparent))`,
+            }}
+          >
+            <div
+              role={!collapsible ? undefined : "button"}
+              tabIndex={!collapsible ? undefined : 0}
+              aria-controls={!collapsible ? undefined : contentId}
+              aria-expanded={!collapsible ? undefined : isExpanded}
+              onClick={!collapsible ? undefined : handleHeadingClick}
+              onKeyDown={!collapsible ? undefined : handleHeadingKeyDown}
+              title={
+                !collapsible
+                  ? undefined
+                  : isExpanded
+                    ? "Click to collapse"
+                    : "Click to expand"
+              }
+              className={`${organSection.headingRow}${collapsible ? "cursor-pointer" : ""}`}
+              style={{
+                borderColor: borderColor,
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                {isOrgan ? (
+                  sectionHeading && (
+                    <h3 className={organSection.boxTitle}>
+                      {sectionListPage ? (
+                        <HeadingDetailsButton
+                          page={sectionListPage}
+                          onEntityClick={onEntityClick}
+                          organLabel={groupLabel}
+                          className="font-bold text-gray-800"
+                        >
+                          {sectionHeading}
+                        </HeadingDetailsButton>
+                      ) : sectionHeadingLink ? (
+                        <ExternalLink
+                          href={sectionHeadingLink}
+                          className="font-bold text-gray-800 hover:underline"
+                          onClick={stopTogglePropagation}
+                        >
+                          {sectionHeading}
+                        </ExternalLink>
+                      ) : (
+                        sectionHeading
+                      )}
+                    </h3>
+                  )
+                ) : (
+                  <h2 className={organSection.boxTitle}>
+                    {titleNode(!collapsible)}
+                  </h2>
+                )}
               </div>
-            ) : isExpanded ? (
-              <div className={organSection.categorySpacing}>
-                {sortedCategories.map((category) => (
-                  <CategorySection
-                    key={category}
-                    category={category}
-                    entities={categorizedEntities[category]}
-                    groupKey={groupKey}
-                    onEntityClick={onEntityClick}
-                    customBgColor={organBgColor}
-                    customTextColor={organTextColor}
-                    smallHeaders={smallCategoryHeaders}
-                    showReviewBorders={showReviewBorders}
-                    chipRefs={chipRefs}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className={organSection.collapsedChipRow}>
-                {collapsedPreviewEntities.map((entity) => {
-                  const joint = isJointPlacement(entity, groupKey);
-                  const chip = (
-                    <EntityTooltip key={entity.entity} entity={entity}>
-                      <button
-                        ref={(el) => {
-                          if (el) chipRefs.current.set(entity.entity, el);
-                          else chipRefs.current.delete(entity.entity);
-                        }}
-                        type="button"
-                        onClick={() =>
-                          onEntityClick(createEntitySlug(entity.entity))
-                        }
-                        className={cn(
-                          organBgColor,
-                          organTextColor,
-                          entityChip.withBorder,
-                          getReviewBorderClass(entity),
-                          !isShownOnMobile(entity) && "hidden sm:block",
-                          entityChip.fade,
-                          isDimmed(entity.entity) && entityChip.dimmed,
-                        )}
-                        data-dimmed={isDimmed(entity.entity) ? "" : undefined}
-                        aria-label={`View details for ${entity.entity_long || entity.entity}`}
-                        style={{
-                          background: getCollapsedChipBackground(entity),
-                          viewTransitionName: chipTransitionName(
-                            entity.entity,
-                            groupKey,
-                          ),
-                        }}
-                      >
-                        {entity.entity}
-                      </button>
-                    </EntityTooltip>
-                  );
-                  // A body shown under two organs: in the compact preview the
-                  // chip has no caption but still lights up with its other
-                  // placement (hover, focus, open sidebar)
-                  return joint ? (
-                    <JointPlacement key={entity.entity} id={entity.entity}>
-                      {chip}
-                    </JointPlacement>
-                  ) : (
-                    chip
-                  );
-                })}
+
+              {collapsible && (
+                <div className={organSection.collapseButtonWrapper}>
+                  <div className={organSection.collapseButton}>
+                    <span className="sr-only">
+                      {isExpanded ? "Collapse section" : "Expand section"}
+                    </span>
+                    {isExpanded ? (
+                      <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!headingOnly && (
+              <div
+                id={contentId}
+                className={`${organSection.contentBorder} ${organSection.content}`}
+                style={{ borderColor: borderColor }}
+              >
+                {skipCategoryLayer || !hasDefinedCategories ? (
+                  <div className={organSection.skipCategoryChipRow}>
+                    {groupClusters(skipLayerEntities).map((run) => {
+                      const chips = run.map(({ entity, index }) => {
+                        const { joinLeft, rounding } = getClusterShape(
+                          skipLayerEntities,
+                          index,
+                        );
+                        const slug = createEntitySlug(entity.entity);
+                        const selected = openSlug === slug;
+                        return (
+                          <EntityTooltip key={entity.entity} entity={entity}>
+                            <button
+                              ref={(el) => {
+                                if (el) chipRefs.current.set(entity.entity, el);
+                                else chipRefs.current.delete(entity.entity);
+                              }}
+                              type="button"
+                              onClick={() => onEntityClick(slug)}
+                              className={cn(
+                                organBgColor,
+                                organTextColor,
+                                entityChip.withBorder,
+                                rounding,
+                                joinLeft && "border-l-black/10",
+                                getReviewBorderClass(entity),
+                                !isShownOnMobile(entity) && "hidden sm:block",
+                                entityChip.fade,
+                                isDimmed(entity.entity) && entityChip.dimmed,
+                                selected && entityChip.selected,
+                              )}
+                              data-dimmed={
+                                isDimmed(entity.entity) ? "" : undefined
+                              }
+                              aria-current={selected ? "true" : undefined}
+                              aria-label={`View details for ${entity.entity_long || entity.entity}`}
+                              style={{
+                                background: getCollapsedChipBackground(entity),
+                                viewTransitionName: chipTransitionName(
+                                  entity.entity,
+                                  groupKey,
+                                ),
+                              }}
+                            >
+                              {chipDisplayNames[entity.entity] ?? entity.entity}
+                            </button>
+                          </EntityTooltip>
+                        );
+                      });
+                      // A parent and its affiliated entities: one bar that never
+                      // breaks across lines
+                      return run.length === 1 ? (
+                        chips[0]
+                      ) : (
+                        <span
+                          key={run[0].entity.entity}
+                          className={entityChip.cluster}
+                        >
+                          {chips}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : isExpanded ? (
+                  <div className={organSection.categorySpacing}>
+                    {sortedCategories.map((category) => (
+                      <CategorySection
+                        key={category}
+                        category={category}
+                        entities={categorizedEntities[category]}
+                        groupKey={groupKey}
+                        onEntityClick={onEntityClick}
+                        customBgColor={organBgColor}
+                        customTextColor={organTextColor}
+                        smallHeaders={smallCategoryHeaders}
+                        showReviewBorders={showReviewBorders}
+                        chipRefs={chipRefs}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className={organSection.collapsedChipRow}>
+                    {collapsedPreviewEntities.map((entity) => {
+                      const joint = isJointPlacement(entity, groupKey);
+                      const chip = (
+                        <EntityTooltip key={entity.entity} entity={entity}>
+                          <button
+                            ref={(el) => {
+                              if (el) chipRefs.current.set(entity.entity, el);
+                              else chipRefs.current.delete(entity.entity);
+                            }}
+                            type="button"
+                            onClick={() =>
+                              onEntityClick(createEntitySlug(entity.entity))
+                            }
+                            className={cn(
+                              organBgColor,
+                              organTextColor,
+                              entityChip.withBorder,
+                              getReviewBorderClass(entity),
+                              !isShownOnMobile(entity) && "hidden sm:block",
+                              entityChip.fade,
+                              isDimmed(entity.entity) && entityChip.dimmed,
+                              openSlug === createEntitySlug(entity.entity) &&
+                                entityChip.selected,
+                            )}
+                            data-dimmed={
+                              isDimmed(entity.entity) ? "" : undefined
+                            }
+                            aria-current={
+                              openSlug === createEntitySlug(entity.entity)
+                                ? "true"
+                                : undefined
+                            }
+                            aria-label={`View details for ${entity.entity_long || entity.entity}`}
+                            style={{
+                              background: getCollapsedChipBackground(entity),
+                              viewTransitionName: chipTransitionName(
+                                entity.entity,
+                                groupKey,
+                              ),
+                            }}
+                          >
+                            {entity.entity}
+                          </button>
+                        </EntityTooltip>
+                      );
+                      // A body shown under two organs: in the compact preview the
+                      // chip has no caption but still lights up with its other
+                      // placement (hover, focus, open sidebar)
+                      return joint ? (
+                        <JointPlacement key={entity.entity} id={entity.entity}>
+                          {chip}
+                        </JointPlacement>
+                      ) : (
+                        chip
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

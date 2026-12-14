@@ -4,10 +4,17 @@ import EntityLogo from "@/components/EntityLogo";
 import PrincipalOrganField, {
   getPrincipalOrganLabel,
 } from "@/components/PrincipalOrganField";
-import { externalListDisclaimer, featureFlags } from "@/lib/constants";
+import {
+  chipDisplayNames,
+  externalListDisclaimer,
+  footnoteDefinitions,
+  headingListPages,
+  featureFlags,
+} from "@/lib/constants";
 import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
 import {
   generateContributeUrl,
+  getSidebarNotes,
   getChartPlacement,
   getLinkHost,
 } from "@/lib/utils";
@@ -30,9 +37,9 @@ import {
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
 import { DetailDrawer } from "@un-eosg/ui/components/detail-drawer";
-import { DetailPanel } from "@un-eosg/ui/components/detail-panel";
+import { DetailField, DetailPanel } from "@un-eosg/ui/components/detail-panel";
 import { DetailPanelControls } from "@un-eosg/ui/components/detail-panel-controls";
-import { Check, Link2, X } from "lucide-react";
+import { Check, Share2, X } from "lucide-react";
 import { entityModal } from "@/lib/styles";
 import { FilterLines } from "./Filters";
 import type { Show } from "@/lib/filters";
@@ -73,6 +80,42 @@ interface EntityModalProps {
   loading: boolean;
   /** The selected view (`?show=staff|ceb`): show its sourced lines */
   show?: Show;
+}
+
+/**
+ * The Chart's numbered notes on this entry or heading (its marks, those of
+ * the section and heading it stands under, and those its data notes
+ * restate), with the Chart's numbers; then its other data notes.
+ */
+function ChartNotes({ entity }: { entity: Entity }) {
+  const { chart, own } = getSidebarNotes(getPlaceholder(entity) ?? entity);
+  return (
+    <>
+      {chart.length > 0 && (
+        <section>
+          <h3 className={entityModal.notesHeading}>Notes on the Chart</h3>
+          <ol className={entityModal.chartNotes}>
+            {chart.map((n) => (
+              <li key={n} className={entityModal.chartNote}>
+                <span className={entityModal.chartNoteNumber}>{n}</span>
+                <span>{footnoteDefinitions[n]}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {own.length > 0 && (
+        <section>
+          <h3 className={entityModal.notesHeading}>Notes</h3>
+          <ul className={entityModal.notes}>
+            {own.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
 }
 
 export default function EntityModal({
@@ -149,7 +192,7 @@ export default function EntityModal({
     return link ? link.startsWith("https") : false;
   };
 
-  // Reusable link component
+  // One outbound link: icon, label, and the host it leads to
   const LinkItem = ({
     href,
     icon: Icon,
@@ -159,15 +202,41 @@ export default function EntityModal({
     icon: React.ComponentType<{ size: number; className: string }>;
     label: string;
   }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={entityModal.linkItem}
-    >
-      <Icon size={18} className="shrink-0" />
-      <span className="text-base sm:text-lg">{label}</span>
-    </a>
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={entityModal.linkItem}
+      >
+        <Icon size={16} className={entityModal.linkIcon} />
+        <span className={entityModal.linkLabel}>{label}</span>
+        <span className={entityModal.linkHost}>{getLinkHost(href)}</span>
+      </a>
+    </li>
+  );
+
+  // A social profile: a compact icon-and-name link in a row
+  const SocialItem = ({
+    href,
+    icon: Icon,
+    label,
+  }: {
+    href: string;
+    icon: React.ComponentType<{ size: number; className: string }>;
+    label: string;
+  }) => (
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={entityModal.socialItem}
+      >
+        <Icon size={14} className="shrink-0" />
+        {label}
+      </a>
+    </li>
   );
 
   const LinkedinIcon = ({
@@ -215,17 +284,27 @@ export default function EntityModal({
     </svg>
   );
 
-  // The panel's eyebrow (abbreviation) and title
+  // As in the open.un.org panels: the abbreviation is the title, the full
+  // name sits under it. A list of bodies has no abbreviation: its name is
+  // the title.
   const placeholderOf = entity ? getPlaceholder(entity) : null;
-  const eyebrow =
-    entity && (!placeholderOf || placeholderOf.kind === "body")
-      ? entity.entity
-      : undefined;
+  const hasAcronym =
+    !!entity && (!placeholderOf || placeholderOf.kind === "body");
   const title = loading
     ? "Loading"
     : entity
-      ? (entity.entity_long ?? entity.entity)
+      ? hasAcronym
+        ? (chipDisplayNames[entity.entity] ?? entity.entity)
+        : (entity.entity_long ?? entity.entity)
       : "Entity Not Found";
+  const subtitle =
+    !loading &&
+    entity &&
+    hasAcronym &&
+    entity.entity_long &&
+    entity.entity_long !== title
+      ? entity.entity_long
+      : undefined;
 
   // Render body content based on state
   const renderBody = () => {
@@ -253,55 +332,65 @@ export default function EntityModal({
     const placeholder = getPlaceholder(entity);
     if (placeholder) {
       const isList = placeholder.kind === "list";
+      // An organ's or group's own sidebar: a line in place of the chart path
+      const fact = headingListPages.find(
+        (page) => page.entity === entity.entity,
+      )?.fact;
       return (
         <div className={entityModal.body}>
-          <div>
-            <SubHeader>Overview</SubHeader>
-            <div className="space-y-4">
-              <Field label={getPrincipalOrganLabel(entity.un_principal_organ)}>
+          {fact ? (
+            <dl className={entityModal.facts}>
+              <DetailField label="On the chart">
+                <p className={entityModal.chartPath}>{fact}</p>
+              </DetailField>
+            </dl>
+          ) : (
+            <dl className={entityModal.facts}>
+              <DetailField
+                label={
+                  getPrincipalOrganLabel(entity.un_principal_organ) ||
+                  "Principal organ"
+                }
+              >
                 <PrincipalOrganField
                   principalOrgan={entity.un_principal_organ}
                 />
-              </Field>
-              <Field label="On the chart">
+              </DetailField>
+              <DetailField label="On the chart">
                 {getChartPlacement(entity).map((path) => (
                   <p key={path.join("|")} className={entityModal.chartPath}>
                     {path.join(" › ")}
                   </p>
                 ))}
-              </Field>
-            </div>
-          </div>
+              </DetailField>
+            </dl>
+          )}
           <FilterLines
             id={entity.entity}
             show={show}
             heading={(t) => <SubHeader>{t}</SubHeader>}
           />
-          <div>
-            <SubHeader>{isList ? "External list" : "Links"}</SubHeader>
-            <div className="space-y-0.5">
-              {placeholder.links.map((link) => (
-                <a
-                  key={link.url}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={entityModal.linkItem}
-                >
-                  <ExternalLinkIcon size={18} className="shrink-0" />
-                  <span className="text-base sm:text-lg">{link.label}</span>
-                  <span className={entityModal.linkHost}>
-                    {getLinkHost(link.url)}
-                  </span>
-                </a>
-              ))}
-            </div>
-            {isList && (
-              <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
-                {externalListDisclaimer}
-              </p>
-            )}
-          </div>
+          {placeholder.links.length > 0 && (
+            <section>
+              <SubHeader>{isList ? "External list" : "Links"}</SubHeader>
+              <ul className={entityModal.linkList}>
+                {placeholder.links.map((link) => (
+                  <LinkItem
+                    key={link.url}
+                    href={link.url}
+                    icon={ExternalLinkIcon}
+                    label={link.label}
+                  />
+                ))}
+              </ul>
+              {isList && (
+                <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
+                  {externalListDisclaimer}
+                </p>
+              )}
+            </section>
+          )}
+          <ChartNotes entity={entity} />
         </div>
       );
     }
@@ -311,45 +400,32 @@ export default function EntityModal({
     // Full entity content - only if entity exists
     return (
       <div className={entityModal.body}>
-        {/* Logo */}
-        {entity!.entity_logo_available && (
-          <EntityLogo
-            entityName={entity!.entity}
-            entityLong={entity!.entity_long ?? undefined}
-            className="h-12 w-auto max-w-48 sm:h-14 lg:h-16"
-          />
-        )}
-
-        {/* Description */}
-        {/* Temporarily hidden
-        {entity!.entity_description && (
-          <div>
-            <p className="text-sm leading-relaxed text-gray-700 sm:text-base">
-              {entity!.entity_description}
-            </p>
-          </div>
-        )}
-        */}
-
-        {/* Basic Info */}
-        <div>
-          <SubHeader>Overview</SubHeader>
-          <div className="space-y-4">
-            {/* Principal Organ(s) */}
-            <Field label={getPrincipalOrganLabel(entity!.un_principal_organ)}>
+        {/* Logo and key facts, directly under the panel header */}
+        <div className="space-y-5">
+          {entity!.entity_logo_available && (
+            <EntityLogo
+              entityName={entity!.entity}
+              entityLong={entity!.entity_long ?? undefined}
+              className={entityModal.logo}
+            />
+          )}
+          <dl className={entityModal.facts}>
+            <DetailField
+              label={
+                getPrincipalOrganLabel(entity!.un_principal_organ) ||
+                "Principal organ"
+              }
+            >
               <PrincipalOrganField
                 principalOrgan={entity!.un_principal_organ}
               />
-            </Field>
-            {/* Headquarters */}
+            </DetailField>
             {entity!.entity_headquarters && (
-              <Field label="Headquarters">
-                <span className="text-sm text-gray-900">
-                  {entity!.entity_headquarters}
-                </span>
-              </Field>
+              <DetailField label="Headquarters">
+                {entity!.entity_headquarters}
+              </DetailField>
             )}
-          </div>
+          </dl>
         </div>
 
         <FilterLines
@@ -360,35 +436,30 @@ export default function EntityModal({
 
         {/* Governing bodies — shown here instead of as entries of their own */}
         {governing.length > 0 && (
-          <div>
+          <section>
             <SubHeader>
               {governing.length === 1 ? "Governing body" : "Governing bodies"}
             </SubHeader>
-            <ul className="space-y-2">
+            <ul className="space-y-4">
               {governing.map((body) => (
-                <li key={body.entity} className={entityModal.governingBody}>
-                  <span className={entityModal.acronym}>{body.entity}</span>
+                <li key={body.entity}>
                   <p className={entityModal.governingBodyName}>
                     {body.entity_long}
                   </p>
+                  <p className={entityModal.acronym}>{body.entity}</p>
                   {isValidLink(body.entity_link) && (
-                    <a
-                      href={body.entity_link!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${entityModal.linkItem} mt-1`}
-                    >
-                      <Globe size={18} className="shrink-0" />
-                      <span className="text-sm sm:text-base">Website</span>
-                      <span className={entityModal.linkHost}>
-                        {getLinkHost(body.entity_link!)}
-                      </span>
-                    </a>
+                    <ul className={`mt-1 ${entityModal.linkList}`}>
+                      <LinkItem
+                        href={body.entity_link!}
+                        icon={Globe}
+                        label="Website"
+                      />
+                    </ul>
                   )}
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         )}
 
         {/* Leadership — hidden, do not remove */}
@@ -527,9 +598,9 @@ export default function EntityModal({
           }
 
           return (
-            <div>
+            <section>
               <SubHeader>Links</SubHeader>
-              <div className="space-y-0.5">
+              <ul className={entityModal.linkList}>
                 {/* Website */}
                 {isValidLink(entity!.entity_link) && (
                   <LinkItem
@@ -654,8 +725,8 @@ export default function EntityModal({
                     label="Careers"
                   />
                 )}
-              </div>
-            </div>
+              </ul>
+            </section>
           );
         })()}
 
@@ -671,12 +742,12 @@ export default function EntityModal({
           }
 
           return (
-            <div>
+            <section>
               <SubHeader>Socials</SubHeader>
-              <div className="space-y-0.5">
+              <ul className={entityModal.socialList}>
                 {/* LinkedIn */}
                 {isValidLink(entity!.socials_linkedin) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_linkedin!}
                     icon={LinkedinIcon}
                     label="LinkedIn"
@@ -685,29 +756,29 @@ export default function EntityModal({
 
                 {/* X (formerly Twitter) */}
                 {isValidLink(entity!.socials_twitter) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_twitter!}
                     icon={XTwitterIcon}
-                    label="X (formerly Twitter)"
+                    label="X"
                   />
                 )}
 
                 {/* Instagram */}
                 {isValidLink(entity!.socials_instagram) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_instagram!}
                     icon={InstagramIcon}
                     label="Instagram"
                   />
                 )}
-              </div>
-            </div>
+              </ul>
+            </section>
           );
         })()}
 
         {featureFlags.contribute && (
-          <div className="mt-8 mr-2 -ml-1 rounded-lg border border-gray-200 bg-gray-50 px-5 py-3">
-            <p className="text-sm leading-relaxed text-gray-700">
+          <div className={entityModal.disclaimer}>
+            <p>
               Notice something incorrect or have information to add?{" "}
               <a
                 href={generateContributeUrl(entity!)}
@@ -721,37 +792,22 @@ export default function EntityModal({
           </div>
         )}
 
-        {/* Footnotes */}
-        {entity!.entity_footnotes && entity!.entity_footnotes.trim() !== "" && (
-          <div className="mt-6 border-t border-gray-100 pt-2">
-            <div className="mb-1 text-xs font-medium tracking-wider text-gray-400 uppercase">
-              Notes
-            </div>
-            <div className="ml-1.5 space-y-0.5 text-xs leading-snug text-gray-500">
-              {entity!.entity_footnotes
-                .split("\n")
-                .filter((line) => line.trim())
-                .map((line, index) => (
-                  <div key={index} className="flex items-start">
-                    <span className="mr-2 shrink-0 text-gray-400">•</span>
-                    <span>{line.replace(/^-\s*/, "").trim()}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
+        <ChartNotes entity={entity!} />
       </div>
     );
   };
 
-  // The shared detail drawer (a Radix modal dialog: focus moves in, is
-  // trapped, and returns to the chip on close; Escape, the overlay and a
-  // swipe to the right close it) holding the shared detail panel shell
+  // The shared detail drawer, in its responsive layout: from 1024 px a side
+  // panel below the header (no overlay; the page makes room, the chart stays
+  // usable, and another chip switches the panel), below that a modal drawer
+  // (focus trapped; Escape, the overlay and a swipe to the right close it).
   return (
     <DetailDrawer
+      layout="responsive"
       titleId={titleId}
       onClose={onClose}
       swipeToClose
+      returnFocusLabel="Back to chart"
       aria-busy={loading || undefined}
       className={entityModal.panel}
     >
@@ -759,29 +815,42 @@ export default function EntityModal({
         <DetailPanel
           title={title}
           titleId={titleId}
-          eyebrow={eyebrow}
+          subtitle={subtitle}
           bodyClassName={entityModal.scroll}
           controls={
-            <DetailPanelControls
-              share={
-                entity
-                  ? {
-                      label: copied ? "Link copied" : "Copy link to entity",
-                      onClick: copyLink,
-                      icon: copied ? (
-                        <Check aria-hidden className="size-4" />
-                      ) : (
-                        <Link2 aria-hidden className="size-4" />
-                      ),
-                    }
-                  : undefined
-              }
-              close={{
-                label: "Close",
-                onClick: onClose,
-                icon: <X aria-hidden className="size-4" />,
-              }}
-            />
+            <div className="relative">
+              <DetailPanelControls
+                share={
+                  entity
+                    ? {
+                        label: copied
+                          ? "Link copied!"
+                          : "Copy link to clipboard",
+                        onClick: copyLink,
+                        icon: copied ? (
+                          <Check aria-hidden className="size-4" />
+                        ) : (
+                          <Share2 aria-hidden className="size-4" />
+                        ),
+                      }
+                    : undefined
+                }
+                resize={{
+                  expandLabel: "Expand to full width",
+                  collapseLabel: "Restore sidebar width",
+                }}
+                close={{
+                  label: "Close sidebar",
+                  onClick: onClose,
+                  icon: <X aria-hidden className="size-4" />,
+                }}
+              />
+              {copied && (
+                <span role="status" className={entityModal.copied}>
+                  Link copied!
+                </span>
+              )}
+            </div>
           }
         >
           {renderBody()}

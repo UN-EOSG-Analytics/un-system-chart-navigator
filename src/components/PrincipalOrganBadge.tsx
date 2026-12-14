@@ -1,102 +1,53 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { principalOrganConfigs } from "@/lib/constants";
-import { ExternalLink } from "lucide-react";
+import { getOrganDetailsSlug } from "@/lib/entities";
+import { focusRing } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 interface PrincipalOrganBadgeProps {
   organ: string;
   className?: string;
 }
 
-// Mapping of UN Principal Organs to their official URLs
-const PRINCIPAL_ORGAN_URLS: Record<string, string> = {
-  // General Assembly
-  "General Assembly (GA)": "https://www.un.org/ga/",
-
-  // Security Council
-  "Security Council (SC)": "https://www.un.org/securitycouncil/",
-
-  // Economic and Social Council
-  "Economic and Social Council (ECOSOC)": "https://ecosoc.un.org/",
-
-  // International Court of Justice
-  "International Court of Justice (ICJ)": "https://www.icj-cij.org/",
-
-  // Secretariat
-  Secretariat: "https://www.un.org/about-us/secretariat",
-
-  // Note: 'Other' and null/NaN values will not have clickable links
-};
-
 /**
- * Finds the best matching URL for a given organ name
- * Uses exact match first, then fallback to partial matching
+ * An organ's name in its colour, in a sidebar. It opens the organ's own
+ * sidebar (as its tile on the chart does); it does not link out.
  */
-function getOrganUrl(organ: string): string | null {
-  // Exact match
-  if (PRINCIPAL_ORGAN_URLS[organ]) {
-    return PRINCIPAL_ORGAN_URLS[organ];
-  }
-
-  // Partial match - find if the organ contains any of the known keys
-  const organLower = organ.toLowerCase();
-  for (const [key, url] of Object.entries(PRINCIPAL_ORGAN_URLS)) {
-    if (
-      organLower.includes(key.toLowerCase()) ||
-      key.toLowerCase().includes(organLower)
-    ) {
-      return url;
-    }
-  }
-
-  return null;
-}
-
 export default function PrincipalOrganBadge({
   organ,
   className = "",
 }: PrincipalOrganBadgeProps) {
-  const url = getOrganUrl(organ);
-  const isClickable = Boolean(url);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const slug = getOrganDetailsSlug(organ);
+  const current = searchParams.get("entity")?.toLowerCase() === slug;
 
-  // Get colors from principal organ config
-  const organConfig = principalOrganConfigs[organ];
-  const bgColor = organConfig?.bgColor || "bg-gray-100";
-
-  const badgeClasses = `
-        inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-normal text-gray-700
-        ${bgColor}
-        ${
-          isClickable
-            ? "hover:opacity-75 cursor-pointer transition-all duration-200"
-            : ""
-        }
-        ${className}
-    `.trim();
-
-  const content = (
-    <>
-      {organ}
-      {isClickable && <ExternalLink className="h-3 w-3" />}
-    </>
+  const badgeClasses = cn(
+    "inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-normal text-gray-700",
+    principalOrganConfigs[organ]?.bgColor || "bg-gray-100",
+    className,
   );
 
-  if (isClickable && url) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={badgeClasses}
-        title={`Visit ${organ} website`}
-      >
-        {content}
-      </a>
-    );
-  }
+  if (!slug || current) return <span className={badgeClasses}>{organ}</span>;
 
-  return <span className={badgeClasses}>{content}</span>;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("entity", slug);
+        router.replace(`/?${params.toString()}`, { scroll: false });
+      }}
+      aria-label={`View details for ${principalOrganConfigs[organ]?.label ?? organ}`}
+      className={cn(
+        badgeClasses,
+        focusRing,
+        "cursor-pointer transition-[filter] duration-150 hover:brightness-95",
+      )}
+    >
+      {organ}
+    </button>
+  );
 }
-
-// Export the URL mapping for easy editing
-export { PRINCIPAL_ORGAN_URLS };

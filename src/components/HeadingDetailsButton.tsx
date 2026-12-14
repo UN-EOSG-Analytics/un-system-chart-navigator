@@ -1,7 +1,6 @@
 import { HeadingListPage } from "@/lib/constants";
 import { headingDetails } from "@/lib/styles";
 import { cn, createEntitySlug } from "@/lib/utils";
-import { PanelRight } from "lucide-react";
 import { ReactNode } from "react";
 
 interface HeadingDetailsButtonProps {
@@ -10,7 +9,6 @@ interface HeadingDetailsButtonProps {
   /** Organ label, added to the accessible name of a box or category heading */
   organLabel?: string;
   className?: string;
-  iconClassName?: string;
   children: ReactNode;
 }
 
@@ -24,7 +22,6 @@ export default function HeadingDetailsButton({
   onEntityClick,
   organLabel,
   className,
-  iconClassName,
   children,
 }: HeadingDetailsButtonProps) {
   const name =
@@ -42,10 +39,6 @@ export default function HeadingDetailsButton({
       className={cn(headingDetails.button, className)}
     >
       {children}
-      <PanelRight
-        className={cn(headingDetails.icon, iconClassName)}
-        aria-hidden="true"
-      />
     </button>
   );
 }

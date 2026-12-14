@@ -32,12 +32,15 @@ describe("CEB members (src/data/ceb-members.json)", () => {
     );
   });
 
-  it("marks 30 entries, each an entry of this version", () => {
+  it("marks 30 entries, each an entry of this version, and the Secretariat's tile", () => {
     const members = Object.keys(cebData.members);
-    expect(members).toHaveLength(30);
+    expect(members).toHaveLength(31);
+    // the member "UN" is the Secretariat (CEB code lists); its organ tile
+    expect((cebData.members as Record<string, string>).Secretariat).toBe("UN");
     const all = new Set([
       ...pdfList.entries.map((e) => e.id),
       ...pdfList.placeholders.map((p) => p.id),
+      "Secretariat",
     ]);
     for (const id of members) expect(all.has(id), id).toBe(true);
   });
@@ -131,6 +134,13 @@ describe("view control (?show=)", () => {
       (id) => matchesShow(id, "ceb") && !matchesShow(id, "staff"),
     );
     expect(outside).toEqual([]);
+    // the Secretariat's tile too: a CEB member (as "UN") with staff
+    expect(matchesShow("Secretariat", "ceb")).toBe(true);
+    expect(matchesShow("Secretariat", "staff")).toBe(true);
+    for (const page of ["GA", "SC", "ECOSOC", "Trusteeship Council"])
+      expect(matchesShow(page, "ceb") || matchesShow(page, "staff"), page).toBe(
+        false,
+      );
   });
 
   it("labels the control, the status and the CEB note", () => {
@@ -152,7 +162,7 @@ describe("view control (?show=)", () => {
       "Showing 30 of 132 entries. Each entry’s panel gives the source.",
     );
     expect(filterNotes.ceb).toBe(
-      "The United Nations is a member as a whole; its departments and offices are not listed separately.",
+      "The United Nations is a member through its Secretariat, as a whole; the Secretariat's departments and offices are not listed separately.",
     );
     expect(filterNotes.staff).toBeUndefined();
   });

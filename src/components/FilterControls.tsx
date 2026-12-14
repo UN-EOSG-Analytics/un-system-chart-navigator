@@ -41,7 +41,7 @@ export default function FilterControls({
   }, []);
 
   return (
-    <div className={filterControls.bar}>
+    <div className={filterControls.bar} data-controls-bar="">
       {/* The row is built from @un-eosg/ui controls, which keep their
           focus-visible rings (globals.css) */}
       <div className={filterControls.inner}>

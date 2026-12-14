@@ -21,18 +21,19 @@ const states = () => {
 };
 
 describe("staff or expenses reported (src/data/staff-marks.json)", () => {
-  it("has a record for every entry and placeholder of this version", () => {
+  it("has a record for every entry and placeholder of this version, and the Secretariat's tile", () => {
     const ids = [
       ...pdfList.entries.map((e) => e.id),
       ...pdfList.placeholders.map((p) => p.id),
+      "Secretariat",
     ];
     expect(getStaffMarkIds().sort()).toEqual([...ids].sort());
     for (const entity of getAllEntities())
       expect(getStaffMarkIds()).toContain(entity.entity);
   });
 
-  it("counts: 97 marked, 29 not, 6 neither", () => {
-    expect(states()).toEqual({ marked: 97, not: 29, neither: 6 });
+  it("counts: 98 marked (97 entries and the Secretariat), 29 not, 6 neither", () => {
+    expect(states()).toEqual({ marked: 98, not: 29, neither: 6 });
   });
 
   it("gives every marked or unmarked entry a sourced line, and none to neither", () => {
@@ -98,8 +99,11 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
       /list card/i.test(p.note ?? ""),
     ))
       expect(getStaffMark(p.id).state).toBe("neither");
+    // headings and organ pages, except the Secretariat's (its own state)
     for (const page of headingListPages)
-      expect(getStaffMark(page.entity).state).toBe("neither");
+      expect(getStaffMark(page.entity).state, page.entity).toBe(
+        page.entity === "Secretariat" ? "marked" : "neither",
+      );
   });
 
   it("names its generator", () => {

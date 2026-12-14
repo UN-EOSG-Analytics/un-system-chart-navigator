@@ -17,6 +17,7 @@ import { entityChip } from "@/lib/styles";
 import { isJointPlacement } from "@/lib/utils";
 import { useDimmed } from "./Filters";
 import { JointPlacement } from "./JointHighlight";
+import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 
 interface EntityGridProps {
   entities: Entity[];
@@ -98,6 +99,23 @@ export function getClusterShape(entities: Entity[], index: number) {
   return { joinLeft, rounding };
 }
 
+/**
+ * The row split into runs: a parent entity and its affiliated children form
+ * one run (rendered as one unbreakable bar), every other chip its own.
+ * Items keep their index in the row, for `getClusterShape`.
+ */
+export function groupClusters<T extends Entity>(
+  entities: T[],
+): { entity: T; index: number }[][] {
+  const runs: { entity: T; index: number }[][] = [];
+  entities.forEach((entity, index) => {
+    if (index > 0 && sameCluster(entities[index - 1], entity))
+      runs[runs.length - 1].push({ entity, index });
+    else runs.push([{ entity, index }]);
+  });
+  return runs;
+}
+
 export default function EntityContainer({
   entities,
   onEntityClick,
@@ -108,63 +126,79 @@ export default function EntityContainer({
   groupKey,
 }: EntityGridProps) {
   const isDimmed = useDimmed();
+  const openSlug = useOpenEntitySlug();
+
+  const renderChip = (entity: Entity, index: number) => {
+    // A parent entity and its affiliated children render as one connected
+    // segmented bar: square the touching edges and divide with a hairline,
+    // so they read as related rather than standalone chips.
+    const { joinLeft, rounding } = getClusterShape(entities, index);
+
+    const joint = groupKey ? isJointPlacement(entity, groupKey) : false;
+    const label = entity.entity_long || entity.entity;
+    const dimmed = isDimmed(entity.entity);
+    const slug = createEntitySlug(entity.entity);
+    const selected = openSlug === slug;
+
+    const chip = (
+      <EntityTooltip key={entity.entity} entity={entity}>
+        <button
+          ref={(el) => {
+            if (el) chipRefs?.current.set(entity.entity, el);
+            else chipRefs?.current.delete(entity.entity);
+          }}
+          type="button"
+          onClick={() => onEntityClick(slug)}
+          className={cn(
+            customBgColor,
+            customTextColor,
+            entityChip.base,
+            rounding,
+            joinLeft && "border-l border-black/10",
+            showReviewBorders &&
+              entity.review_needed &&
+              "outline-2 outline-red-600",
+            entityChip.fade,
+            dimmed && entityChip.dimmed,
+            selected && entityChip.selected,
+          )}
+          data-dimmed={dimmed ? "" : undefined}
+          aria-current={selected ? "true" : undefined}
+          aria-label={`View details for ${label}`}
+          style={{
+            background: getChipBackground(entity, customBgColor),
+            viewTransitionName: chipTransitionName(
+              entity.entity,
+              groupKey ?? "",
+            ),
+          }}
+        >
+          {chipDisplayNames[entity.entity] ?? entity.entity}
+        </button>
+      </EntityTooltip>
+    );
+
+    if (!joint) return chip;
+    // A body the chart places under two principal organs (PBC, HLPF): its
+    // placements light up together (hover, focus, open sidebar).
+    return (
+      <JointPlacement key={entity.entity} id={entity.entity}>
+        {chip}
+      </JointPlacement>
+    );
+  };
+
   return (
     <div className={entityChip.container}>
-      {entities.map((entity, index) => {
-        // A parent entity and its affiliated children render as one connected
-        // segmented bar: square the touching edges, cancel the gap, and divide
-        // with a hairline so they read as related rather than standalone chips.
-        const { joinLeft, rounding } = getClusterShape(entities, index);
-
-        const joint = groupKey ? isJointPlacement(entity, groupKey) : false;
-        const label = entity.entity_long || entity.entity;
-        const dimmed = isDimmed(entity.entity);
-
-        const chip = (
-          <EntityTooltip key={entity.entity} entity={entity}>
-            <button
-              ref={(el) => {
-                if (el) chipRefs?.current.set(entity.entity, el);
-                else chipRefs?.current.delete(entity.entity);
-              }}
-              type="button"
-              onClick={() => onEntityClick(createEntitySlug(entity.entity))}
-              className={cn(
-                customBgColor,
-                customTextColor,
-                entityChip.base,
-                rounding,
-                joinLeft && "-ml-1 border-l border-black/10 sm:-ml-1.5",
-                showReviewBorders &&
-                  entity.review_needed &&
-                  "outline-2 outline-red-600",
-                entityChip.fade,
-                dimmed && entityChip.dimmed,
-              )}
-              data-dimmed={dimmed ? "" : undefined}
-              aria-label={`View details for ${label}`}
-              style={{
-                background: getChipBackground(entity, customBgColor),
-                viewTransitionName: chipTransitionName(
-                  entity.entity,
-                  groupKey ?? "",
-                ),
-              }}
-            >
-              {chipDisplayNames[entity.entity] ?? entity.entity}
-            </button>
-          </EntityTooltip>
-        );
-
-        if (!joint) return chip;
-        // A body the chart places under two principal organs (PBC, HLPF): its
-        // placements light up together (hover, focus, open sidebar).
-        return (
-          <JointPlacement key={entity.entity} id={entity.entity}>
-            {chip}
-          </JointPlacement>
-        );
-      })}
+      {groupClusters(entities).map((run) =>
+        run.length === 1 ? (
+          renderChip(run[0].entity, run[0].index)
+        ) : (
+          <span key={run[0].entity.entity} className={entityChip.cluster}>
+            {run.map(({ entity, index }) => renderChip(entity, index))}
+          </span>
+        ),
+      )}
     </div>
   );
 }

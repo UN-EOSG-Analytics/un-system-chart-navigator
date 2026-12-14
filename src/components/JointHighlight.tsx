@@ -1,9 +1,9 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { cn, createEntitySlug } from "@/lib/utils";
 import { entityChip } from "@/lib/styles";
+import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 
 /**
  * Linked highlight of a body shown under two principal organs (PBC, HLPF):
@@ -31,7 +31,7 @@ export function JointHighlightProvider({
 /** Highlight state and handlers for the placements of one body. */
 export function useJointHighlight(id: string) {
   const { active, setActive } = useContext(JointHighlightContext);
-  const openSlug = useSearchParams().get("entity");
+  const openSlug = useOpenEntitySlug();
   const on =
     active === id || (openSlug !== null && openSlug === createEntitySlug(id));
   const enter = () => setActive(id);
