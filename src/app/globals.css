@@ -1,54 +1,64 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Shared EOSG design tokens (colours, type scale, emblem geometry); the
+   header, footer and entity panel come from the same package. */
+@import "@un-eosg/ui/theme.css";
 
-@theme {
-  /* Custom color palette */
-  --color-un-blue: #009edb;
-
-  --color-trout: #495057;
-  --color-shuttle-gray: #596b7d;
-  --color-camouflage-green: #7d8471;
-  --color-pale-oyster: #9b8b7a;
-  --color-au-chico: #a0665c;
-  --color-smoky: #6c5b7b;
-  --color-un-red: #a0665c;
-  --color-faded-jade: #4a7c7e;
-  --color-un-gray: #d7d1ca;
-
-  --color-un-system-yellow: #fce281;
-  --color-un-system-purple: #d3b6d7;
-  --color-un-system-green: #d1e39b;
-  --color-un-system-red: #fdc99b;
-  --color-un-system-blue: #c7e1f5;
-  --color-un-system-brown: #e5ceaa;
-  --color-un-system-gray: #ededee;
+/* The site's organ colours: the System Chart palette, which @un-eosg/ui
+   carries namespaced as `syschart-*`. The `un-system-*` names stay so
+   `principalOrganConfigs` and the classes built from it keep working; static,
+   since they are also read at runtime (getCssColorVar). UN Blue and the UN80
+   working palette come from the package. */
+@theme static {
+  --color-un-system-yellow: var(--color-syschart-yellow);
+  --color-un-system-yellow-dark: var(--color-syschart-yellow-dark);
+  --color-un-system-purple: var(--color-syschart-purple);
+  --color-un-system-purple-dark: var(--color-syschart-purple-dark);
+  --color-un-system-green: var(--color-syschart-green);
+  --color-un-system-green-dark: var(--color-syschart-green-dark);
+  --color-un-system-red: var(--color-syschart-red);
+  --color-un-system-red-dark: var(--color-syschart-red-dark);
+  --color-un-system-blue: var(--color-syschart-blue);
+  --color-un-system-blue-dark: var(--color-syschart-blue-dark);
+  --color-un-system-brown: var(--color-syschart-brown);
+  --color-un-system-brown-dark: var(--color-syschart-brown-dark);
+  --color-un-system-gray: var(--color-syschart-gray);
+  --color-un-system-gray-dark: var(--color-syschart-gray-dark);
 }
 
 :root {
-  --background: white;
-  --foreground: black;
-
-  /* UN System colors - also exposed as CSS variables for runtime use */
-  --color-un-system-yellow: #fce281;
-  --color-un-system-yellow-dark: #d7aa17;
-  --color-un-system-purple: #d3b6d7;
-  --color-un-system-purple-dark: #b17fb8;
-  --color-un-system-green: #d1e39b;
-  --color-un-system-green-dark: #72bf44;
-  --color-un-system-red: #fdc99b;
-  --color-un-system-red-dark: #f58220;
-  --color-un-system-blue: #c7e1f5;
-  --color-un-system-blue-dark: #4aace1;
-  --color-un-system-brown: #e5ceaa;
-  --color-un-system-brown-dark: #c08a32;
-
-  --color-un-system-gray: #ededee;
-  --color-un-system-gray-dark: #d1d3d4;
+  --background: var(--color-un-white);
+  --foreground: var(--color-un-black);
 }
 
+/* Height of the fixed package header, so the controls row and the pages sit
+   below it: its wordmark row (badge stacked under it below 768 px) plus 12px
+   padding above and below and a 1px rule. `Header` keeps it exact at runtime. */
+:root {
+  --header-h: 69px;
+}
+@media (width >= 48rem) {
+  :root {
+    --header-h: 49px;
+  }
+}
+
+/* Semantic colours the package's components (and shadcn primitives) read,
+   mapped onto the package's neutral tokens */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-border: var(--color-neutral-border);
+  --color-input: var(--color-neutral-border);
+  --color-ring: var(--color-un-blue);
+  --color-muted: var(--color-neutral-surface);
+  --color-muted-foreground: var(--color-neutral-text);
+  --color-secondary: var(--color-neutral-surface);
+  --color-secondary-foreground: var(--color-un-black);
+  --color-accent: var(--color-un-blue-surface);
+  --color-accent-foreground: var(--color-un-blue-text);
+  --color-popover: var(--color-un-white);
+  --color-popover-foreground: var(--color-un-black);
 }
 
 /* Prevent layout shifts by always showing scrollbar */
@@ -57,21 +67,107 @@ html {
   scrollbar-gutter: stable;
 }
 
-body {
-  overflow-y: scroll;
+/* No overflow on <body>: with <html> scrolling, an overflow on <body> makes
+   it a scroll container of its own that never scrolls, and the sticky
+   controls row (filterControls.bar) would not stick. */
+
+/* The modal drawer (below 1024 px) locks scrolling, and the lock rewrites
+   <body>'s box: padding-left/right to 0 and the scrollbar's width as a right
+   margin. The page's side padding lives on <body> (layout.tsx), and the
+   scrollbar belongs to <html> and stays (stable gutter), so both only made
+   the page jump to the left when a panel opened. Keep the box as it was. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-left: var(--page-pad);
+  padding-right: var(--page-pad);
 }
 
-/* Hide scrollbar for Webkit browsers (Chrome, Safari) */
-body::-webkit-scrollbar {
-  display: none;
+/* ----------------------------------------------------------- */
+/* Entity side panel (EntityModal, package DetailDrawer)       */
+/* ----------------------------------------------------------- */
+
+/* From 1024 px the panel is a full-height side panel: no overlay, the chart
+   stays usable to its left. While it is open the drawer sets
+   data-detail-panel="side" on <html>. As on open.un.org, the page (body, and
+   the fixed site header) narrows beside the panel only as
+   much as needed:
+   on wide screens the free margin holds the panel and the page does not
+   move; otherwise the centred column (80rem, max-w-7xl) is pushed just far
+   enough to keep one page gap clear of the panel. With R the right padding,
+   P the panel, p the page padding, C the column and W the width:
+   R = clamp(p, 3p + C + 2P - W, P + p). It moves with a short transition. */
+:root {
+  --detail-panel-width: clamp(420px, 32vw, 520px);
+  --detail-panel-content-width: 80rem;
+  --page-pad: 1rem;
+}
+@media (width >= 40rem) {
+  :root {
+    --page-pad: 1.5rem;
+  }
+}
+@media (width >= 48rem) {
+  :root {
+    --page-pad: 2.5rem;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --page-pad: 3rem;
+  }
+}
+@media (width >= 80rem) {
+  :root {
+    --page-pad: 4rem;
+  }
+}
+body,
+[data-site-header] > header {
+  transition: padding-right 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  body,
+  [data-site-header] > header {
+    transition: none;
+  }
+}
+@media (width >= 64rem) {
+  html[data-detail-panel="side"] body,
+  html[data-detail-panel="side"] [data-site-header] > header {
+    padding-right: clamp(
+      var(--page-pad),
+      calc(
+        3 * var(--page-pad) + var(--detail-panel-content-width) + 2 *
+          var(--detail-panel-width) - 100%
+      ),
+      calc(var(--detail-panel-width) + var(--page-pad))
+    );
+  }
+}
+/* Print the page at full width; the side panel is screen-only. */
+@media print {
+  html[data-detail-panel="side"] body,
+  html[data-detail-panel="side"] [data-site-header] > header {
+    padding-right: var(--page-pad);
+  }
+  [data-detail-drawer-layout="side"] {
+    display: none !important;
+  }
 }
 
-/* Remove focus rings globally */
-*:focus,
-*:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
-  --tw-ring-shadow: none !important;
+/* Focus indicators follow @un-eosg/ui (its AGENTS.md, rule 9): keyboard focus
+   only (:focus-visible), never a mouse click. Elements with their own
+   focus-visible classes (the package's components; site chips, headings and
+   footnote marks via `focusRing` in styles.ts) keep those; everything else
+   gets the package's outline: 2px UN Blue, 2px offset. */
+@layer base {
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-un-blue);
+    outline-offset: 2px;
+  }
 }
 
 /* ----------------------------------------------------------- */
@@ -137,4 +233,59 @@ body::-webkit-scrollbar {
 .un-two-zero-roll-hidden {
   opacity: 0;
   transform: translateX(-60px) rotate(-360deg) scale(0.3);
+}
+
+/* ----------------------------------------------------------- */
+/* View transitions (src/lib/viewTransition.ts)                */
+/* ----------------------------------------------------------- */
+
+/* Quick and calm: chips and sections glide to their new places */
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+/* Removed items fade and shrink out; new ones fade and grow in */
+::view-transition-old(*):only-child {
+  animation-name: vt-leave;
+}
+::view-transition-new(*):only-child {
+  animation-name: vt-enter;
+}
+@keyframes vt-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes vt-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+/* A section's box grows or shrinks; its content does not spill meanwhile */
+::view-transition-group(.organ) {
+  overflow: clip;
+}
+/* The header and the controls row do not move: show their new state at once
+   (no cross-fade of the search field while typing) */
+::view-transition-old(site-header),
+::view-transition-old(controls) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(controls) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

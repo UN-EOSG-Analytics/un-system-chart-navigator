@@ -78,7 +78,7 @@ class ErrorBoundary extends React.Component<
                 <summary className="cursor-pointer text-sm text-shuttle-gray hover:text-un-blue">
                   Error Details
                 </summary>
-                <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-gray-50 p-3 text-xs text-un-red">
+                <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-gray-50 p-3 text-xs text-un-red-text">
                   {this.state.error.stack}
                 </pre>
               </details>

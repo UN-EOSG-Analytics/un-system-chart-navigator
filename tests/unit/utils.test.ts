@@ -63,8 +63,8 @@ describe("normalizePrincipalOrgan", () => {
 describe("naturalCompareEntities", () => {
   it("ignores punctuation when ordering", () => {
     // Compares "unwomen" / "unrwa" / "unicef" — hyphen stripped before localeCompare.
-    expect(["UN-Women", "UNRWA", "UNICEF"].sort(naturalCompareEntities)).toEqual(
-      ["UNICEF", "UNRWA", "UN-Women"],
-    );
+    expect(
+      ["UN-Women", "UNRWA", "UNICEF"].sort(naturalCompareEntities),
+    ).toEqual(["UNICEF", "UNRWA", "UN-Women"]);
   });
 });

@@ -8,7 +8,9 @@ import { expect, test } from "@playwright/test";
 test.describe("?entity= route matrix", () => {
   test("canonical slug renders the entity", async ({ page }) => {
     await page.goto("/?entity=unicef");
-    await expect(page.getByText(/United Nations Children/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /United Nations Children/i }),
+    ).toBeVisible();
     await expect(page.getByText("Entity Not Found")).toHaveCount(0);
   });
 
@@ -18,7 +20,9 @@ test.describe("?entity= route matrix", () => {
     // Regression for the set-state-in-effect fix: this rendered "Entity Not Found"
     // before, because the lookup was gated on a URL redirect that never lands.
     await page.goto("/?q=health&entity=UNICEF");
-    await expect(page.getByText(/United Nations Children/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /United Nations Children/i }),
+    ).toBeVisible();
     await expect(page.getByText("Entity Not Found")).toHaveCount(0);
   });
 
@@ -32,7 +36,9 @@ test.describe("?entity= route matrix", () => {
     ).toBeVisible();
   });
 
-  test("malformed percent-encoding is a miss, not a crash", async ({ page }) => {
+  test("malformed percent-encoding is a miss, not a crash", async ({
+    page,
+  }) => {
     await page.goto("/?entity=%E0%A4%A");
     await expect(page.getByText("Entity Not Found")).toBeVisible();
   });
@@ -55,16 +61,15 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
   // prerendered HTML (no params) disagreed with the first client render and
   // React threw a hydration mismatch. Against out/ that arrives as a minified
   // uncaught pageerror, never a console message — so assert on pageerror.
-  for (const url of [
-    "/?expand=true",
-    "/?entity=unicef&q=unicef&expand=true",
-  ]) {
+  for (const url of ["/?expand=true", "/?entity=unicef&q=unicef&expand=true"]) {
     test(`no page error on ${url}`, async ({ page }) => {
       const pageErrors: string[] = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
       await page.goto(url);
+      // By locator, not role: with ?entity= open, the panel is a modal dialog
+      // and the page behind it is hidden from the accessibility tree
       await expect(
-        page.getByRole("button", { name: "Collapse all sections" }),
+        page.locator("[aria-label='Collapse all sections']"),
       ).toBeVisible();
       expect(pageErrors).toEqual([]);
     });
@@ -74,7 +79,9 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
     page,
   }) => {
     await page.goto("/?entity=unicef&q=unicef&expand=true");
-    await expect(page.getByText(/United Nations Children/i)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /United Nations Children/i }),
+    ).toBeVisible();
     const search = await page.evaluate(() => window.location.search);
     const params = new URLSearchParams(search);
     expect(params.get("entity")).toBe("unicef");

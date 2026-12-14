@@ -1,10 +1,14 @@
 import { Entity } from "@/types/entity";
 import {
+  affiliatedEntities,
   categoryFootnotes,
   categoryLinks,
   categoryOrderByPrincipalOrgan,
+  categoryDisplayNames,
   entityFootnotes,
   principalOrganConfigs,
+  unprintedCategoryHeadings,
+  unprintedSubcategoryHeadings,
 } from "@/lib/constants";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -332,12 +336,98 @@ export function getCategoryLink(
 }
 
 /**
+ * Heading text of a category within a principal organ section: the
+ * `categoryDisplayNames` override, else the category itself.
+ */
+export function getCategoryDisplayName(
+  principalOrgan: string | null,
+  category: string,
+): string {
+  if (!principalOrgan) return category;
+  return categoryDisplayNames[`${principalOrgan}|${category}`] ?? category;
+}
+
+/**
  * Get footnote numbers for a specific entity
  * @param entityShortName - The entity's short name (e.g., "HLPF")
  * @returns Array of footnote numbers or null if no footnotes exist
  */
 export function getEntityFootnote(entityShortName: string): number[] | null {
   return entityFootnotes[entityShortName] || null;
+}
+
+/**
+ * The Chart's numbered notes that bear on an entity or heading page, as its
+ * sidebar lists them: its own marks, and the marks on the organ section and
+ * the category heading it stands under (for a box heading page, the marks
+ * on that box's category: the Secretariat's note 7).
+ */
+export function getChartFootnotes(entity: {
+  entity: string;
+  entity_long?: string | null;
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  heading?: string;
+}): number[] {
+  const numbers = new Set<number>(entityFootnotes[entity.entity] ?? []);
+  const add = (key: string) =>
+    categoryFootnotes[key]?.forEach((n) => numbers.add(n));
+  for (const organ of normalizePrincipalOrgan(entity.un_principal_organ) ??
+    []) {
+    if (entity.heading === "section" || entity.heading === "category") {
+      const name = entity.category?.trim() || entity.entity_long || "";
+      const key = Object.keys(categoryFootnotes).find(
+        (k) => k.toLowerCase() === `${organ}|${name}`.toLowerCase(),
+      );
+      if (key) add(key);
+      continue;
+    }
+    add(organ);
+    if (entity.category?.trim()) add(`${organ}|${entity.category}`);
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
+
+/**
+ * Lines of the entry data's own notes (`entity_footnotes`) that restate one
+ * of the Chart's numbered notes, in the singular ("This organization is…"),
+ * by note number. Such a line is shown as that Chart note, not twice.
+ */
+const DATA_NOTE_RESTATES: [RegExp, number][] = [
+  [
+    /^Member of the United Nations System Chief Executives Board for Coordination \(CEB\)\.?$/,
+    1,
+  ],
+  [/focal point vis-[àa]-vis the United Nations Foundation/, 2],
+  [/separate and independent from the United Nations/, 3],
+  [/^International Centre for Settlement of Investment Disputes \(ICSID\)/, 5],
+  [/secretariat of this entity is part of the United Nations Secretariat/, 6],
+  [/^HLPF was established by the General Assembly/, 9],
+];
+
+/**
+ * The notes a sidebar lists: the Chart's numbered notes that bear on the
+ * entry (`getChartFootnotes`, plus any its data notes restate), and the data
+ * notes that restate none of them, as written.
+ */
+export function getSidebarNotes(entity: {
+  entity: string;
+  entity_long?: string | null;
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  heading?: string;
+  entity_footnotes?: string | null;
+}): { chart: number[]; own: string[] } {
+  const chart = new Set(getChartFootnotes(entity));
+  const own: string[] = [];
+  for (const raw of (entity.entity_footnotes ?? "").split("\n")) {
+    const line = raw.replace(/^-\s*/, "").trim();
+    if (!line) continue;
+    const restated = DATA_NOTE_RESTATES.find(([re]) => re.test(line));
+    if (restated) chart.add(restated[1]);
+    else own.push(line);
+  }
+  return { chart: [...chart].sort((a, b) => a - b), own };
 }
 
 /**
@@ -365,4 +455,61 @@ export function getSortedCategories(
     // Fallback to alphabetical if same order or not configured
     return a.localeCompare(b);
   });
+}
+
+/**
+ * Whether a chip shown under `shownUnder` is one placement of a body the
+ * chart places under more than one principal organ (PBC, HLPF).
+ */
+export function isJointPlacement(
+  entity: { un_principal_organ: string[] | string | null },
+  shownUnder: string,
+): boolean {
+  const organs = normalizePrincipalOrgan(entity.un_principal_organ);
+  return !!organs && organs.length > 1 && organs.includes(shownUnder);
+}
+
+/**
+ * Where an entity stands on the chart, as the chart's own headings: one path
+ * per principal organ it is shown under, e.g. ["General Assembly",
+ * "Subsidiary organs", "Intergovernmental and Expert Bodies", …]. Blank
+ * categories and suppressed subcategories are left out.
+ */
+export function getChartPlacement(entity: {
+  entity?: string;
+  un_principal_organ: string[] | string | null;
+  category: string | null;
+  subcategory: string | null;
+}): string[][] {
+  const organs = normalizePrincipalOrgan(entity.un_principal_organ) ?? [];
+  return organs.map((organ) => {
+    const config = principalOrganConfigs[organ];
+    const path = [config?.label ?? organ];
+    if (config?.sectionHeading) {
+      const heading = config.sectionHeading.toLowerCase();
+      path.push(heading.charAt(0).toUpperCase() + heading.slice(1));
+    }
+    // Only the headings the page shows (unprinted ones are left out)
+    if (
+      !config?.skipCategoryLayer &&
+      entity.category?.trim() &&
+      !unprintedCategoryHeadings.has(`${organ}|${entity.category}`)
+    ) {
+      path.push(getCategoryDisplayName(organ, entity.category).trim());
+      const sub = entity.subcategory?.trim();
+      if (sub && !unprintedSubcategoryHeadings.has(sub)) path.push(sub);
+    }
+    const parent = entity.entity && affiliatedEntities[entity.entity]?.parent;
+    if (parent) path.push(parent);
+    return path;
+  });
+}
+
+/** Host name of a URL for display beside an outbound link ("www.un.org"). */
+export function getLinkHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
 }

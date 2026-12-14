@@ -11,49 +11,95 @@
  *   entityModal
  */
 
+import { typography } from "@un-eosg/ui/typography";
+
+// ─── Keyboard focus ────────────────────────────────────────────────────────────
+
+/**
+ * Focus-visible ring of the package's Chip and Button (`@un-eosg/ui`): a
+ * `--spacing-focus-ring` (3px) ring in UN Blue at 50%, no offset. Keyboard
+ * focus only; a mouse click shows nothing. Elements without it get the global
+ * fallback in globals.css (the package's 2px UN Blue outline, 2px offset).
+ */
+export const focusRing =
+  "focus-visible:ring-(length:--spacing-focus-ring) focus-visible:ring-un-blue/50 focus-visible:outline-none";
+
 // ─── Application header (fixed top bar) ────────────────────────────────────
 
 export const appHeader = {
-  /** Outer fixed strip */
-  bar: "fixed top-0 right-0 left-0 z-40 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 md:px-10 lg:px-12 xl:px-16",
-  /** Inner max-width row */
-  inner:
-    "mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3",
-  /** Bold portion of "System Chart" */
-  titleBold:
-    "text-[1.25rem] leading-none font-bold tracking-[-0.05em] text-slate-950 transition-colors group-hover:text-un-blue sm:text-[1.8rem]",
-  /** Light portion of "Navigator" */
-  titleLight:
-    "text-[1.25rem] leading-none font-light tracking-[-0.05em] text-slate-950 transition-colors group-hover:text-un-blue sm:text-[1.8rem]",
-  /** "Preview" badge chip */
-  previewBadge:
-    "self-start cursor-default rounded border border-un-blue/30 bg-un-blue/8 px-1.5 py-0.5 text-[0.6rem] font-semibold tracking-widest text-un-blue uppercase",
+  /** The package header, fixed across the viewport, padded like the page */
+  bar: "fixed inset-x-0 top-0 [view-transition-name:site-header] px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Its inner row, as wide as the page column */
+  inner: "max-w-7xl",
+};
+
+/** The package footer, bled out of the body's horizontal padding */
+export const appFooter = {
+  bleed:
+    "mt-auto [view-transition-name:site-footer] -mx-4 sm:-mx-6 md:-mx-10 lg:-mx-12 xl:-mx-16",
+  /** On the footer itself: the page's padding */
+  footer: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Its inner column, as wide as the page column */
+  inner: "max-w-7xl",
 };
 
 // ─── Filter controls bar (fixed below header) ───────────────────────────────
 
 export const filterControls = {
-  /** Outer fixed gradient bar */
-  bar: "fixed top-14 right-0 left-0 z-30 bg-linear-to-b from-white from-55% to-transparent px-4 pt-3 pb-10 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  /** Outer gradient bar: in the page flow after the title, then sticky
+   *  under the header. It bleeds into the page padding; its short faded bottom
+   *  has its own space, so at rest it covers no content */
+  bar: "sticky top-(--header-h) z-30 -mx-4 [view-transition-name:controls] bg-[linear-gradient(to_bottom,white_calc(100%-1.25rem),transparent)] px-4 pt-3 pb-5 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16",
   /** Inner flex row */
-  inner: "mx-auto flex w-full max-w-7xl items-center gap-2 lg:gap-2",
-  /** Shared base for icon/text toggle buttons (expand-all, PDF link) */
-  iconButton:
-    "relative flex h-10 shrink-0 touch-manipulation items-center gap-2 rounded-lg border px-3 text-sm transition-colors",
-  /** Active / selected state for icon buttons */
-  iconButtonActive: "border-un-blue bg-white text-un-blue hover:bg-un-blue/5",
-  /** Inactive / default state for icon buttons */
-  iconButtonInactive:
-    "border-slate-300 bg-white text-slate-400 hover:border-un-blue hover:text-un-blue",
+  inner:
+    "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
+  /** The search field (package SearchInput): the row's height; 16px text on
+   *  phones so iOS does not zoom */
+  search: "h-10 text-base sm:text-sm",
+  /** Row buttons (package Button, outline, lg): icon-only below 1024 px */
+  button: "px-3 has-[>svg]:px-3 font-normal",
+  /** A pressed row button (Collapse all) */
+  buttonActive: "border-un-blue text-un-blue-text",
+  /** The view control's slot: after the search field from 1024 px, else its own row */
+  filters: "order-last flex basis-full lg:order-none lg:basis-auto",
+  /** The view control (a radio group), in the look of the package's
+   *  SegmentedControl, at the row's height */
+  segments:
+    "flex h-10 shrink-0 items-stretch gap-0.5 rounded-md border border-border bg-secondary p-0.5 text-xs sm:text-sm",
+  /** One segment of the view control (a radio) */
+  segment:
+    "flex cursor-pointer items-center rounded-sm px-2.5 whitespace-nowrap text-neutral-text transition-colors select-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-un-blue sm:px-3 data-[state=checked]:bg-un-white data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
+  /** Status line under the controls row while a view is selected */
+  status: "mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
+  /** The view's plain note, under the status line */
+  note: "-mt-2 mb-3 text-sm leading-snug text-gray-600 sm:-mt-3 sm:mb-4",
 };
 
 // ─── Page layout ─────────────────────────────────────────────────────────────
 
 export const layout = {
+  /** The home page's main column: starts under the fixed header */
+  homeMain:
+    "w-full grow pt-[calc(var(--header-h)+2rem)] pb-3 sm:pb-4 md:pb-5 md:pt-[calc(var(--header-h)+2.5rem)] lg:pb-6 xl:pb-8",
+  /** The home page's title and intro (as open.un.org's PageHeading) */
+  heading: "max-w-3xl",
+  title: "mb-2 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl",
+  intro: "text-base leading-relaxed text-gray-700",
+  /** A text page's main column (About): under the fixed header */
+  pageMain:
+    "mx-auto w-full max-w-3xl flex-1 pt-[calc(var(--header-h)+2.5rem)] pb-16",
   /** Horizontal page padding — matches header and filter bar */
   pagePadding: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Max-width centring container */
   maxWidth: "mx-auto w-full max-w-7xl",
+  /** The two groups of sections (principal organs; agencies and related
+   *  organizations), apart from each other */
+  groups: "space-y-10 sm:space-y-12",
+  /** A group's label, as the Chart's "PRINCIPAL ORGANS" */
+  groupHeading:
+    "text-sm font-bold tracking-wider text-gray-900 uppercase sm:text-base",
+  /** The line under a group's label */
+  groupNote: "mt-0.5 mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
   /** Vertical gap between principal organ sections */
   organSectionSpacing: "space-y-4 sm:space-y-5",
   /** Empty-state wrapper */
@@ -68,8 +114,19 @@ export const organSection = {
   /** Entrance animation on the outer wrapper */
   wrapper: "animate-in fade-in slide-in-from-bottom-4",
   /** Clickable heading strip (border-color set inline via CSS var) */
-  headingRow:
-    "group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5",
+  headingRow: `group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5 ${focusRing} focus-visible:ring-inset`,
+  /** A section: the organ's tile, then its box */
+  layout: "grid grid-cols-1 items-start gap-1.5",
+  /** A principal organ's own tile (fill and accent set inline), as the
+   *  Chart's left column */
+  organTile: "justify-self-start border-l-[6px] px-3 py-2",
+  /** The organ's name in its tile */
+  organName:
+    "text-sm leading-tight font-bold tracking-wide text-black uppercase sm:text-base",
+  /** A box's title ("SUBSIDIARY ORGANS", "SPECIALIZED AGENCIES"), as the
+   *  Chart's box labels */
+  boxTitle:
+    "text-sm leading-tight font-bold tracking-wider text-gray-800 uppercase sm:text-base",
   /** h2 — principal organ name (e.g. "General Assembly") */
   title:
     "text-base leading-tight font-bold tracking-normal text-black uppercase sm:text-[1.25rem] md:text-[1.45rem]",
@@ -100,6 +157,16 @@ export const organSection = {
   collapsedChipRow: "flex flex-wrap gap-1",
   /** Chip row used when skipCategoryLayer is set — no category headers, slightly looser gap */
   skipCategoryChipRow: "flex flex-wrap gap-1 sm:gap-1.5",
+};
+
+// ─── Heading that opens the sidebar of an external list (HeadingDetailsButton)
+
+/** Footnote mark (a tooltip trigger, reachable by Tab) */
+export const footnoteMark = `ml-[0.1em] cursor-help rounded-sm text-[0.65em] font-normal text-slate-500 normal-case ${focusRing}`;
+
+export const headingDetails = {
+  /** Inherits the heading's font, case and colour; reads as the heading text */
+  button: `inline cursor-pointer touch-manipulation rounded-sm text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:underline ${focusRing}`,
 };
 
 // ─── Category section (h2 within a principal organ) ──────────────────────────
@@ -135,43 +202,90 @@ export const entityChip = {
    * Standard chip — used in expanded category views (EntitiesContainer).
    * Color classes (`customBgColor`, `customTextColor`) are applied separately.
    */
-  base: "tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3.5 sm:py-1.5 sm:text-xs",
+  base: `${focusRing} tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3.5 sm:py-1.5 sm:text-xs`,
   /**
    * Bordered chip variant — used in collapsed organ preview rows.
    * Slightly smaller padding and adds a faint border.
    */
-  withBorder:
-    "tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]",
+  withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]`,
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
+  /** A placement of a body shown under two organs (PBC, HLPF) */
+  jointWrapper:
+    "inline-flex min-w-0 items-center gap-1.5 rounded-full transition-colors",
+  /** Both placements of the body while one is hovered/focused or its sidebar is open */
+  jointLinked: "bg-white outline-2 outline-un-blue",
+  /** The chip whose sidebar is open: a dark ring with a white gap, as the
+   *  package's selected treemap tile */
+  selected: "relative z-10 outline-2 outline-offset-2 outline-foreground",
+  /** A parent and its affiliated entities (WORLD BANK GROUP, IBRD, IDA, IFC):
+   *  one segmented bar that never breaks across lines */
+  cluster: "inline-flex shrink-0 whitespace-nowrap",
+  /** Chip an unchecked filter would remove, while it is hovered or focused */
+  dimmed: "opacity-50",
+  /** Every chip: the hover preview fades (no jump) */
+  fade: "transition-[opacity,scale,box-shadow,filter] duration-200 ease-out motion-reduce:transition-none",
 };
 
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
 
 export const entityModal = {
-  /** Fixed backdrop */
-  backdrop:
-    "fixed inset-0 z-50 flex items-center justify-end bg-black/50 transition-all duration-300 ease-out",
-  /** Side panel */
+  /** The drawer (package DetailDrawer): its width as a modal drawer (below
+   *  1024 px) and a short slide-in. As a side panel it is full height, its
+   *  width --detail-panel-width (globals.css) */
   panel:
-    "h-full w-full overscroll-contain bg-white shadow-2xl transition-transform duration-300 ease-out sm:w-2/3 sm:min-w-100 md:w-1/2 lg:w-1/3 lg:min-w-125",
-  /** Sticky header bar inside the panel */
-  header: "relative border-b border-gray-200 px-6 py-4",
-  /** Small entity acronym label above the title (e.g. "UNICEF") */
-  acronym: "text-xs font-semibold tracking-widest text-gray-400 uppercase",
-  /** Full entity name title (h2) */
-  title: "text-2xl leading-tight font-bold text-gray-900",
-  /** Section sub-headers inside the modal ("Overview", "Links", "Socials") */
-  subHeader:
-    "mb-3 text-sm font-semibold tracking-widest text-gray-700 uppercase",
-  /** Field label above a value ("Headquarters", "Principal Organ") */
-  fieldLabel: "text-xs font-medium tracking-widest text-gray-400 uppercase",
+    "duration-200 ease-out data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none sm:w-2/3 sm:min-w-100 md:w-1/2 data-[detail-drawer-layout=side]:shadow-none",
+  /** Key facts under the header: each at its natural width, side by side
+   *  while they fit (no half-width grid cells) */
+  facts: "flex flex-wrap gap-x-10 gap-y-4",
+  /** The panel body (the package shell's one scroll container) */
+  scroll: "px-5 pt-5 pb-10 sm:px-6",
+  /** "Link copied!" under the share control (as open.un.org) */
+  copied:
+    "absolute end-0 top-full z-10 mt-2 rounded-md border border-border bg-background px-3 py-1.5 text-sm whitespace-nowrap text-foreground shadow-lg",
+  /** The entity's logo, above its key facts */
+  logo: "h-10 w-auto max-w-40 sm:h-12",
+  /** Small entity acronym (governing bodies) */
+  acronym: typography.caption,
+  /** Section headings inside the panel ("Links", "Governing body") */
+  subHeader: `${typography.subTitle} mb-3`,
+  /** Field label above a value (hidden Leadership block) */
+  fieldLabel: `${typography.eyebrow} text-muted-foreground`,
   /** Pill badge (used for leadership level, tags) */
   badge:
-    "inline-block rounded-full bg-gray-200 px-3 py-1 text-sm font-medium text-gray-800",
-  /** Clickable link row (website, socials, reports, etc.) */
+    "inline-block rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground",
+  /** A list of outbound links: rows split by hairlines */
+  linkList: "-mx-2 divide-y divide-border",
+  /** One outbound link row (website, reports, external list, …) */
   linkItem:
-    "-ml-1 flex touch-manipulation items-center gap-3 rounded-lg py-2 pr-3 pl-2 text-un-blue transition-opacity duration-200 hover:bg-un-blue/10",
-  /** Scrollable body content area */
-  body: "space-y-6 px-5 pt-4 pb-6 sm:px-7 sm:pt-5 sm:pb-8",
+    "flex touch-manipulation items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 hover:bg-accent",
+  /** Its icon */
+  linkIcon: "shrink-0 text-un-blue-text",
+  /** Its label */
+  linkLabel: `${typography.body} min-w-0 font-medium text-un-blue-text`,
+  /** Host shown after an outbound link's label (e.g. "www.un.org") */
+  linkHost: `ms-auto shrink-0 ps-3 ${typography.caption}`,
+  /** Social profiles: compact links in one wrapping row */
+  socialList: "flex flex-wrap gap-2",
+  socialItem:
+    "inline-flex touch-manipulation items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors duration-150 hover:border-un-blue hover:text-un-blue-text",
+  /** "On the chart" path line (organ › heading › category) */
+  chartPath: `${typography.body} text-foreground`,
+  /** Disclaimer beneath the outbound link(s) of an external list */
+  disclaimer: `rounded-lg border border-border bg-muted px-4 py-3 ${typography.body} text-foreground`,
+  /** Governing body name */
+  governingBodyName: `${typography.body} font-medium text-foreground`,
+  /** Sourced lines of the selected view in the sidebar */
+  filterLines: `space-y-1.5 ${typography.body} text-foreground`,
+  /** The notes heading: an eyebrow, below the sections in weight */
+  notesHeading: `${typography.tableHeader} mb-2`,
+  /** The notes: small, muted, one per line */
+  notes: `list-disc space-y-1 ps-4 ${typography.caption}`,
+  /** The Chart's numbered notes, with the Chart's own numbers */
+  chartNotes: `space-y-1.5 ${typography.caption}`,
+  chartNote: "flex gap-2",
+  chartNoteNumber: "w-3 shrink-0 text-right font-medium tabular-nums",
+  /** The panel's content: sections apart, a hairline between them (as the
+   *  package's DetailSection) */
+  body: "space-y-8 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-8",
 };

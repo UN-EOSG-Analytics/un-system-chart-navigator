@@ -1,8 +1,10 @@
 "use client";
 
+import { withTransition } from "@/lib/viewTransition";
 import {
   principalOrganConfigs,
   defaultShowReviewBorders,
+  organGroups,
 } from "@/lib/constants";
 import { getAllEntities, searchEntities } from "@/lib/entities";
 import { Entity } from "@/types/entity";
@@ -16,10 +18,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
+import { FilterPreviewContext, FilterStatus } from "./Filters";
+import { JointHighlightProvider } from "./JointHighlight";
+import {
+  type FilterKey,
+  matchesShow,
+  readShow,
+  type Show,
+  showParams,
+} from "@/lib/filters";
 
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
+  show: Show,
   allExpanded?: boolean | undefined,
 ): string {
   const parts: string[] = [];
@@ -27,6 +39,7 @@ function buildFilterUrl(
     parts.push(`entity=${encodeURIComponent(currentEntityParam)}`);
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
+  parts.push(...showParams(show));
   if (allExpanded === true) parts.push("expand=true");
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
@@ -38,10 +51,15 @@ export default function EntitiesGrid() {
   // State starts at the server-rendered defaults; URL params are applied after
   // mount so the first client render matches the static HTML (no hydration mismatch).
   const [searchQuery, setSearchQuery] = useState<string>("");
+  // The view (`?show=staff|ceb`) and the one previewed (hover/focus)
+  const [show, setShow] = useState<Show>(null);
+  const [preview, setPreview] = useState<FilterKey | null>(null);
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
-  const [allExpanded, setAllExpanded] = useState<boolean | undefined>(undefined);
+  const [allExpanded, setAllExpanded] = useState<boolean | undefined>(
+    undefined,
+  );
   const [hydrated, setHydrated] = useState(false);
 
   // Read URL params once, after hydration
@@ -51,6 +69,7 @@ export default function EntitiesGrid() {
     // params can only be read here, after the first client render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
+    setShow(readShow(params));
     setAllExpanded(params.get("expand") === "true" ? true : undefined);
     setHydrated(true);
   }, []);
@@ -62,8 +81,19 @@ export default function EntitiesGrid() {
     allExpandedRef.current = allExpanded;
   }, [allExpanded]);
 
+  // The latest view, for the debounced search URL write
+  const showRef = useRef<Show>(null);
+  useEffect(() => {
+    showRef.current = show;
+  }, [show]);
+
   const updateUrl = useCallback((query: string) => {
-    const newUrl = buildFilterUrl(query, null, allExpandedRef.current);
+    const newUrl = buildFilterUrl(
+      query,
+      null,
+      showRef.current,
+      allExpandedRef.current,
+    );
     window.history.replaceState(null, "", newUrl);
   }, []);
 
@@ -90,6 +120,7 @@ export default function EntitiesGrid() {
     const newUrl = buildFilterUrl(
       searchQuery,
       params.get("entity"),
+      readShow(params),
       allExpanded,
     );
     window.history.replaceState(null, "", newUrl);
@@ -100,6 +131,7 @@ export default function EntitiesGrid() {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
+      setShow(readShow(params));
       setAllExpanded(params.get("expand") === "true" ? true : undefined);
     };
 
@@ -131,8 +163,26 @@ export default function EntitiesGrid() {
     return () => window.removeEventListener("keydown", handleKeyPress);
   }, []);
 
+  const handleShowChange = (next: Show) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    showRef.current = next;
+    // Entries leave and the rest move up smoothly (a view transition)
+    withTransition(() => {
+      setShow(next);
+      setPreview(null);
+    });
+    window.history.replaceState(
+      null,
+      "",
+      buildFilterUrl(searchQuery, null, next, allExpanded),
+    );
+  };
+
   const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
+    withTransition(() => setSearchQuery(query));
     debouncedUpdateUrl(query);
   };
 
@@ -143,44 +193,57 @@ export default function EntitiesGrid() {
       debounceTimerRef.current = null;
     }
 
-    const currentFilterUrl = buildFilterUrl(searchQuery, null);
+    const currentFilterUrl = buildFilterUrl(
+      searchQuery,
+      null,
+      show,
+      allExpanded,
+    );
     sessionStorage.setItem("entityModalReturnUrl", currentFilterUrl);
 
-    // Navigate to clean entity URL
-    router.replace(`/?entity=${entitySlug}`, { scroll: false });
+    // Navigate to the entity URL; the view goes with it, so the sidebar
+    // shows its sourced lines
+    router.replace(buildFilterUrl("", entitySlug, show, allExpanded), {
+      scroll: false,
+    });
   };
 
   const handleReset = () => {
-    setSearchQuery("");
-    router.replace("/", { scroll: false });
+    withTransition(() => setSearchQuery(""));
+    router.replace(buildFilterUrl("", null, show, allExpanded), {
+      scroll: false,
+    });
   };
 
+  // A selected view removes the entries outside it (chips, list cards)
   const visibleEntities = (
     searchQuery.trim() ? searchEntities(searchQuery) : entities
-  ).sort((a: Entity, b: Entity) => {
-    // Sort by principal organ order, then alphabetically
-    const aNormalized = normalizePrincipalOrgan(a.un_principal_organ);
-    const bNormalized = normalizePrincipalOrgan(b.un_principal_organ);
+  )
+    .filter((entity) => matchesShow(entity.entity, show))
+    .sort((a: Entity, b: Entity) => {
+      // Sort by principal organ order, then alphabetically
+      const aNormalized = normalizePrincipalOrgan(a.un_principal_organ);
+      const bNormalized = normalizePrincipalOrgan(b.un_principal_organ);
 
-    // Get primary organ for each entity (first one if array)
-    const aOrgan = aNormalized?.[0] || "Other";
-    const bOrgan = bNormalized?.[0] || "Other";
+      // Get primary organ for each entity (first one if array)
+      const aOrgan = aNormalized?.[0] || "Other";
+      const bOrgan = bNormalized?.[0] || "Other";
 
-    if (aOrgan !== bOrgan) {
-      const aConfig = principalOrganConfigs[aOrgan || ""];
-      const bConfig = principalOrganConfigs[bOrgan || ""];
-      const orderA = aConfig?.order ?? 999;
-      const orderB = bConfig?.order ?? 999;
-      return orderA - orderB;
-    }
+      if (aOrgan !== bOrgan) {
+        const aConfig = principalOrganConfigs[aOrgan || ""];
+        const bConfig = principalOrganConfigs[bOrgan || ""];
+        const orderA = aConfig?.order ?? 999;
+        const orderB = bConfig?.order ?? 999;
+        return orderA - orderB;
+      }
 
-    // Within the same organ, sort alphabetically but put "Other" at the end
-    const aIsOther = a.entity === "Other";
-    const bIsOther = b.entity === "Other";
-    if (aIsOther && !bIsOther) return 1;
-    if (!aIsOther && bIsOther) return -1;
-    return naturalCompareEntities(a.entity, b.entity);
-  });
+      // Within the same organ, sort alphabetically but put "Other" at the end
+      const aIsOther = a.entity === "Other";
+      const bIsOther = b.entity === "Other";
+      if (aIsOther && !bIsOther) return 1;
+      if (!aIsOther && bIsOther) return -1;
+      return naturalCompareEntities(a.entity, b.entity);
+    });
 
   // Group entities by principal organ
   // When filtering, entities appear only in their filtered organ(s)
@@ -208,6 +271,8 @@ export default function EntitiesGrid() {
   );
 
   const sortedGroupKeys = (() => {
+    // While searching, organs with no match are left out; with a view only,
+    // every organ keeps its title
     const isSearchActive = searchQuery.trim() !== "";
     const allOrgans = Object.keys(principalOrganConfigs);
     const organsWithEntities = Object.keys(groupedEntities);
@@ -232,8 +297,19 @@ export default function EntitiesGrid() {
           }
         }}
         onReset={handleReset}
+        show={show}
+        onShowChange={handleShowChange}
+        onFilterPreview={setPreview}
         allExpanded={allExpanded}
-        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
+        onToggleExpandAll={() =>
+          withTransition(() => setAllExpanded((prev) => prev !== true))
+        }
+      />
+
+      <FilterStatus
+        show={show}
+        shown={visibleEntities.length}
+        total={entities.length}
       />
 
       {visibleEntities.length === 0 ? (
@@ -243,22 +319,48 @@ export default function EntitiesGrid() {
           </p>
         </div>
       ) : (
-        <div className={layout.organSectionSpacing}>
-          {sortedGroupKeys.map((groupKey) => {
-            const entitiesInGroup = groupedEntities[groupKey] || [];
-
-            return (
-              <PrincipalOrganSection
-                key={groupKey}
-                groupKey={groupKey}
-                entities={entitiesInGroup}
-                onEntityClick={handleEntityClick}
-                showReviewBorders={showReviewBorders}
-                forceExpanded={allExpanded}
-              />
-            );
-          })}
-        </div>
+        <FilterPreviewContext.Provider
+          value={preview && preview !== show ? preview : null}
+        >
+          <JointHighlightProvider>
+            {/* As on the published Chart: the six principal organs, then
+                the organizations outside them */}
+            <div className={layout.groups}>
+              {(["organs", "other"] as const).map((group) => {
+                const keys = sortedGroupKeys.filter(
+                  (key) =>
+                    (principalOrganConfigs[key]?.principalOrgan === true) ===
+                    (group === "organs"),
+                );
+                if (keys.length === 0) return null;
+                const headingId = `group-${group}`;
+                return (
+                  <section key={group} aria-labelledby={headingId}>
+                    <p id={headingId} className={layout.groupHeading}>
+                      {organGroups[group].heading}
+                    </p>
+                    <p className={layout.groupNote}>
+                      {organGroups[group].note}
+                    </p>
+                    <div className={layout.organSectionSpacing}>
+                      {keys.map((groupKey) => (
+                        <PrincipalOrganSection
+                          key={groupKey}
+                          groupKey={groupKey}
+                          entities={groupedEntities[groupKey] || []}
+                          onEntityClick={handleEntityClick}
+                          showReviewBorders={showReviewBorders}
+                          forceExpanded={allExpanded}
+                          show={show}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          </JointHighlightProvider>
+        </FilterPreviewContext.Provider>
       )}
     </div>
   );

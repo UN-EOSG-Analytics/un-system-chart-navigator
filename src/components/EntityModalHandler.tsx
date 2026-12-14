@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import EntityModal from "./EntityModal";
 import { getEntityBySlug } from "@/lib/entities";
 import { resolveEntityAlias } from "@/lib/entityAliases";
+import { readShow, showParams } from "@/lib/filters";
 
 // Session storage key for return URL (set by EntitiesGrid before opening modal)
 const RETURN_URL_KEY = "entityModalReturnUrl";
@@ -49,7 +50,12 @@ export default function ModalHandler() {
 
   const handleClose = () => {
     // Get stored return URL and clear it
-    const returnUrl = sessionStorage.getItem(RETURN_URL_KEY) || "/";
+    // Opened by a link (no stored URL): keep the view as it was
+    const kept = showParams(
+      readShow(new URLSearchParams(window.location.search)),
+    );
+    const fallback = kept.length ? `/?${kept.join("&")}` : "/";
+    const returnUrl = sessionStorage.getItem(RETURN_URL_KEY) || fallback;
     sessionStorage.removeItem(RETURN_URL_KEY);
     router.replace(returnUrl, { scroll: false });
   };
@@ -58,5 +64,12 @@ export default function ModalHandler() {
   if (!entitySlug) return null;
 
   // Never loading: the lookup above is synchronous, so there is no pending state.
-  return <EntityModal entity={entity} onClose={handleClose} loading={false} />;
+  return (
+    <EntityModal
+      entity={entity}
+      onClose={handleClose}
+      loading={false}
+      show={readShow(new URLSearchParams(searchParams.toString()))}
+    />
+  );
 }

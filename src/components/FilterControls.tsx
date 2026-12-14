@@ -1,16 +1,22 @@
 "use client";
 
-import ResetButton from "@/components/ResetButton";
-import SearchInput from "@/components/SearchInput";
+import { Button, buttonVariants } from "@un-eosg/ui/components/button";
+import { SearchInput } from "@un-eosg/ui/components/search-input";
 import { Expand, FileText, Shrink } from "lucide-react";
 import { filterControls } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { useEffect, useRef } from "react";
+import { ShowControl } from "./Filters";
+import type { FilterKey, Show } from "@/lib/filters";
 
 interface FilterControlsProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSearchEnter?: () => void;
   onReset: () => void;
+  show: Show;
+  onShowChange: (show: Show) => void;
+  onFilterPreview: (key: FilterKey | null) => void;
   allExpanded?: boolean;
   onToggleExpandAll: () => void;
 }
@@ -20,6 +26,9 @@ export default function FilterControls({
   onSearchChange,
   onSearchEnter,
   onReset,
+  show,
+  onShowChange,
+  onFilterPreview,
   allExpanded,
   onToggleExpandAll,
 }: FilterControlsProps) {
@@ -31,61 +40,88 @@ export default function FilterControls({
     }
   }, []);
 
-  const isResetNeeded = searchQuery.trim() !== "";
-
   return (
-    <div className={filterControls.bar}>
+    <div className={filterControls.bar} data-controls-bar="">
+      {/* The row is built from @un-eosg/ui controls, which keep their
+          focus-visible rings (globals.css) */}
       <div className={filterControls.inner}>
-        {/* Search — primary, takes all available space */}
+        {/* Search — primary, takes all available space; its clear button
+            empties the field (Escape too) */}
         <div className="min-w-0 flex-1 lg:max-w-sm">
           <SearchInput
             ref={searchRef}
             id="entity-search"
             value={searchQuery}
-            onChange={onSearchChange}
-            onEnter={onSearchEnter}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+              if (e.key === "Escape" && searchQuery) {
+                e.preventDefault();
+                onReset();
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.key === "Enter" && onSearchEnter) onSearchEnter();
+            }}
+            showClear
+            onClear={() => {
+              onReset();
+              searchRef.current?.focus();
+            }}
             placeholder="Search for UN entities..."
-            ariaLabel="Search for UN entities by keyword"
+            aria-label="Search for UN entities by keyword"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            className={filterControls.search}
           />
         </div>
 
-        {/* Expand all — secondary, icon-only on mobile */}
-        <button
+        {/* Expand all — secondary, icon-only below 1024 px */}
+        <Button
+          variant="outline"
+          size="lg"
           onClick={onToggleExpandAll}
-          className={`${filterControls.iconButton} ${allExpanded === true ? filterControls.iconButtonActive : filterControls.iconButtonInactive}`}
+          aria-pressed={allExpanded === true}
+          className={cn(
+            filterControls.button,
+            allExpanded === true && filterControls.buttonActive,
+          )}
           aria-label={
             allExpanded === true
               ? "Collapse all sections"
               : "Expand all sections"
           }
         >
-          {allExpanded === true ? (
-            <Shrink className="h-4 w-4 shrink-0" />
-          ) : (
-            <Expand className="h-4 w-4 shrink-0" />
-          )}
+          {allExpanded === true ? <Shrink /> : <Expand />}
           <span className="hidden lg:inline">
             {allExpanded === true ? "Collapse all" : "Expand all"}
           </span>
-        </button>
+        </Button>
 
-        {/* Reset — only when needed */}
-        <div className={isResetNeeded ? "contents" : "invisible"}>
-          <ResetButton onClick={onReset} showLabel={false} />
+        {/* View control — a row of its own under the search field below 1024 px */}
+        <div className={filterControls.filters}>
+          <ShowControl
+            show={show}
+            onShowChange={onShowChange}
+            onPreview={onFilterPreview}
+          />
         </div>
 
-        {/* PDF Version link — right-aligned */}
+        {/* PDF Version link — at the end of the row */}
         <a
           href="https://www.un.org/delegate/page/un-system-chart"
           target="_blank"
           rel="noopener noreferrer"
-          className={`ml-auto ${filterControls.iconButton} ${filterControls.iconButtonInactive}`}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            filterControls.button,
+            "ms-auto",
+          )}
           aria-label="View PDF version of the UN System Chart"
         >
-          <FileText className="h-4 w-4 shrink-0" />
-          <span className="hidden whitespace-nowrap lg:inline">
-            See PDF version →
-          </span>
+          <FileText />
+          <span className="hidden lg:inline">See PDF version →</span>
         </a>
       </div>
     </div>

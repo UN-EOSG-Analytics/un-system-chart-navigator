@@ -1,15 +1,26 @@
 "use client";
 
-import CloseButton from "@/components/CloseButton";
 import EntityLogo from "@/components/EntityLogo";
 import PrincipalOrganField, {
   getPrincipalOrganLabel,
 } from "@/components/PrincipalOrganField";
-import ShareButton from "@/components/ShareButton";
-import { featureFlags } from "@/lib/constants";
-import { generateContributeUrl } from "@/lib/utils";
+import {
+  chipDisplayNames,
+  externalListDisclaimer,
+  footnoteDefinitions,
+  headingListPages,
+  featureFlags,
+} from "@/lib/constants";
+import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
+import {
+  generateContributeUrl,
+  getSidebarNotes,
+  getChartPlacement,
+  getLinkHost,
+} from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import {
+  ExternalLink as ExternalLinkIcon,
   BarChart3,
   Book,
   Briefcase,
@@ -24,8 +35,14 @@ import {
   Target,
 } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { DetailDrawer } from "@un-eosg/ui/components/detail-drawer";
+import { DetailField, DetailPanel } from "@un-eosg/ui/components/detail-panel";
+import { DetailPanelControls } from "@un-eosg/ui/components/detail-panel-controls";
+import { Check, Share2, X } from "lucide-react";
 import { entityModal } from "@/lib/styles";
+import { FilterLines } from "./Filters";
+import type { Show } from "@/lib/filters";
 
 const LINKEDIN_ICON_PATH =
   "M347.445,0H34.555C15.471,0,0,15.471,0,34.555v312.889C0,366.529,15.471,382,34.555,382h312.889 C366.529,382,382,366.529,382,347.444V34.555C382,15.471,366.529,0,347.445,0z M118.207,329.844c0,5.554-4.502,10.056-10.056,10.056 H65.345c-5.554,0-10.056-4.502-10.056-10.056V150.403c0-5.554,4.502-10.056,10.056-10.056h42.806 c5.554,0,10.056,4.502,10.056,10.056V329.844z M86.748,123.432c-22.459,0-40.666-18.207-40.666-40.666S64.289,42.1,86.748,42.1 s40.666,18.207,40.666,40.666S109.208,123.432,86.748,123.432z M341.91,330.654c0,5.106-4.14,9.246-9.246,9.246H286.73 c-5.106,0-9.246-4.14-9.246-9.246v-84.168c0-12.556,3.683-55.021-32.813-55.021c-28.309,0-34.051,29.066-35.204,42.11v97.079 c0,5.106-4.139,9.246-9.246,9.246h-44.426c-5.106,0-9.246-4.14-9.246-9.246V149.593c0-5.106,4.14-9.246,9.246-9.246h44.426 c5.106,0,9.246,4.14,9.246,9.246v15.655c10.497-15.753,26.097-27.912,59.312-27.912c73.552,0,73.131,68.716,73.131,106.472 L341.91,330.654L341.91,330.654z";
@@ -61,93 +78,78 @@ interface EntityModalProps {
   entity: Entity | null;
   onClose: () => void;
   loading: boolean;
+  /** The selected view (`?show=staff|ceb`): show its sourced lines */
+  show?: Show;
+}
+
+/**
+ * The Chart's numbered notes on this entry or heading (its marks, those of
+ * the section and heading it stands under, and those its data notes
+ * restate), with the Chart's numbers; then its other data notes.
+ */
+function ChartNotes({ entity }: { entity: Entity }) {
+  const { chart, own } = getSidebarNotes(getPlaceholder(entity) ?? entity);
+  return (
+    <>
+      {chart.length > 0 && (
+        <section>
+          <h3 className={entityModal.notesHeading}>Notes on the Chart</h3>
+          <ol className={entityModal.chartNotes}>
+            {chart.map((n) => (
+              <li key={n} className={entityModal.chartNote}>
+                <span className={entityModal.chartNoteNumber}>{n}</span>
+                <span>{footnoteDefinitions[n]}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {own.length > 0 && (
+        <section>
+          <h3 className={entityModal.notesHeading}>Notes</h3>
+          <ul className={entityModal.notes}>
+            {own.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
 }
 
 export default function EntityModal({
   entity,
   onClose,
   loading,
+  show = null,
 }: EntityModalProps) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const modalRef = useRef<HTMLDivElement>(null);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const titleId = useId();
+  const [copied, setCopied] = useState(false);
 
-  // Animation state management
-  useEffect(() => {
-    // Trigger entrance animation after mount
-    const timer = setTimeout(() => setIsVisible(true), 10);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setIsClosing(true);
-    // Wait for exit animation before actually closing
-    setTimeout(() => {
-      onClose();
-    }, 300);
-  }, [onClose]);
-
-  // Close modal on escape key and open Airtable on 'e' key
+  // Dev shortcut: "e" opens the entity's Airtable record
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        handleClose();
-      } else if (e.key === "e" && entity?.record_id) {
-        // Open Airtable record in new tab
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+      if (e.key === "e" && entity?.record_id) {
         window.open(
           `https://airtable.com/appJtP9H7xvsl3yAN/tblUbh0OZdOiZyrZ3/${entity.record_id}`,
           "_blank",
         );
       }
     };
-
     document.addEventListener("keydown", handleKeyPress);
     return () => document.removeEventListener("keydown", handleKeyPress);
-  }, [handleClose, entity]);
+  }, [entity]);
 
-  // Swipe handling
-  const minSwipeDistance = 50;
-
-  const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    // Close on right swipe (swipe to dismiss)
-    if (isRightSwipe) {
-      handleClose();
-    }
-  };
-
-  // Prevent body scroll when modal is open while maintaining scrollbar space
-  useEffect(() => {
-    // Store original values
-    const originalOverflow = document.documentElement.style.overflow;
-
-    // Prevent scrolling on the html element instead of body to preserve scrollbar
-    document.documentElement.style.overflow = "hidden";
-
-    return () => {
-      // Restore original values
-      document.documentElement.style.overflow = originalOverflow;
-    };
-  }, []);
-
-  // Handle click outside to close
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      handleClose();
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
     }
   };
 
@@ -190,7 +192,7 @@ export default function EntityModal({
     return link ? link.startsWith("https") : false;
   };
 
-  // Reusable link component
+  // One outbound link: icon, label, and the host it leads to
   const LinkItem = ({
     href,
     icon: Icon,
@@ -200,15 +202,41 @@ export default function EntityModal({
     icon: React.ComponentType<{ size: number; className: string }>;
     label: string;
   }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={entityModal.linkItem}
-    >
-      <Icon size={18} className="shrink-0" />
-      <span className="text-base sm:text-lg">{label}</span>
-    </a>
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={entityModal.linkItem}
+      >
+        <Icon size={16} className={entityModal.linkIcon} />
+        <span className={entityModal.linkLabel}>{label}</span>
+        <span className={entityModal.linkHost}>{getLinkHost(href)}</span>
+      </a>
+    </li>
+  );
+
+  // A social profile: a compact icon-and-name link in a row
+  const SocialItem = ({
+    href,
+    icon: Icon,
+    label,
+  }: {
+    href: string;
+    icon: React.ComponentType<{ size: number; className: string }>;
+    label: string;
+  }) => (
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={entityModal.socialItem}
+      >
+        <Icon size={14} className="shrink-0" />
+        {label}
+      </a>
+    </li>
   );
 
   const LinkedinIcon = ({
@@ -256,41 +284,27 @@ export default function EntityModal({
     </svg>
   );
 
-  // Render header content based on state
-  const renderHeader = () => {
-    if (loading) {
-      return (
-        <div className="flex items-center justify-between">
-          <div className="mr-4 h-6 w-48 flex-1 animate-pulse rounded bg-gray-200"></div>
-          <CloseButton onClick={handleClose} />
-        </div>
-      );
-    }
-
-    if (!entity) {
-      return (
-        <div className="flex items-center justify-between">
-          <h2 className="flex-1 pr-4 text-lg font-semibold text-gray-900 sm:text-xl">
-            Entity Not Found
-          </h2>
-          <CloseButton onClick={handleClose} />
-        </div>
-      );
-    }
-
-    return (
-      <>
-        <div className="pr-20">
-          <span className={entityModal.acronym}>{entity.entity}</span>
-          <h2 className={entityModal.title}>{entity.entity_long}</h2>
-        </div>
-        <div className="absolute top-4 right-6 flex items-center gap-1.5">
-          <ShareButton />
-          <CloseButton onClick={handleClose} />
-        </div>
-      </>
-    );
-  };
+  // As in the open.un.org panels: the abbreviation is the title, the full
+  // name sits under it. A list of bodies has no abbreviation: its name is
+  // the title.
+  const placeholderOf = entity ? getPlaceholder(entity) : null;
+  const hasAcronym =
+    !!entity && (!placeholderOf || placeholderOf.kind === "body");
+  const title = loading
+    ? "Loading"
+    : entity
+      ? hasAcronym
+        ? (chipDisplayNames[entity.entity] ?? entity.entity)
+        : (entity.entity_long ?? entity.entity)
+      : "Entity Not Found";
+  const subtitle =
+    !loading &&
+    entity &&
+    hasAcronym &&
+    entity.entity_long &&
+    entity.entity_long !== title
+      ? entity.entity_long
+      : undefined;
 
   // Render body content based on state
   const renderBody = () => {
@@ -314,49 +328,139 @@ export default function EntityModal({
       );
     }
 
+    // Display-only placeholder (an external list, or a body with no record)
+    const placeholder = getPlaceholder(entity);
+    if (placeholder) {
+      const isList = placeholder.kind === "list";
+      // An organ's or group's own sidebar: a line in place of the chart path
+      const fact = headingListPages.find(
+        (page) => page.entity === entity.entity,
+      )?.fact;
+      return (
+        <div className={entityModal.body}>
+          {fact ? (
+            <dl className={entityModal.facts}>
+              <DetailField label="On the chart">
+                <p className={entityModal.chartPath}>{fact}</p>
+              </DetailField>
+            </dl>
+          ) : (
+            <dl className={entityModal.facts}>
+              <DetailField
+                label={
+                  getPrincipalOrganLabel(entity.un_principal_organ) ||
+                  "Principal organ"
+                }
+              >
+                <PrincipalOrganField
+                  principalOrgan={entity.un_principal_organ}
+                />
+              </DetailField>
+              <DetailField label="On the chart">
+                {getChartPlacement(entity).map((path) => (
+                  <p key={path.join("|")} className={entityModal.chartPath}>
+                    {path.join(" › ")}
+                  </p>
+                ))}
+              </DetailField>
+            </dl>
+          )}
+          <FilterLines
+            id={entity.entity}
+            show={show}
+            heading={(t) => <SubHeader>{t}</SubHeader>}
+          />
+          {placeholder.links.length > 0 && (
+            <section>
+              <SubHeader>{isList ? "External list" : "Links"}</SubHeader>
+              <ul className={entityModal.linkList}>
+                {placeholder.links.map((link) => (
+                  <LinkItem
+                    key={link.url}
+                    href={link.url}
+                    icon={ExternalLinkIcon}
+                    label={link.label}
+                  />
+                ))}
+              </ul>
+              {isList && (
+                <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
+                  {externalListDisclaimer}
+                </p>
+              )}
+            </section>
+          )}
+          <ChartNotes entity={entity} />
+        </div>
+      );
+    }
+
+    const governing = getGoverningBodies(entity);
+
     // Full entity content - only if entity exists
     return (
       <div className={entityModal.body}>
-        {/* Logo */}
-        {entity!.entity_logo_available && (
-          <EntityLogo
-            entityName={entity!.entity}
-            entityLong={entity!.entity_long ?? undefined}
-            className="h-12 w-auto max-w-48 sm:h-14 lg:h-16"
-          />
-        )}
-
-        {/* Description */}
-        {/* Temporarily hidden
-        {entity!.entity_description && (
-          <div>
-            <p className="text-sm leading-relaxed text-gray-700 sm:text-base">
-              {entity!.entity_description}
-            </p>
-          </div>
-        )}
-        */}
-
-        {/* Basic Info */}
-        <div>
-          <SubHeader>Overview</SubHeader>
-          <div className="space-y-4">
-            {/* Principal Organ(s) */}
-            <Field label={getPrincipalOrganLabel(entity!.un_principal_organ)}>
+        {/* Logo and key facts, directly under the panel header */}
+        <div className="space-y-5">
+          {entity!.entity_logo_available && (
+            <EntityLogo
+              entityName={entity!.entity}
+              entityLong={entity!.entity_long ?? undefined}
+              className={entityModal.logo}
+            />
+          )}
+          <dl className={entityModal.facts}>
+            <DetailField
+              label={
+                getPrincipalOrganLabel(entity!.un_principal_organ) ||
+                "Principal organ"
+              }
+            >
               <PrincipalOrganField
                 principalOrgan={entity!.un_principal_organ}
               />
-            </Field>
-            {/* Headquarters */}
+            </DetailField>
             {entity!.entity_headquarters && (
-              <Field label="Headquarters">
-                <span className="text-sm text-gray-900">
-                  {entity!.entity_headquarters}
-                </span>
-              </Field>
+              <DetailField label="Headquarters">
+                {entity!.entity_headquarters}
+              </DetailField>
             )}
-          </div>
+          </dl>
         </div>
+
+        <FilterLines
+          id={entity!.entity}
+          show={show}
+          heading={(t) => <SubHeader>{t}</SubHeader>}
+        />
+
+        {/* Governing bodies — shown here instead of as entries of their own */}
+        {governing.length > 0 && (
+          <section>
+            <SubHeader>
+              {governing.length === 1 ? "Governing body" : "Governing bodies"}
+            </SubHeader>
+            <ul className="space-y-4">
+              {governing.map((body) => (
+                <li key={body.entity}>
+                  <p className={entityModal.governingBodyName}>
+                    {body.entity_long}
+                  </p>
+                  <p className={entityModal.acronym}>{body.entity}</p>
+                  {isValidLink(body.entity_link) && (
+                    <ul className={`mt-1 ${entityModal.linkList}`}>
+                      <LinkItem
+                        href={body.entity_link!}
+                        icon={Globe}
+                        label="Website"
+                      />
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Leadership — hidden, do not remove */}
         {false &&
@@ -387,7 +491,7 @@ export default function EntityModal({
                         if (hasPhoto) {
                           return (
                             <div className="ml-0.5 flex items-start gap-4">
-                              <div className="shrink-0 overflow-hidden relative h-20 w-16 rounded-xl bg-gray-100">
+                              <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                                 <Image
                                   src={entity!.head_of_entity_headshot_link!}
                                   alt={`Portrait of ${entity!.head_of_entity_name}`}
@@ -494,9 +598,9 @@ export default function EntityModal({
           }
 
           return (
-            <div>
+            <section>
               <SubHeader>Links</SubHeader>
-              <div className="space-y-0.5">
+              <ul className={entityModal.linkList}>
                 {/* Website */}
                 {isValidLink(entity!.entity_link) && (
                   <LinkItem
@@ -621,8 +725,8 @@ export default function EntityModal({
                     label="Careers"
                   />
                 )}
-              </div>
-            </div>
+              </ul>
+            </section>
           );
         })()}
 
@@ -638,12 +742,12 @@ export default function EntityModal({
           }
 
           return (
-            <div>
+            <section>
               <SubHeader>Socials</SubHeader>
-              <div className="space-y-0.5">
+              <ul className={entityModal.socialList}>
                 {/* LinkedIn */}
                 {isValidLink(entity!.socials_linkedin) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_linkedin!}
                     icon={LinkedinIcon}
                     label="LinkedIn"
@@ -652,29 +756,29 @@ export default function EntityModal({
 
                 {/* X (formerly Twitter) */}
                 {isValidLink(entity!.socials_twitter) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_twitter!}
                     icon={XTwitterIcon}
-                    label="X (formerly Twitter)"
+                    label="X"
                   />
                 )}
 
                 {/* Instagram */}
                 {isValidLink(entity!.socials_instagram) && (
-                  <LinkItem
+                  <SocialItem
                     href={entity!.socials_instagram!}
                     icon={InstagramIcon}
                     label="Instagram"
                   />
                 )}
-              </div>
-            </div>
+              </ul>
+            </section>
           );
         })()}
 
         {featureFlags.contribute && (
-          <div className="mt-8 mr-2 -ml-1 rounded-lg border border-gray-200 bg-gray-50 px-5 py-3">
-            <p className="text-sm leading-relaxed text-gray-700">
+          <div className={entityModal.disclaimer}>
+            <p>
               Notice something incorrect or have information to add?{" "}
               <a
                 href={generateContributeUrl(entity!)}
@@ -688,52 +792,70 @@ export default function EntityModal({
           </div>
         )}
 
-        {/* Footnotes */}
-        {entity!.entity_footnotes && entity!.entity_footnotes.trim() !== "" && (
-          <div className="mt-6 border-t border-gray-100 pt-2">
-            <div className="mb-1 text-xs font-medium tracking-wider text-gray-400 uppercase">
-              Notes
-            </div>
-            <div className="ml-1.5 space-y-0.5 text-xs leading-snug text-gray-500">
-              {entity!.entity_footnotes
-                .split("\n")
-                .filter((line) => line.trim())
-                .map((line, index) => (
-                  <div key={index} className="flex items-start">
-                    <span className="mr-2 shrink-0 text-gray-400">•</span>
-                    <span>{line.replace(/^-\s*/, "").trim()}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
+        <ChartNotes entity={entity!} />
       </div>
     );
   };
 
-  // Single modal wrapper with dynamic content
+  // The shared detail drawer, in its responsive layout: from 1024 px a side
+  // panel below the header (no overlay; the page makes room, the chart stays
+  // usable, and another chip switches the panel), below that a modal drawer
+  // (focus trapped; Escape, the overlay and a swipe to the right close it).
   return (
-    <div
-      className={`${entityModal.backdrop} ${isVisible && !isClosing ? "opacity-100" : "opacity-0"}`}
-      onClick={handleBackdropClick}
+    <DetailDrawer
+      layout="responsive"
+      titleId={titleId}
+      onClose={onClose}
+      swipeToClose
+      returnFocusLabel="Back to chart"
+      aria-busy={loading || undefined}
+      className={entityModal.panel}
     >
-      <div
-        ref={modalRef}
-        className={`${entityModal.panel} ${entity ? "overflow-y-auto" : ""} ${isVisible && !isClosing ? "translate-x-0" : "translate-x-full"}`}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        {/* Header */}
-        <div
-          className={`${entityModal.header} ${entity ? "sticky top-0 bg-white" : ""}`}
+      <div className="h-full" data-entity-panel="">
+        <DetailPanel
+          title={title}
+          titleId={titleId}
+          subtitle={subtitle}
+          bodyClassName={entityModal.scroll}
+          controls={
+            <div className="relative">
+              <DetailPanelControls
+                share={
+                  entity
+                    ? {
+                        label: copied
+                          ? "Link copied!"
+                          : "Copy link to clipboard",
+                        onClick: copyLink,
+                        icon: copied ? (
+                          <Check aria-hidden className="size-4" />
+                        ) : (
+                          <Share2 aria-hidden className="size-4" />
+                        ),
+                      }
+                    : undefined
+                }
+                resize={{
+                  expandLabel: "Expand to full width",
+                  collapseLabel: "Restore sidebar width",
+                }}
+                close={{
+                  label: "Close sidebar",
+                  onClick: onClose,
+                  icon: <X aria-hidden className="size-4" />,
+                }}
+              />
+              {copied && (
+                <span role="status" className={entityModal.copied}>
+                  Link copied!
+                </span>
+              )}
+            </div>
+          }
         >
-          {renderHeader()}
-        </div>
-
-        {/* Body Content */}
-        {renderBody()}
+          {renderBody()}
+        </DetailPanel>
       </div>
-    </div>
+    </DetailDrawer>
   );
 }
