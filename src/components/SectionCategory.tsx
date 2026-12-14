@@ -20,6 +20,8 @@ import {
 import { Entity } from "@/types/entity";
 import { ExternalLink as ExternalLinkIcon } from "lucide-react";
 import { RefObject } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { usePresenceExit } from "@/lib/motion";
 import Footnote from "./Footnote";
 import HeadingDetailsButton from "./HeadingDetailsButton";
 import { getHeadingListPage } from "@/lib/entities";
@@ -56,6 +58,7 @@ export default function CategorySection({
   showReviewBorders = false,
   chipRefs,
 }: CategorySectionProps) {
+  const exit = usePresenceExit();
   if (entities.length === 0) return null;
 
   // Determine if this is an empty/blank category
@@ -169,9 +172,14 @@ export default function CategorySection({
   });
 
   return (
-    <div>
+    <motion.div exit={exit}>
       {showCategoryHeader && (
-        <h2 className={`category-header ${headerClasses}`}>
+        // `layout` keeps its text unstretched while the box grows; it fades
+        // in as the chips glide into place
+        <motion.h2
+          layout
+          className={`category-header animate-heading-in ${headerClasses}`}
+        >
           {categoryListPage ? (
             <HeadingDetailsButton
               page={categoryListPage}
@@ -203,7 +211,7 @@ export default function CategorySection({
               aria-hidden="true"
             />
           )}
-        </h2>
+        </motion.h2>
       )}
       {/* Entities without subcategory */}
       {entitiesWithoutSubcategory.length > 0 && (
@@ -218,19 +226,21 @@ export default function CategorySection({
         />
       )}
       {/* Subcategory sections */}
-      {subcategories.map((subcategory) => (
-        <SubcategorySection
-          key={subcategory}
-          subcategory={subcategory}
-          entities={entitiesBySubcategory[subcategory]}
-          onEntityClick={onEntityClick}
-          customBgColor={customBgColor}
-          customTextColor={customTextColor}
-          showReviewBorders={showReviewBorders}
-          chipRefs={chipRefs}
-          groupKey={groupKey}
-        />
-      ))}
-    </div>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {subcategories.map((subcategory) => (
+          <SubcategorySection
+            key={subcategory}
+            subcategory={subcategory}
+            entities={entitiesBySubcategory[subcategory]}
+            onEntityClick={onEntityClick}
+            customBgColor={customBgColor}
+            customTextColor={customTextColor}
+            showReviewBorders={showReviewBorders}
+            chipRefs={chipRefs}
+            groupKey={groupKey}
+          />
+        ))}
+      </AnimatePresence>
+    </motion.div>
   );
 }

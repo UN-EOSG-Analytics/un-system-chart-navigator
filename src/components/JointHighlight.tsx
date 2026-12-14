@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { motion } from "motion/react";
 import { cn, createEntitySlug } from "@/lib/utils";
 import { entityChip } from "@/lib/styles";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
@@ -60,13 +61,15 @@ export function JointPlacement({
 }) {
   const { on, handlers } = useJointHighlight(id);
   return (
-    <span
+    // `layout`: its ring keeps its shape while the box around it grows
+    <motion.span
+      layout
       className={cn(entityChip.jointWrapper, on && entityChip.jointLinked)}
       data-joint={id}
       data-joint-linked={on ? "" : undefined}
       {...handlers}
     >
       {children}
-    </span>
+    </motion.span>
   );
 }

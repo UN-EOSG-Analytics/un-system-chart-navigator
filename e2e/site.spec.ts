@@ -284,7 +284,16 @@ test.describe("chip clusters", () => {
 });
 
 test.describe("motion", () => {
-  test("with motion allowed, a view change runs a view transition", async ({
+  const collapsedHeading =
+    "[aria-expanded='false'][aria-controls^='principal-organ']";
+  // Chips Motion is moving carry an inline transform other than none
+  const movingChips = (selector: string) =>
+    `[...document.querySelector(${JSON.stringify(selector)})
+      ?.closest("[data-organ-section]")
+      ?.querySelectorAll("button[aria-label^='View details for']") ?? []]
+      .filter((el) => el.style.transform && el.style.transform !== "none").length`;
+
+  test("with motion allowed, expanding a section glides its chips into place", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -293,31 +302,20 @@ test.describe("motion", () => {
     const page = await context.newPage();
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => {
-      const w = window as unknown as { __vt: number };
-      w.__vt = 0;
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = ((cb: () => Promise<void>) => {
-        w.__vt++;
-        return start(cb);
-      }) as typeof document.startViewTransition;
-    });
-    await page.getByRole("radio", { name: "With staff" }).click();
-    await expect(page.locator("[data-filter-status]")).toContainText(
-      "Showing 100 of 132",
+    const heading = page.locator(collapsedHeading).first();
+    const id = await heading.getAttribute("aria-controls");
+    const selector = `[aria-controls='${id}']`;
+    await heading.click();
+    // mid-glide: the chips are on their way from the preview row
+    expect(await page.evaluate(movingChips(selector))).toBeGreaterThan(0);
+    // settled: every chip in its place, none left transformed
+    await expect
+      .poll(() => page.evaluate(movingChips(selector)), { timeout: 2000 })
+      .toBe(0);
+    await expect(page.locator(selector)).toHaveAttribute(
+      "aria-expanded",
+      "true",
     );
-    expect(
-      await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
-    ).toBe(1);
-    // chips and organ sections carry unique transition names
-    const names = await page.evaluate(() =>
-      [...document.querySelectorAll("button, div")]
-        .filter((el) => (el as HTMLElement).offsetParent !== null)
-        .map((el) => getComputedStyle(el).viewTransitionName)
-        .filter((n) => n && n !== "none"),
-    );
-    expect(names.length).toBeGreaterThan(90);
-    expect(new Set(names).size).toBe(names.length);
     await context.close();
   });
 
@@ -325,23 +323,20 @@ test.describe("motion", () => {
     // the suite runs with reducedMotion: "reduce" (playwright.config.ts)
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => {
-      const w = window as unknown as { __vt: number };
-      w.__vt = 0;
-      const start = document.startViewTransition.bind(document);
-      document.startViewTransition = ((cb: () => Promise<void>) => {
-        w.__vt++;
-        return start(cb);
-      }) as typeof document.startViewTransition;
-    });
+    const heading = page.locator(collapsedHeading).first();
+    const id = await heading.getAttribute("aria-controls");
+    const selector = `[aria-controls='${id}']`;
+    await heading.click();
+    await expect(page.locator(selector)).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(await page.evaluate(movingChips(selector))).toBe(0);
+    // a view removes chips at once (no exit animation keeps them around)
     await page.getByRole("radio", { name: "CEB members" }).click();
-    await page.getByRole("button", { name: "Expand all sections" }).click();
     await expect(page.locator("[data-filter-status]")).toContainText(
       "Showing 30 of 132",
     );
-    expect(
-      await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
-    ).toBe(0);
   });
 });
 

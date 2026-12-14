@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  chipTransitionName,
-  organTransitionName,
-  withTransition,
-} from "@/lib/viewTransition";
+  chipLayoutId,
+  collapseScrollTarget,
+  usePresenceExit,
+} from "@/lib/motion";
 import {
   affiliatedEntities,
   categoryOverrideForOrgan,
@@ -29,14 +29,8 @@ import {
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import { Maximize2, Minimize2 } from "lucide-react";
-import {
-  KeyboardEvent,
-  MouseEvent,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { KeyboardEvent, MouseEvent, useContext, useRef, useState } from "react";
 import {
   getHeadingListPage,
   getOrganDetailsId,
@@ -48,7 +42,12 @@ import Footnote from "./Footnote";
 import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
-import { getClusterShape, groupClusters } from "./EntitiesContainer";
+import {
+  ChipButton,
+  ChipRow,
+  getClusterShape,
+  groupClusters,
+} from "./EntitiesContainer";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 import { FilterPreviewContext, useDimmed } from "./Filters";
 import { matchesFilter, type Show } from "@/lib/filters";
@@ -98,14 +97,17 @@ export default function PrincipalOrganSection({
     organConfig?.defaultCollapsed !== true,
   );
 
-  // "Expand all" / "Collapse all" (its view transition is started in
-  // EntityGrid and waits for this update)
-  useEffect(() => {
-    if (forceExpanded !== undefined) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsExpanded(forceExpanded);
-    }
-  }, [forceExpanded]);
+  // "Expand all" / "Collapse all": followed in the same render (not in an
+  // effect), so every section changes in one commit and glides together
+  const [lastForceExpanded, setLastForceExpanded] = useState(forceExpanded);
+  if (forceExpanded !== lastForceExpanded) {
+    setLastForceExpanded(forceExpanded);
+    if (forceExpanded !== undefined) setIsExpanded(forceExpanded);
+  }
+  const reduceMotion = useReducedMotion();
+  const exit = usePresenceExit();
+  const headingRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   const contentId = `principal-organ-${principalOrganSlugs[groupKey] || groupKey.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
@@ -183,9 +185,23 @@ export default function PrincipalOrganSection({
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   // Chips glide between the preview row and their sections, and the box
-  // grows or shrinks (a view transition; none under reduced motion)
+  // grows or shrinks (Motion layout animations). A collapse started from a
+  // heading half under the sticky controls brings it back into view.
   const toggleExpanded = () => {
-    withTransition(() => setIsExpanded((prev) => !prev));
+    const collapsing = isExpanded;
+    setIsExpanded(!collapsing);
+    const heading = headingRef.current;
+    const controls = document.querySelector("[data-controls-bar]");
+    if (!collapsing || !heading || !controls) return;
+    const top = collapseScrollTarget(
+      heading.getBoundingClientRect().top,
+      window.scrollY,
+      controls.getBoundingClientRect().bottom,
+    );
+    if (top === null) return;
+    requestAnimationFrame(() =>
+      window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" }),
+    );
   };
 
   const handleHeadingClick = () => {
@@ -294,13 +310,11 @@ export default function PrincipalOrganSection({
   };
 
   return (
-    <div
+    <motion.div
+      layout="position"
+      exit={exit}
       data-organ-section={groupKey}
       className={organSection.wrapper}
-      style={{
-        viewTransitionName: organTransitionName(groupKey),
-        viewTransitionClass: "organ",
-      }}
     >
       <div className={organSection.layout}>
         {/* A principal organ: its own tile, in its colour (as the Chart's
@@ -326,13 +340,24 @@ export default function PrincipalOrganSection({
         {/* The box: the organ's subsidiary bodies (or, for a section that is
             not an organ, its members) under the box's own title */}
         {hasBox && (
-          <div
+          <motion.div
+            layout
+            // Content stays inside the box while it grows or shrinks
+            onLayoutAnimationStart={() => {
+              if (boxRef.current) boxRef.current.style.overflow = "clip";
+            }}
+            onLayoutAnimationComplete={() => {
+              if (boxRef.current) boxRef.current.style.overflow = "";
+            }}
+            ref={boxRef}
             className="relative"
             style={{
               background: `linear-gradient(to bottom, color-mix(in srgb, ${getCssColorVar(organBgColor)} 15%, transparent), color-mix(in srgb, ${getCssColorVar(organBgColor)} 20%, transparent))`,
             }}
           >
-            <div
+            <motion.div
+              ref={headingRef}
+              layout
               role={!collapsible ? undefined : "button"}
               tabIndex={!collapsible ? undefined : 0}
               aria-controls={!collapsible ? undefined : contentId}
@@ -398,7 +423,7 @@ export default function PrincipalOrganSection({
                   </div>
                 </div>
               )}
-            </div>
+            </motion.div>
 
             {!headingOnly && (
               <div
@@ -407,7 +432,7 @@ export default function PrincipalOrganSection({
                 style={{ borderColor: borderColor }}
               >
                 {skipCategoryLayer || !hasDefinedCategories ? (
-                  <div className={organSection.skipCategoryChipRow}>
+                  <ChipRow className={organSection.skipCategoryChipRow}>
                     {groupClusters(skipLayerEntities).map((run) => {
                       const chips = run.map(({ entity, index }) => {
                         const { joinLeft, rounding } = getClusterShape(
@@ -418,11 +443,13 @@ export default function PrincipalOrganSection({
                         const selected = openSlug === slug;
                         return (
                           <EntityTooltip key={entity.entity} entity={entity}>
-                            <button
-                              ref={(el) => {
+                            <ChipButton
+                              ref={(el: HTMLButtonElement | null) => {
                                 if (el) chipRefs.current.set(entity.entity, el);
                                 else chipRefs.current.delete(entity.entity);
                               }}
+                              layoutId={chipLayoutId(entity.entity, groupKey)}
+                              dimmed={isDimmed(entity.entity)}
                               type="button"
                               onClick={() => onEntityClick(slug)}
                               className={cn(
@@ -433,25 +460,17 @@ export default function PrincipalOrganSection({
                                 joinLeft && "border-l-black/10",
                                 getReviewBorderClass(entity),
                                 !isShownOnMobile(entity) && "hidden sm:block",
-                                entityChip.fade,
-                                isDimmed(entity.entity) && entityChip.dimmed,
+                                entityChip.chipEase,
                                 selected && entityChip.selected,
                               )}
-                              data-dimmed={
-                                isDimmed(entity.entity) ? "" : undefined
-                              }
                               aria-current={selected ? "true" : undefined}
                               aria-label={`View details for ${entity.entity_long || entity.entity}`}
                               style={{
                                 background: getCollapsedChipBackground(entity),
-                                viewTransitionName: chipTransitionName(
-                                  entity.entity,
-                                  groupKey,
-                                ),
                               }}
                             >
                               {chipDisplayNames[entity.entity] ?? entity.entity}
-                            </button>
+                            </ChipButton>
                           </EntityTooltip>
                         );
                       });
@@ -460,34 +479,36 @@ export default function PrincipalOrganSection({
                       return run.length === 1 ? (
                         chips[0]
                       ) : (
-                        <span
+                        <motion.span
                           key={run[0].entity.entity}
                           className={entityChip.cluster}
                         >
                           {chips}
-                        </span>
+                        </motion.span>
                       );
                     })}
-                  </div>
+                  </ChipRow>
                 ) : isExpanded ? (
                   <div className={organSection.categorySpacing}>
-                    {sortedCategories.map((category) => (
-                      <CategorySection
-                        key={category}
-                        category={category}
-                        entities={categorizedEntities[category]}
-                        groupKey={groupKey}
-                        onEntityClick={onEntityClick}
-                        customBgColor={organBgColor}
-                        customTextColor={organTextColor}
-                        smallHeaders={smallCategoryHeaders}
-                        showReviewBorders={showReviewBorders}
-                        chipRefs={chipRefs}
-                      />
-                    ))}
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {sortedCategories.map((category) => (
+                        <CategorySection
+                          key={category}
+                          category={category}
+                          entities={categorizedEntities[category]}
+                          groupKey={groupKey}
+                          onEntityClick={onEntityClick}
+                          customBgColor={organBgColor}
+                          customTextColor={organTextColor}
+                          smallHeaders={smallCategoryHeaders}
+                          showReviewBorders={showReviewBorders}
+                          chipRefs={chipRefs}
+                        />
+                      ))}
+                    </AnimatePresence>
                   </div>
                 ) : (
-                  <div className={organSection.collapsedChipRow}>
+                  <ChipRow className={organSection.collapsedChipRow}>
                     {groupClusters(collapsedPreviewEntities).map((run) => {
                       const chips = run.map(({ entity, index }) => {
                         const { joinLeft, rounding } = getClusterShape(
@@ -498,11 +519,13 @@ export default function PrincipalOrganSection({
                         const selected = openSlug === slug;
                         const chip = (
                           <EntityTooltip key={entity.entity} entity={entity}>
-                            <button
-                              ref={(el) => {
+                            <ChipButton
+                              ref={(el: HTMLButtonElement | null) => {
                                 if (el) chipRefs.current.set(entity.entity, el);
                                 else chipRefs.current.delete(entity.entity);
                               }}
+                              layoutId={chipLayoutId(entity.entity, groupKey)}
+                              dimmed={isDimmed(entity.entity)}
                               type="button"
                               onClick={() => onEntityClick(slug)}
                               className={cn(
@@ -513,25 +536,17 @@ export default function PrincipalOrganSection({
                                 joinLeft && "border-l-black/10",
                                 getReviewBorderClass(entity),
                                 !isShownOnMobile(entity) && "hidden sm:block",
-                                entityChip.fade,
-                                isDimmed(entity.entity) && entityChip.dimmed,
+                                entityChip.chipEase,
                                 selected && entityChip.selected,
                               )}
-                              data-dimmed={
-                                isDimmed(entity.entity) ? "" : undefined
-                              }
                               aria-current={selected ? "true" : undefined}
                               aria-label={`View details for ${entity.entity_long || entity.entity}`}
                               style={{
                                 background: getCollapsedChipBackground(entity),
-                                viewTransitionName: chipTransitionName(
-                                  entity.entity,
-                                  groupKey,
-                                ),
                               }}
                             >
                               {chipDisplayNames[entity.entity] ?? entity.entity}
-                            </button>
+                            </ChipButton>
                           </EntityTooltip>
                         );
                         // A body shown under two organs: in the compact preview
@@ -553,21 +568,21 @@ export default function PrincipalOrganSection({
                       return run.length === 1 ? (
                         chips[0]
                       ) : (
-                        <span
+                        <motion.span
                           key={run[0].entity.entity}
                           className={entityChip.cluster}
                         >
                           {chips}
-                        </span>
+                        </motion.span>
                       );
                     })}
-                  </div>
+                  </ChipRow>
                 )}
               </div>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

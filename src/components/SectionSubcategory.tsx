@@ -2,6 +2,8 @@ import { affiliatedEntities, sortLastEntities } from "@/lib/constants";
 import { getOrdinalOrder, naturalCompare } from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import { RefObject } from "react";
+import { motion } from "motion/react";
+import { usePresenceExit } from "@/lib/motion";
 import EntityContainer from "./EntitiesContainer";
 import { subcategorySection } from "@/lib/styles";
 
@@ -46,6 +48,7 @@ export default function SubcategorySection({
   chipRefs,
   groupKey,
 }: SubcategorySectionProps) {
+  const exit = usePresenceExit();
   if (entities.length === 0) return null;
 
   // Sort entities: special cases first, then apply subcategory-specific sorting
@@ -83,10 +86,13 @@ export default function SubcategorySection({
   }
 
   return (
-    <div className={subcategorySection.wrapper}>
-      <h3 className={subcategorySection.header}>
+    <motion.div exit={exit} className={subcategorySection.wrapper}>
+      <motion.h3
+        layout
+        className={`animate-heading-in ${subcategorySection.header}`}
+      >
         {subcategory.trim() || "\u00A0"}
-      </h3>
+      </motion.h3>
       <EntityContainer
         entities={sortedEntities}
         onEntityClick={onEntityClick}
@@ -96,6 +102,6 @@ export default function SubcategorySection({
         chipRefs={chipRefs}
         groupKey={groupKey}
       />
-    </div>
+    </motion.div>
   );
 }

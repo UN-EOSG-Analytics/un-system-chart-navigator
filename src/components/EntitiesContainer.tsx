@@ -1,4 +1,12 @@
-import { chipTransitionName } from "@/lib/viewTransition";
+"use client";
+
+import {
+  chipExitTransition,
+  chipHidden,
+  chipLayoutId,
+  fadeTransition,
+  layoutTransition,
+} from "@/lib/motion";
 import {
   affiliatedEntities,
   chipDisplayNames,
@@ -11,7 +19,8 @@ import {
   normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
-import { RefObject } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { type ComponentProps, RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
 import { isJointPlacement } from "@/lib/utils";
@@ -116,6 +125,57 @@ export function groupClusters<T extends Entity>(
   return runs;
 }
 
+/**
+ * A chip's button: it glides to its new place on any layout change (its
+ * `layoutId` matches across the collapsed preview and the expanded section),
+ * fades and shrinks out when a search or view removes it (inside an
+ * `AnimatePresence`), and dims while a filter it fails is previewed.
+ */
+export function ChipButton({
+  layoutId,
+  dimmed,
+  ...props
+}: ComponentProps<typeof motion.button> & {
+  layoutId: string;
+  dimmed: boolean;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.button
+      layoutId={layoutId}
+      initial={reduce ? false : chipHidden}
+      animate={{ opacity: dimmed ? 0.5 : 1, scale: 1 }}
+      exit={
+        reduce ? undefined : { ...chipHidden, transition: chipExitTransition }
+      }
+      whileTap={{ opacity: 0.7 }}
+      transition={{ layout: layoutTransition, default: fadeTransition }}
+      data-dimmed={dimmed ? "" : undefined}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A row of chips (and clusters): a run that leaves is popped out of the
+ * layout, so the rest close the gap while it fades.
+ */
+export function ChipRow({
+  className,
+  children,
+}: {
+  className: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {children}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export default function EntityContainer({
   entities,
   onEntityClick,
@@ -142,11 +202,13 @@ export default function EntityContainer({
 
     const chip = (
       <EntityTooltip key={entity.entity} entity={entity}>
-        <button
-          ref={(el) => {
+        <ChipButton
+          ref={(el: HTMLButtonElement | null) => {
             if (el) chipRefs?.current.set(entity.entity, el);
             else chipRefs?.current.delete(entity.entity);
           }}
+          layoutId={chipLayoutId(entity.entity, groupKey ?? "")}
+          dimmed={dimmed}
           type="button"
           onClick={() => onEntityClick(slug)}
           className={cn(
@@ -158,23 +220,17 @@ export default function EntityContainer({
             showReviewBorders &&
               entity.review_needed &&
               "outline-2 outline-red-600",
-            entityChip.fade,
-            dimmed && entityChip.dimmed,
+            entityChip.chipEase,
             selected && entityChip.selected,
           )}
-          data-dimmed={dimmed ? "" : undefined}
           aria-current={selected ? "true" : undefined}
           aria-label={`View details for ${label}`}
           style={{
             background: getChipBackground(entity, customBgColor),
-            viewTransitionName: chipTransitionName(
-              entity.entity,
-              groupKey ?? "",
-            ),
           }}
         >
           {chipDisplayNames[entity.entity] ?? entity.entity}
-        </button>
+        </ChipButton>
       </EntityTooltip>
     );
 
@@ -189,16 +245,19 @@ export default function EntityContainer({
   };
 
   return (
-    <div className={entityChip.container}>
+    <ChipRow className={entityChip.container}>
       {groupClusters(entities).map((run) =>
         run.length === 1 ? (
           renderChip(run[0].entity, run[0].index)
         ) : (
-          <span key={run[0].entity.entity} className={entityChip.cluster}>
+          <motion.span
+            key={run[0].entity.entity}
+            className={entityChip.cluster}
+          >
             {run.map(({ entity, index }) => renderChip(entity, index))}
-          </span>
+          </motion.span>
         ),
       )}
-    </div>
+    </ChipRow>
   );
 }
