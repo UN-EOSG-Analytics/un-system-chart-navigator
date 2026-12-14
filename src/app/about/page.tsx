@@ -143,11 +143,24 @@ export default function AboutPage() {
             </li>
             <li>
               a line in the CEB&rsquo;s staff statistics (CEB/2026/HLCM/HR/18,
-              table 1A); or
+              table 1A);
             </li>
             <li>
               an entry in the table of Secretariat staff by department and
-              office (<Doc symbol="A/80/508" />, annex, table 1.B).
+              office (<Doc symbol="A/80/508" />, annex, table 1.B); or, where
+              these three are silent,
+            </li>
+            <li>
+              a row of its own in the CEB&rsquo;s personnel data (
+              <a
+                href="https://unsceb.org/data-download"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={a}
+              >
+                Data Download
+              </a>
+              , as at 14 December 2026).
             </li>
           </ul>
           <p className={p}>

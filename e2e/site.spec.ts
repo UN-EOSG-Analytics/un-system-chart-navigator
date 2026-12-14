@@ -29,8 +29,12 @@ test.describe("About and methodology", () => {
       "A/80/508",
       "Articles of Agreement",
       "Board Members",
+      "personnel data (Data Download, as at 14 December 2026)",
     ])
       await expect(section).toContainText(text);
+    await expect(
+      section.getByRole("link", { name: "Data Download" }),
+    ).toHaveAttribute("href", "https://unsceb.org/data-download");
     await expect(section).not.toContainText("programme budget");
     await expect(section).not.toContainText("Leadership by entity");
   });
@@ -159,7 +163,7 @@ test.describe("motion", () => {
     });
     await page.getByRole("radio", { name: "With staff" }).click();
     await expect(page.locator("[data-filter-status]")).toContainText(
-      "Showing 99 of 132",
+      "Showing 100 of 132",
     );
     expect(
       await page.evaluate(() => (window as unknown as { __vt: number }).__vt),

@@ -31,8 +31,8 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
       expect(getStaffMarkIds()).toContain(entity.entity);
   });
 
-  it("counts: 98 marked, 33 not, 1 neither", () => {
-    expect(states()).toEqual({ marked: 98, not: 33, neither: 1 });
+  it("counts: 99 marked, 32 not, 1 neither", () => {
+    expect(states()).toEqual({ marked: 99, not: 32, neither: 1 });
   });
 
   it("gives every marked or unmarked entry a sourced line, and none to neither", () => {
@@ -113,6 +113,24 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
     );
     for (const page of headingListPages)
       expect(getStaffState(page.entity)).toBe("neither");
+  });
+
+  it("JIU: the CEB personnel data, the only entry marked from it", () => {
+    expect(getStaffMark("JIU")).toEqual({
+      state: "marked",
+      lines: [
+        "Staff as at 31 December 2025: 31 (CEB personnel data, unsceb.org/data-download, fetched 14 December 2026, row “2025,JIU,NA,31”).",
+      ],
+    });
+    const fromWeb = Object.entries(full)
+      .filter(([, rec]) =>
+        rec.lines.some((l) => l.includes("CEB personnel data")),
+      )
+      .map(([id]) => id);
+    expect(fromWeb).toEqual(["JIU"]);
+    // CTC and the Sanctions Committees stay hidden
+    expect(getStaffState("CTC")).toBe("not");
+    expect(getStaffState("Sanctions Committees")).toBe("not");
   });
 
   it("names its generator", () => {

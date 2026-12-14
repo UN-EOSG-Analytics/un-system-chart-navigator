@@ -18,6 +18,13 @@
  * there by note 6, or (3) its own Articles of Agreement provide for an annual
  * report containing an audited statement of its accounts.
  *
+ * A fourth source is used only where those three documents are silent: the
+ * CEB's personnel data set (CEB_WEB below; web data, not an issued document).
+ * An entry the three documents give nothing for is marked when that data set
+ * has a row under its own name for the latest year; every such row is listed
+ * in WEB_MARKED, so a new match stops the generator instead of marking
+ * silently.
+ *
  * Entries that the chart-marks export has no record for (the Main Committees,
  * the peacekeeping operations, the offices of note 7, the International Court
  * of Justice) are composed here from rows of the same documents. Nothing is
@@ -81,6 +88,7 @@ function source(name) {
 
 /** The documents the lines quote. */
 const QUOTED_IN = [
+  "web_ceb_hr_organization_csv_2026-10",
   "A_81_408",
   "A_81_5_Vol.I",
   "CEB_2026_HLCM_HR_18",
@@ -311,6 +319,69 @@ const listWords = (items) =>
     ? items.join("")
     : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
+// ─── Fourth source: CEB personnel data (web) ─────────────────────────────────
+
+/**
+ * The CEB's HR data set "organization.csv" (staff by organization, per year),
+ * listed on its Data Download page. The copy used is the legal review's
+ * sources/web_ceb_hr_organization_csv_2026-10.txt; it is checked against the
+ * hash of the copy fetched on `fetched` (BOM, CR and trailing newlines
+ * removed before hashing, so both copies hash alike).
+ */
+const CEB_WEB = {
+  file: "web_ceb_hr_organization_csv_2026-10",
+  url: "https://unsceb.org/assets/data/HR/organization.csv",
+  listedOn: "https://unsceb.org/data-download",
+  fetched: "14 December 2026",
+  sha256: "20e4fabf5bcb8b547a4eb82ac9d12461f2972c364fc1b2d1becd734e7dd89cc3",
+  year: "2025",
+};
+
+const cebWebText = () =>
+  fs
+    .readFileSync(path.join(SOURCES, `${CEB_WEB.file}.txt`), "utf8")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r/g, "")
+    .replace(/\n+$/, "");
+
+const cebWebHash = require("crypto")
+  .createHash("sha256")
+  .update(cebWebText())
+  .digest("hex");
+if (process.argv.includes("--print-ceb-web-hash")) {
+  console.log(cebWebHash);
+  process.exit(0);
+}
+if (cebWebHash !== CEB_WEB.sha256) {
+  fail(
+    `sources/${CEB_WEB.file}.txt does not match the copy fetched on ${CEB_WEB.fetched} (sha256 ${cebWebHash})`,
+  );
+}
+
+const cebWebRows = cebWebText()
+  .split("\n")
+  .slice(1)
+  .map((l) => l.split(","))
+  .filter(([year]) => year === CEB_WEB.year);
+
+/** The latest-year row under an id's own name: ORG=id, or ORG=UN, ENTITY=id. */
+const cebWebRow = (id) =>
+  cebWebRows.find(
+    ([, org, entity]) =>
+      (org === id && entity === "NA") || (org === "UN" && entity === id),
+  );
+
+/**
+ * Entries the three documents are silent on that the data set gives under
+ * their own name, reviewed and admitted (decision of 14 December 2026: JIU).
+ */
+const WEB_MARKED = ["JIU"];
+
+function cebWebLine(row) {
+  const printed = row.join(",");
+  return `Staff as at 31 December ${CEB_WEB.year}: ${number(row[3])} (CEB personnel data, unsceb.org/data-download, fetched ${CEB_WEB.fetched}, row “${printed}”).`;
+}
+
 const entries = {};
 for (const e of pdf.entries) {
   const rec = fromMarks(e.id) ?? composed(e.id);
@@ -328,6 +399,26 @@ for (const p of pdf.placeholders) {
 
 const FORBIDDEN =
   /organi[sz]ation|entity|entities|operational|autonomous|separate|\bunits?\b/i;
+// Fourth source, only where the three documents give nothing
+for (const [id, rec] of Object.entries(entries)) {
+  if (rec.state !== "not") continue;
+  const row = cebWebRow(id);
+  if (!row) continue;
+  if (!WEB_MARKED.includes(id)) {
+    fail(
+      `${id}: the CEB personnel data has a row under its own name (${row.join(",")}); review it and add it to WEB_MARKED, or decide otherwise`,
+    );
+  }
+  entries[id] = {
+    state: "marked",
+    lines: [cebWebLine(row)],
+    basis: "ceb web data",
+  };
+}
+for (const id of WEB_MARKED)
+  if (entries[id]?.basis !== "ceb web data")
+    fail(`${id}: in WEB_MARKED but not marked from the CEB personnel data`);
+
 for (const [id, rec] of Object.entries(entries)) {
   for (const line of rec.lines) {
     checkQuotes(id, line);

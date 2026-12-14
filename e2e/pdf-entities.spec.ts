@@ -425,7 +425,9 @@ test.describe("view control", () => {
     await page.waitForLoadState("networkidle");
     await staff(page).click();
     await expect(page).toHaveURL(/[?&]show=staff/);
-    await expect(chips(page)).toHaveCount(98);
+    await expect(chips(page)).toHaveCount(99);
+    // JIU: from the CEB personnel data, where the three documents are silent
+    await expect(chipFor(page, "JIU")).toBeVisible();
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
     // list cards: the missions have staff entries of their own, the
     // committees and commissions do not
@@ -438,7 +440,7 @@ test.describe("view control", () => {
       await expect(chipFor(page, card)).toHaveCount(0);
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
     await expect(page.locator("[data-filter-status]")).toHaveText(
-      "Showing 99 of 132 entries for which UN system documents report staff or expenses.",
+      "Showing 100 of 132 entries for which UN system documents report staff or expenses.",
     );
     await expect(staff(page)).toHaveAccessibleDescription(
       /UN system documents report staff or expenses/,
