@@ -304,7 +304,7 @@ test.describe("motion", () => {
     });
     await page.getByRole("radio", { name: "With staff" }).click();
     await expect(page.locator("[data-filter-status]")).toContainText(
-      "Showing 98 of 132",
+      "Showing 100 of 132",
     );
     expect(
       await page.evaluate(() => (window as unknown as { __vt: number }).__vt),

@@ -11,7 +11,6 @@ import {
   categoryOrderByPrincipalOrgan,
   chipDisplayNames,
   hideCategoryForOrgan,
-  placeholderEntities,
   principalOrganConfigs,
   principalOrganSlugs,
   sortLastEntities,
@@ -54,10 +53,6 @@ import { FilterPreviewContext, useDimmed } from "./Filters";
 import { matchesFilter, type Show } from "@/lib/filters";
 import { JointPlacement } from "./JointHighlight";
 import { entityChip, headingDetails, organSection } from "@/lib/styles";
-
-const placeholderEntityNames = new Set(
-  placeholderEntities.map((entity) => entity.entity),
-);
 
 interface PrincipalOrganSectionProps {
   groupKey: string;
@@ -145,9 +140,21 @@ export default function PrincipalOrganSection({
     Object.keys(categorizedEntities),
     groupKey,
   );
-  const collapsedPreviewEntities = entities
-    .filter((entity) => !placeholderEntityNames.has(entity.entity))
-    .sort((left, right) => naturalCompareEntities(left.entity, right.entity));
+  // Every entry of the expanded view, list cards and display-only cards
+  // included (IRMCT, IBRD/IDA/IFC): A–Z by the label shown, joined chips
+  // right after their parent
+  const label = (id: string) => chipDisplayNames[id] ?? id;
+  const collapsedPreviewEntities = [...entities].sort((left, right) => {
+    const leftParent = affiliatedEntities[left.entity]?.parent ?? left.entity;
+    const rightParent =
+      affiliatedEntities[right.entity]?.parent ?? right.entity;
+    if (leftParent !== rightParent)
+      return naturalCompareEntities(label(leftParent), label(rightParent));
+    const leftChild = affiliatedEntities[left.entity] ? 1 : 0;
+    const rightChild = affiliatedEntities[right.entity] ? 1 : 0;
+    if (leftChild !== rightChild) return leftChild - rightChild;
+    return naturalCompareEntities(left.entity, right.entity);
+  });
 
   // Entities shown in the flat (skipCategoryLayer) chip row, with
   // "sortLastEntities" pinned to the end regardless of alphabetical order.
@@ -479,60 +486,77 @@ export default function PrincipalOrganSection({
                   </div>
                 ) : (
                   <div className={organSection.collapsedChipRow}>
-                    {collapsedPreviewEntities.map((entity) => {
-                      const joint = isJointPlacement(entity, groupKey);
-                      const chip = (
-                        <EntityTooltip key={entity.entity} entity={entity}>
-                          <button
-                            ref={(el) => {
-                              if (el) chipRefs.current.set(entity.entity, el);
-                              else chipRefs.current.delete(entity.entity);
-                            }}
-                            type="button"
-                            onClick={() =>
-                              onEntityClick(createEntitySlug(entity.entity))
-                            }
-                            className={cn(
-                              organBgColor,
-                              organTextColor,
-                              entityChip.withBorder,
-                              getReviewBorderClass(entity),
-                              !isShownOnMobile(entity) && "hidden sm:block",
-                              entityChip.fade,
-                              isDimmed(entity.entity) && entityChip.dimmed,
-                              openSlug === createEntitySlug(entity.entity) &&
-                                entityChip.selected,
-                            )}
-                            data-dimmed={
-                              isDimmed(entity.entity) ? "" : undefined
-                            }
-                            aria-current={
-                              openSlug === createEntitySlug(entity.entity)
-                                ? "true"
-                                : undefined
-                            }
-                            aria-label={`View details for ${entity.entity_long || entity.entity}`}
-                            style={{
-                              background: getCollapsedChipBackground(entity),
-                              viewTransitionName: chipTransitionName(
-                                entity.entity,
-                                groupKey,
-                              ),
-                            }}
+                    {groupClusters(collapsedPreviewEntities).map((run) => {
+                      const chips = run.map(({ entity, index }) => {
+                        const { joinLeft, rounding } = getClusterShape(
+                          collapsedPreviewEntities,
+                          index,
+                        );
+                        const slug = createEntitySlug(entity.entity);
+                        const selected = openSlug === slug;
+                        const chip = (
+                          <EntityTooltip key={entity.entity} entity={entity}>
+                            <button
+                              ref={(el) => {
+                                if (el) chipRefs.current.set(entity.entity, el);
+                                else chipRefs.current.delete(entity.entity);
+                              }}
+                              type="button"
+                              onClick={() => onEntityClick(slug)}
+                              className={cn(
+                                organBgColor,
+                                organTextColor,
+                                entityChip.withBorder,
+                                rounding,
+                                joinLeft && "border-l-black/10",
+                                getReviewBorderClass(entity),
+                                !isShownOnMobile(entity) && "hidden sm:block",
+                                entityChip.fade,
+                                isDimmed(entity.entity) && entityChip.dimmed,
+                                selected && entityChip.selected,
+                              )}
+                              data-dimmed={
+                                isDimmed(entity.entity) ? "" : undefined
+                              }
+                              aria-current={selected ? "true" : undefined}
+                              aria-label={`View details for ${entity.entity_long || entity.entity}`}
+                              style={{
+                                background: getCollapsedChipBackground(entity),
+                                viewTransitionName: chipTransitionName(
+                                  entity.entity,
+                                  groupKey,
+                                ),
+                              }}
+                            >
+                              {chipDisplayNames[entity.entity] ?? entity.entity}
+                            </button>
+                          </EntityTooltip>
+                        );
+                        // A body shown under two organs: in the compact preview
+                        // the chip has no caption but still lights up with its
+                        // other placement (hover, focus, open sidebar)
+                        return isJointPlacement(entity, groupKey) ? (
+                          <JointPlacement
+                            key={entity.entity}
+                            id={entity.entity}
                           >
-                            {entity.entity}
-                          </button>
-                        </EntityTooltip>
-                      );
-                      // A body shown under two organs: in the compact preview the
-                      // chip has no caption but still lights up with its other
-                      // placement (hover, focus, open sidebar)
-                      return joint ? (
-                        <JointPlacement key={entity.entity} id={entity.entity}>
-                          {chip}
-                        </JointPlacement>
+                            {chip}
+                          </JointPlacement>
+                        ) : (
+                          chip
+                        );
+                      });
+                      // A parent and its affiliated entities: one bar that
+                      // never breaks across lines
+                      return run.length === 1 ? (
+                        chips[0]
                       ) : (
-                        chip
+                        <span
+                          key={run[0].entity.entity}
+                          className={entityChip.cluster}
+                        >
+                          {chips}
+                        </span>
                       );
                     })}
                   </div>

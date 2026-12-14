@@ -18,6 +18,13 @@
  * there by note 6, or (3) its own Articles of Agreement provide for an annual
  * report containing an audited statement of its accounts.
  *
+ * A fourth source is used only where those three documents are silent: the
+ * CEB's personnel data set (CEB_WEB below; web data, not an issued document).
+ * An entry the three documents give nothing for is marked when that data set
+ * has a row under its own name for the latest year; every such row is listed
+ * in WEB_MARKED, so a new match stops the generator instead of marking
+ * silently.
+ *
  * Entries that the chart-marks export has no record for (the Main Committees,
  * the peacekeeping operations, the offices of note 7, the International Court
  * of Justice) are composed here from rows of the same documents. Nothing is
@@ -87,6 +94,7 @@ function source(name) {
 
 /** The documents the lines quote. */
 const QUOTED_IN = [
+  "web_ceb_hr_organization_csv_2026-10",
   "A_81_408",
   "A_81_5_Vol.I",
   "CEB_2026_HLCM_HR_18",
@@ -225,6 +233,161 @@ function fromMarks(id) {
   return { state: rec.state, lines: [...rec.lines], basis: "chart-marks" };
 }
 
+/**
+ * List cards stand for a list of bodies; their state is that of the bodies
+ * the documents report under their own names.
+ *
+ * - Special political missions: each mission has an entry of its own in
+ *   A/80/508, annex, table 1.B; A/81/5 (Vol. I) names the five below as
+ *   special political missions. Marked.
+ * - Sanctions Committees, the standing committees and ad hoc bodies (General
+ *   Assembly, Security Council) and ECOSOC's other bodies: committees of
+ *   Member States or of experts, with no row, line or entry under their names
+ *   (checked as for any unmarked entry). Not marked. Where Secretariat teams
+ *   that serve some of them have entries of their own, a second line says so;
+ *   it does not mark the card.
+ */
+const SPM_ROWS = {
+  UNAMA: ["1 055", "1 007", "971", "931", "920"],
+  UNSMIL: ["212", "223", "267", "294", "312"],
+  UNVMC: ["251", "255", "268", "286", "285"],
+  UNTMIS: ["–", "–", "–", "–", "262"],
+  UNMHA: ["75", "90", "115", "120", "122"],
+};
+
+function listCard(id) {
+  if (id === "Special political missions") {
+    const rows = Object.entries(SPM_ROWS).map(([entry, years]) => {
+      requireIn("A_80_508", `${entry} ${years.join(" ")}`);
+      return `“${entry}” ${number(years[4])}`;
+    });
+    const named =
+      "special political missions under section 3, Political affairs";
+    requireIn("A_81_5_Vol.I", named);
+    for (const name of [
+      "United Nations Assistance Mission in Afghanistan",
+      "United Nations Transitional Assistance Mission in Somalia",
+      "United Nations Verification Mission in Colombia",
+      "United Nations Mission to Support the Hudaydah Agreement",
+      "United Nations Support Mission in Libya",
+    ])
+      requireIn("A_81_5_Vol.I", name);
+    return {
+      state: "marked",
+      lines: [
+        `All-staff population of the Secretariat as at ${A80_DATE}, by mission: ${listWords(rows)} (${A80_REF}).`,
+        `A/81/5 (Vol. I) reports their expenditure among the “${named}”.`,
+      ],
+      basis: "own name",
+    };
+  }
+  const names = {
+    "Sanctions Committees": ["Sanctions Committee", "anctions committee"],
+    "GA standing committees and ad hoc bodies": [
+      "Standing committees",
+      "ad hoc bodies",
+    ],
+    "SC standing committees and ad hoc bodies": [
+      "Standing committees",
+      "ad hoc bodies",
+    ],
+    Other: ["Other Bodies"],
+  }[id];
+  if (!names) fail(`${id}: list card without a rule; add it to listCard()`);
+  const rec = unmarked(id, names);
+  const served = {
+    "Sanctions Committees": [
+      "ATSMT",
+      "OMBUD",
+      "GOE-DRC",
+      "POE-CAR",
+      "POE-DPRK",
+      "POE-HAITI",
+      "POE-LIBYA",
+      "POE-S.SUDAN",
+      "POE-SOM",
+      "POE-SUDAN",
+      "POE-YEMEN",
+    ],
+    "GA standing committees and ad hoc bodies": ["ACABQ-SEC"],
+  }[id];
+  if (served) {
+    for (const entry of served) requireIn("A_80_508", entry);
+    rec.lines.push(
+      `Secretariat teams that serve some of these bodies have entries of their own in ${A80_REF}: ${listWords(served.map((e) => `“${e}”`))}.`,
+    );
+  }
+  return rec;
+}
+
+const listWords = (items) =>
+  items.length <= 1
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+// ─── Fourth source: CEB personnel data (web) ─────────────────────────────────
+
+/**
+ * The CEB's HR data set "organization.csv" (staff by organization, per year),
+ * listed on its Data Download page. The copy used is the legal review's
+ * sources/web_ceb_hr_organization_csv_2026-10.txt; it is checked against the
+ * hash of the copy fetched on `fetched` (BOM, CR and trailing newlines
+ * removed before hashing, so both copies hash alike).
+ */
+const CEB_WEB = {
+  file: "web_ceb_hr_organization_csv_2026-10",
+  url: "https://unsceb.org/assets/data/HR/organization.csv",
+  listedOn: "https://unsceb.org/data-download",
+  fetched: "14 December 2026",
+  sha256: "20e4fabf5bcb8b547a4eb82ac9d12461f2972c364fc1b2d1becd734e7dd89cc3",
+  year: "2025",
+};
+
+const cebWebText = () =>
+  fs
+    .readFileSync(path.join(SOURCES, `${CEB_WEB.file}.txt`), "utf8")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r/g, "")
+    .replace(/\n+$/, "");
+
+const cebWebHash = require("crypto")
+  .createHash("sha256")
+  .update(cebWebText())
+  .digest("hex");
+if (process.argv.includes("--print-ceb-web-hash")) {
+  console.log(cebWebHash);
+  process.exit(0);
+}
+if (cebWebHash !== CEB_WEB.sha256) {
+  fail(
+    `sources/${CEB_WEB.file}.txt does not match the copy fetched on ${CEB_WEB.fetched} (sha256 ${cebWebHash})`,
+  );
+}
+
+const cebWebRows = cebWebText()
+  .split("\n")
+  .slice(1)
+  .map((l) => l.split(","))
+  .filter(([year]) => year === CEB_WEB.year);
+
+/** The latest-year row under an id's own name: ORG=id, or ORG=UN, ENTITY=id. */
+const cebWebRow = (id) =>
+  cebWebRows.find(
+    ([, org, entity]) =>
+      (org === id && entity === "NA") || (org === "UN" && entity === id),
+  );
+
+/**
+ * Entries the three documents are silent on that the data set gives under
+ * their own name, reviewed and admitted (decision of 14 December 2026: JIU).
+ */
+const WEB_MARKED = ["JIU"];
+
+function cebWebLine(row) {
+  const printed = row.join(",");
+  return `Staff as at 31 December ${CEB_WEB.year}: ${number(row[3])} (CEB personnel data, unsceb.org/data-download, fetched ${CEB_WEB.fetched}, row “${printed}”).`;
+}
+
 const entries = {};
 for (const e of pdf.entries) {
   const rec = fromMarks(e.id) ?? composed(e.id);
@@ -233,10 +396,9 @@ for (const e of pdf.entries) {
 }
 for (const p of pdf.placeholders) {
   const id = p.id;
-  // List cards carry no state; bodies (IRMCT, IBRD, IDA, IFC) the export's record
-  const rec = /list card/i.test(p.note ?? "")
-    ? { state: "neither", lines: [] }
-    : fromMarks(id);
+  // List cards: the bodies the card stands for (listCard); bodies
+  // (IRMCT, IBRD, IDA, IFC): the export's record
+  const rec = /list card/i.test(p.note ?? "") ? listCard(id) : fromMarks(id);
   if (!rec) fail(`${id}: no record for a body placeholder`);
   entries[id] = rec;
 }
@@ -263,6 +425,26 @@ for (const p of pdf.placeholders) {
 
 const FORBIDDEN =
   /organi[sz]ation|entity|entities|operational|autonomous|separate|\bunits?\b/i;
+// Fourth source, only where the three documents give nothing
+for (const [id, rec] of Object.entries(entries)) {
+  if (rec.state !== "not") continue;
+  const row = cebWebRow(id);
+  if (!row) continue;
+  if (!WEB_MARKED.includes(id)) {
+    fail(
+      `${id}: the CEB personnel data has a row under its own name (${row.join(",")}); review it and add it to WEB_MARKED, or decide otherwise`,
+    );
+  }
+  entries[id] = {
+    state: "marked",
+    lines: [cebWebLine(row)],
+    basis: "ceb web data",
+  };
+}
+for (const id of WEB_MARKED)
+  if (entries[id]?.basis !== "ceb web data")
+    fail(`${id}: in WEB_MARKED but not marked from the CEB personnel data`);
+
 for (const [id, rec] of Object.entries(entries)) {
   for (const line of rec.lines) {
     checkQuotes(id, line);

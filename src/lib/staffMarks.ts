@@ -5,13 +5,14 @@ import staffStatesData from "../data/staff-states.json";
  * `scripts/generate-staff-marks.js` into `src/data/staff-states.json`; do not
  * edit the JSON by hand). It drives the "With staff" view and nothing else;
  * the sourced lines stay in `src/data/staff-marks.json`, which the site does
- * not import, and are summarised for readers on the About page (methodology).
+ * not import; the About page names no view sources.
  *
  * - `marked`: a document reports staff or expenses under the entry's own name
  *   or under "United Nations", or its own instrument provides for an audited
  *   statement of its accounts.
  * - `not`: none of these.
- * - `neither`: list cards, list headings and WORLD BANK GROUP.
+ * - `neither`: WORLD BANK GROUP (shown through IBRD, IDA and IFC) and list
+ *   headings. List cards take the state of the bodies they stand for.
  */
 export type StaffState = "marked" | "not" | "neither";
 
