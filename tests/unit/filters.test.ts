@@ -60,7 +60,7 @@ describe("CEB members (src/data/ceb-members.json)", () => {
       "IBRD",
       "IDA",
       "IFC",
-      "UNAIDS PCB",
+      "UNAIDS",
       "ITC",
       "DESA",
       "EOSG",

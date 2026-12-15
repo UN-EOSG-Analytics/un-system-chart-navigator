@@ -573,6 +573,10 @@ export const chipDisplayNames: Record<string, string> = {
     "Standing committees and ad hoc bodies",
   "SC standing committees and ad hoc bodies":
     "Standing committees and ad hoc bodies",
+  // The PDF's form; the data ids keep a hyphen, as they are URL slugs
+  "SRSG-CAAC": "SRSG/CAAC",
+  "SRSG-SVC": "SRSG/SVC",
+  "SRSG-VAC": "SRSG/VAC",
 };
 
 /**
@@ -599,6 +603,7 @@ export const governingBodies: Record<string, string[]> = {
   UNEA: ["UNEP"],
   "UN-Habitat Assembly": ["UN-Habitat"],
   "UNU Council": ["UNU"],
+  "UNAIDS PCB": ["UNAIDS"],
 };
 
 /**

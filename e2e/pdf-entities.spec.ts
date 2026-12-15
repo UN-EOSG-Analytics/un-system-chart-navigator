@@ -490,7 +490,7 @@ test.describe("view control", () => {
     await expect(chips(page)).toHaveCount(30);
     for (const id of ["WORLD BANK GROUP", "IOM", "UNOPS", "UN-Women"])
       await expect(chipFor(page, id)).toBeVisible();
-    for (const id of ["IBRD", "DESA", "ITC", "UNAIDS PCB"])
+    for (const id of ["IBRD", "DESA", "ITC", "UNAIDS"])
       await expect(chipFor(page, id)).toHaveCount(0);
     await expect(page.locator("[data-filter-note=ceb]")).toHaveText(
       "The United Nations is a member through its Secretariat, as a whole; the Secretariat's departments and offices are not listed separately.",

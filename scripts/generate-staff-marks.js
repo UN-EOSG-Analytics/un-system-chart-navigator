@@ -196,8 +196,9 @@ const pdf = JSON.parse(
   fs.readFileSync(path.join(ROOT, "src", "data", "pdf-entities.json"), "utf8"),
 );
 
-/** This version's ids that the chart-marks export keys differently. */
-const MARKS_ID = { "UNAIDS PCB": "UNAIDS" };
+/** This version's ids that the chart-marks export keys differently (none
+ *  since the UNAIDS record replaced the UNAIDS PCB one). */
+const MARKS_ID = {};
 
 const MAIN_COMMITTEES = [
   "First Committee",

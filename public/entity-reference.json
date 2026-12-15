@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": {
     "kind": "System Chart / Airtable catalogue",
-    "sha256": "de38c890beb5c58fffea2c88d9fa764f5d33c6e19e364962d649c001059a2b8d"
+    "sha256": "f126d2595ffbafff1f6801b0220f26d7b21646bde1f011da6393d7de4acdcd1d"
   },
   "entities": [
     {
@@ -565,7 +565,7 @@
     {
       "id": "systemchart:recGEImaUu5k1LzGT",
       "code": "CCPCJ",
-      "name": "United Nations Commission on Crime Prevention and Criminal Justice",
+      "name": "Commission on Crime Prevention and Criminal Justice",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -630,7 +630,7 @@
     {
       "id": "systemchart:recOSIBVne90WCNxx",
       "code": "CND",
-      "name": "United Nations Commission on Narcotic Drugs",
+      "name": "Commission on Narcotic Drugs",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -682,7 +682,7 @@
     {
       "id": "systemchart:rec6cVfnhr9GzX0Hk",
       "code": "CPD",
-      "name": "United Nations Commission on Population and Development",
+      "name": "Commission on Population and Development",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -695,7 +695,7 @@
     {
       "id": "systemchart:rec3qTmVlDDVXw00k",
       "code": "CSTD",
-      "name": "United Nations Commission on Science and Technology for Development",
+      "name": "Commission on Science and Technology for Development",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -708,7 +708,7 @@
     {
       "id": "systemchart:reccQ3hjgDLMqdvzA",
       "code": "CSW",
-      "name": "United Nations Commission on the Status of Women",
+      "name": "Commission on the Status of Women",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -721,7 +721,7 @@
     {
       "id": "systemchart:recgjtGqf6Bc2hf6r",
       "code": "CSocD",
-      "name": "United Nations Commission for Social Development",
+      "name": "Commission for Social Development",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -1022,7 +1022,7 @@
     {
       "id": "systemchart:rec34mTr76akEumoS",
       "code": "FAO",
-      "name": "Food and Agriculture Organization",
+      "name": "Food and Agriculture Organization of the United Nations",
       "aliases": [],
       "category": null,
       "subcategory": null,
@@ -1061,7 +1061,7 @@
     {
       "id": "systemchart:recBpBLTjYahyv6gP",
       "code": "First Committee",
-      "name": "Disarmament and International Security",
+      "name": "Disarmament and International Security Committee",
       "aliases": [],
       "category": "Intergovernmental and Expert Bodies",
       "subcategory": "Main Committees",
@@ -1074,7 +1074,7 @@
     {
       "id": "systemchart:recbADaJDd2oeY6PZ",
       "code": "Fourth Committee",
-      "name": "Special Political and Decolonization",
+      "name": "Special Political and Decolonization Committee",
       "aliases": [],
       "category": "Intergovernmental and Expert Bodies",
       "subcategory": "Main Committees",
@@ -1322,7 +1322,7 @@
     {
       "id": "systemchart:rectSWiGQEmZwFpam",
       "code": "ILO",
-      "name": "International Labor Organization",
+      "name": "International Labour Organization",
       "aliases": [],
       "category": null,
       "subcategory": null,
@@ -2231,7 +2231,7 @@
     {
       "id": "systemchart:rec9qt58ggrQkxgjT",
       "code": "Sixth Committee",
-      "name": "Legal",
+      "name": "Legal Committee",
       "aliases": [],
       "category": "Intergovernmental and Expert Bodies",
       "subcategory": "Main Committees",
@@ -2309,7 +2309,7 @@
     {
       "id": "systemchart:recCdZmXTZ6Z7MQgI",
       "code": "Third Committee",
-      "name": "Social, Humanitarian & Cultural Issues",
+      "name": "Social, Humanitarian and Cultural Committee",
       "aliases": [],
       "category": "Intergovernmental and Expert Bodies",
       "subcategory": "Main Committees",
@@ -2317,6 +2317,17 @@
         "General Assembly"
       ],
       "visible": true,
+      "review_needed": null
+    },
+    {
+      "id": "systemchart:recMjW9dvTuOHzxPH",
+      "code": "UN Secretariat",
+      "name": "United Nations Secretariat, Special Political Missions, and Peacekeeping Operations",
+      "aliases": [],
+      "category": null,
+      "subcategory": null,
+      "principal_organs": [],
+      "visible": false,
       "review_needed": null
     },
     {
@@ -2424,14 +2435,14 @@
     {
       "id": "systemchart:rec7h7mAuF6fpgZUm",
       "code": "UNAIDS",
-      "name": "Joint United Nations Programme on HIV and AIDS",
+      "name": "Joint United Nations Programme on HIV/AIDS",
       "aliases": [],
       "category": "Other Bodies and Committees",
       "subcategory": null,
       "principal_organs": [
         "Economic and Social Council"
       ],
-      "visible": false,
+      "visible": true,
       "review_needed": null
     },
     {
