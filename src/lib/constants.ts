@@ -577,6 +577,10 @@ export const chipDisplayNames: Record<string, string> = {
   "SRSG-CAAC": "SRSG/CAAC",
   "SRSG-SVC": "SRSG/SVC",
   "SRSG-VAC": "SRSG/VAC",
+  // The PDF's label: the Commission is the body, not the future organization
+  CTBTO: "CTBTO Preparatory Commission",
+  // A list card under ECOSOC's "Other Bodies" heading (the PDF's note 8)
+  Other: "Full list of other bodies",
 };
 
 /**
@@ -586,7 +590,7 @@ export const chipDisplayNames: Record<string, string> = {
  * `hideTooltipEntities` below.
  */
 export const chipTooltips: Record<string, string> = {
-  Other: "Other Bodies and Committees",
+  Other: "ECOSOC subsidiary bodies: complete list",
 };
 
 /**

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": {
     "kind": "System Chart / Airtable catalogue",
-    "sha256": "f126d2595ffbafff1f6801b0220f26d7b21646bde1f011da6393d7de4acdcd1d"
+    "sha256": "b896a53cc8d8c9a74ce8c640d826517c1405dacac82dee8d062944224eaa8b49"
   },
   "entities": [
     {
@@ -2283,7 +2283,7 @@
     {
       "id": "systemchart:recMfmpuLo0J0lLOi",
       "code": "StatCom",
-      "name": "United Nations Statistical Commission",
+      "name": "Statistical Commission",
       "aliases": [],
       "category": "Functional Commissions",
       "subcategory": null,
@@ -3112,7 +3112,7 @@
       "name": "United Nations Office at Vienna",
       "aliases": [],
       "category": null,
-      "subcategory": "EntityCard",
+      "subcategory": null,
       "principal_organs": [
         "Secretariat"
       ],
