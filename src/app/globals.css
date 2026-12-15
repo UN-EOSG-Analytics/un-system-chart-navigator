@@ -236,56 +236,22 @@ body,
 }
 
 /* ----------------------------------------------------------- */
-/* View transitions (src/lib/viewTransition.ts)                */
+/* Layout motion (src/lib/motion.ts, Motion)                   */
 /* ----------------------------------------------------------- */
 
-/* Quick and calm: chips and sections glide to their new places */
-::view-transition-group(*) {
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+/* A category or subcategory heading that appears (a section expands) fades
+   in while the chips glide into place. Opacity only: its transform is
+   Motion's layout correction. */
+@theme {
+  --animate-heading-in: heading-in 320ms ease-out both;
 }
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: 220ms;
-  animation-timing-function: ease-out;
-}
-/* Removed items fade and shrink out; new ones fade and grow in */
-::view-transition-old(*):only-child {
-  animation-name: vt-leave;
-}
-::view-transition-new(*):only-child {
-  animation-name: vt-enter;
-}
-@keyframes vt-leave {
-  to {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-@keyframes vt-enter {
+@keyframes heading-in {
   from {
     opacity: 0;
-    transform: scale(0.85);
   }
 }
-/* A section's box grows or shrinks; its content does not spill meanwhile */
-::view-transition-group(.organ) {
-  overflow: clip;
-}
-/* The header and the controls row do not move: show their new state at once
-   (no cross-fade of the search field while typing) */
-::view-transition-old(site-header),
-::view-transition-old(controls) {
-  display: none;
-}
-::view-transition-new(site-header),
-::view-transition-new(controls) {
-  animation: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+  .animate-heading-in {
+    animation: none;
   }
 }

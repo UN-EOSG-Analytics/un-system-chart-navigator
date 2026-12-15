@@ -1,6 +1,5 @@
 "use client";
 
-import { withTransition } from "@/lib/viewTransition";
 import {
   principalOrganConfigs,
   defaultShowReviewBorders,
@@ -15,6 +14,7 @@ import {
 } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
@@ -169,11 +169,9 @@ export default function EntitiesGrid() {
       debounceTimerRef.current = null;
     }
     showRef.current = next;
-    // Entries leave and the rest move up smoothly (a view transition)
-    withTransition(() => {
-      setShow(next);
-      setPreview(null);
-    });
+    // Entries leave and the rest move up smoothly (Motion layout animations)
+    setShow(next);
+    setPreview(null);
     window.history.replaceState(
       null,
       "",
@@ -182,7 +180,7 @@ export default function EntitiesGrid() {
   };
 
   const handleSearchChange = (query: string) => {
-    withTransition(() => setSearchQuery(query));
+    setSearchQuery(query);
     debouncedUpdateUrl(query);
   };
 
@@ -209,7 +207,7 @@ export default function EntitiesGrid() {
   };
 
   const handleReset = () => {
-    withTransition(() => setSearchQuery(""));
+    setSearchQuery("");
     router.replace(buildFilterUrl("", null, show, allExpanded), {
       scroll: false,
     });
@@ -301,9 +299,7 @@ export default function EntitiesGrid() {
         onShowChange={handleShowChange}
         onFilterPreview={setPreview}
         allExpanded={allExpanded}
-        onToggleExpandAll={() =>
-          withTransition(() => setAllExpanded((prev) => prev !== true))
-        }
+        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
       />
 
       <FilterStatus
@@ -343,17 +339,19 @@ export default function EntitiesGrid() {
                       {organGroups[group].note}
                     </p>
                     <div className={layout.organSectionSpacing}>
-                      {keys.map((groupKey) => (
-                        <PrincipalOrganSection
-                          key={groupKey}
-                          groupKey={groupKey}
-                          entities={groupedEntities[groupKey] || []}
-                          onEntityClick={handleEntityClick}
-                          showReviewBorders={showReviewBorders}
-                          forceExpanded={allExpanded}
-                          show={show}
-                        />
-                      ))}
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {keys.map((groupKey) => (
+                          <PrincipalOrganSection
+                            key={groupKey}
+                            groupKey={groupKey}
+                            entities={groupedEntities[groupKey] || []}
+                            onEntityClick={handleEntityClick}
+                            showReviewBorders={showReviewBorders}
+                            forceExpanded={allExpanded}
+                            show={show}
+                          />
+                        ))}
+                      </AnimatePresence>
                     </div>
                   </section>
                 );

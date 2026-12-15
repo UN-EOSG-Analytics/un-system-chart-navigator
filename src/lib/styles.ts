@@ -28,15 +28,14 @@ export const focusRing =
 
 export const appHeader = {
   /** The package header, fixed across the viewport, padded like the page */
-  bar: "fixed inset-x-0 top-0 [view-transition-name:site-header] px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
+  bar: "fixed inset-x-0 top-0 px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Its inner row, as wide as the page column */
   inner: "max-w-7xl",
 };
 
 /** The package footer, bled out of the body's horizontal padding */
 export const appFooter = {
-  bleed:
-    "mt-auto [view-transition-name:site-footer] -mx-4 sm:-mx-6 md:-mx-10 lg:-mx-12 xl:-mx-16",
+  bleed: "mt-auto -mx-4 sm:-mx-6 md:-mx-10 lg:-mx-12 xl:-mx-16",
   /** On the footer itself: the page's padding */
   footer: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Its inner column, as wide as the page column */
@@ -49,7 +48,7 @@ export const filterControls = {
   /** Outer gradient bar: in the page flow after the title, then sticky
    *  under the header. It bleeds into the page padding; its short faded bottom
    *  has its own space, so at rest it covers no content */
-  bar: "sticky top-(--header-h) z-30 -mx-4 [view-transition-name:controls] bg-[linear-gradient(to_bottom,white_calc(100%-1.25rem),transparent)] px-4 pt-3 pb-5 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16",
+  bar: "sticky top-(--header-h) z-30 -mx-4 bg-[linear-gradient(to_bottom,white_calc(100%-1.25rem),transparent)] px-4 pt-3 pb-5 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16",
   /** Inner flex row */
   inner:
     "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
@@ -111,7 +110,8 @@ export const layout = {
 // ─── Principal Organ section ──────────────────────────────────────────────────
 
 export const organSection = {
-  /** Entrance animation on the outer wrapper */
+  /** Entrance animation on the outer wrapper (CSS, so it runs before
+   *  hydration; Motion's layout motion takes over after it) */
   wrapper: "animate-in fade-in slide-in-from-bottom-4",
   /** Clickable heading strip (border-color set inline via CSS var) */
   headingRow: `group flex items-start border-l-[6px] bg-white/10 px-3 py-2 select-none sm:px-3.5 sm:py-2.5 ${focusRing} focus-visible:ring-inset`,
@@ -206,7 +206,7 @@ export const entityChip = {
    * Standard chip — used in expanded category views (EntitiesContainer).
    * Color classes (`customBgColor`, `customTextColor`) are applied separately.
    */
-  base: `${focusRing} tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3.5 sm:py-1.5 sm:text-xs`,
+  base: `${focusRing} tracking-0 cursor-pointer touch-manipulation px-3 py-1.25 text-[11px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 sm:px-3.5 sm:py-1.5 sm:text-xs`,
   /**
    * Bordered chip variant — used in collapsed organ preview rows.
    * Slightly smaller padding and adds a faint border.
@@ -214,7 +214,7 @@ export const entityChip = {
   /** A Chart footnote mark inside a chip: plain text (the chip is the
    *  button; the sidebar lists the notes) */
   mark: "ml-[0.15em] align-super text-[0.7em] leading-none font-normal opacity-70",
-  withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]`,
+  withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 sm:px-3 sm:py-1.25 sm:text-[11px]`,
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
   /** A placement of a body shown under two organs (PBC, HLPF) */
@@ -230,8 +230,13 @@ export const entityChip = {
   cluster: "inline-flex shrink-0 whitespace-nowrap",
   /** Chip an unchecked filter would remove, while it is hovered or focused */
   dimmed: "opacity-50",
-  /** Every chip: the hover preview fades (no jump) */
+  /** An organ tile: the hover preview fades (no jump) */
   fade: "transition-[opacity,scale,box-shadow,filter] duration-200 ease-out motion-reduce:transition-none",
+  /** Every chip: hover and press ease. Its opacity (the preview's dimming, a
+   *  press, leaving and entering) is Motion's (ChipButton), so CSS must not
+   *  transition it too */
+  chipEase:
+    "transition-[scale,box-shadow,filter] duration-200 ease-out motion-reduce:transition-none",
 };
 
 // ─── Entity modal (slide-over panel) ─────────────────────────────────────────
