@@ -1,0 +1,43 @@
+/* The site profiles of the System Chart Navigator, selected at build time
+ * with SITE_VARIANT (as on results.un.org, config/site-variants.mjs there):
+ *
+ * - public: the site as published. Views: All and CEB members.
+ * - extended: everything, for development and review. Adds the "With staff"
+ *   view.
+ *
+ * An unset SITE_VARIANT means public (owner, 15 Dec 2026): a build that
+ * names no profile never shows more than the published site. Use
+ * SITE_VARIANT=extended to work on the extra features.
+ * No imports: next.config.ts, src/ and the unit tests load this file
+ * directly. */
+
+export const SITE_VARIANTS = /** @type {const} */ (["public", "extended"]);
+
+/** @typedef {(typeof SITE_VARIANTS)[number]} SiteVariant */
+
+/** The features of each profile. */
+export const PROFILES = {
+  public: {
+    /** The "With staff" view (?show=staff) in the controls row. */
+    staffView: false,
+  },
+  extended: {
+    staffView: true,
+  },
+};
+
+/**
+ * The profile that `env` selects; public when SITE_VARIANT is unset.
+ * Throws for an unknown value.
+ * @param {Record<string, string | undefined>} env
+ * @returns {SiteVariant}
+ */
+export function resolveSiteVariant(env) {
+  const value = env.SITE_VARIANT;
+  if (value === undefined || value === "") return "public";
+  if (!SITE_VARIANTS.includes(/** @type {SiteVariant} */ (value)))
+    throw new Error(
+      `Invalid SITE_VARIANT: "${value}". Expected ${SITE_VARIANTS.join(", ")}.`,
+    );
+  return /** @type {SiteVariant} */ (value);
+}

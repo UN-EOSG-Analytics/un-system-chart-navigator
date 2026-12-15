@@ -20,6 +20,9 @@ export default defineConfig({
     // every HTML file in out/ (and hard-exits without STATICRYPT_PASSWORD).
     // `build:test` exists solely to produce a plain, servable out/.
     command: `pnpm run build:test && pnpm exec serve out -l tcp://127.0.0.1:${PORT}`,
+    // The extended profile (config/site-variants.mjs), so the suite covers
+    // every feature, the "With staff" view included
+    env: { SITE_VARIANT: "extended" },
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

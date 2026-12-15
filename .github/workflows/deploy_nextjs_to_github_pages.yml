@@ -86,6 +86,9 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} run build
         env:
           NEXT_PUBLIC_BASE_PATH: ''
+          # The site profile of the deployed site (config/site-variants.mjs).
+          # Never extended.
+          SITE_VARIANT: public
           STATICRYPT_PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

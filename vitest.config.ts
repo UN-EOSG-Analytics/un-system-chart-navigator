@@ -7,5 +7,8 @@ export default defineConfig({
     environment: "node",
     globals: false,
     include: ["tests/**/*.test.ts"],
+    // The extended profile (config/site-variants.mjs), as in Playwright;
+    // tests/unit/siteVariant.test.ts checks the public one
+    env: { SITE_VARIANT: "extended" },
   },
 });
