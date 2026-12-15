@@ -8,6 +8,7 @@ import {
   cn,
   createEntitySlug,
   getCssColorVar,
+  getEntityFootnote,
   normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
@@ -18,6 +19,22 @@ import { isJointPlacement } from "@/lib/utils";
 import { useDimmed } from "./Filters";
 import { JointPlacement } from "./JointHighlight";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
+
+/** A chip's text: its label, then the Chart's footnote marks as plain text
+ *  (the chip is the button; its sidebar lists the notes) */
+export function ChipLabel({ id }: { id: string }) {
+  const marks = getEntityFootnote(id);
+  return (
+    <>
+      {chipDisplayNames[id] ?? id}
+      {marks && (
+        <span aria-hidden="true" className={entityChip.mark}>
+          {marks.join(",")}
+        </span>
+      )}
+    </>
+  );
+}
 
 interface EntityGridProps {
   entities: Entity[];
@@ -173,7 +190,7 @@ export default function EntityContainer({
             ),
           }}
         >
-          {chipDisplayNames[entity.entity] ?? entity.entity}
+          <ChipLabel id={entity.entity} />
         </button>
       </EntityTooltip>
     );

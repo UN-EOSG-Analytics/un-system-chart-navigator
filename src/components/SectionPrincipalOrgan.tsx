@@ -19,6 +19,7 @@ import {
   cn,
   createEntitySlug,
   getCategoryFootnote,
+  getSectionHeadingFootnote,
   getCssColorVar,
   getCssColorVarDark,
   isJointPlacement,
@@ -48,7 +49,7 @@ import Footnote from "./Footnote";
 import CategorySection from "./SectionCategory";
 import ExternalLink from "./ExternalLink";
 import EntityTooltip from "./EntityTooltip";
-import { getClusterShape, groupClusters } from "./EntitiesContainer";
+import { ChipLabel, getClusterShape, groupClusters } from "./EntitiesContainer";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 import { FilterPreviewContext, useDimmed } from "./Filters";
 import { matchesFilter, type Show } from "@/lib/filters";
@@ -354,26 +355,35 @@ export default function PrincipalOrganSection({
               <div className="min-w-0 flex-1">
                 {isOrgan ? (
                   sectionHeading && (
-                    <h3 className={organSection.boxTitle}>
+                    <h3 className={organSection.boxLabel}>
                       {sectionListPage ? (
                         <HeadingDetailsButton
                           page={sectionListPage}
                           onEntityClick={onEntityClick}
                           organLabel={groupLabel}
-                          className="font-bold text-gray-800"
+                          className="font-semibold"
                         >
                           {sectionHeading}
                         </HeadingDetailsButton>
                       ) : sectionHeadingLink ? (
                         <ExternalLink
                           href={sectionHeadingLink}
-                          className="font-bold text-gray-800 hover:underline"
+                          className="font-semibold hover:underline"
                           onClick={stopTogglePropagation}
                         >
                           {sectionHeading}
                         </ExternalLink>
                       ) : (
                         sectionHeading
+                      )}
+                      {getSectionHeadingFootnote(groupKey, sectionHeading) && (
+                        <Footnote
+                          footnoteNumbers={getSectionHeadingFootnote(
+                            groupKey,
+                            sectionHeading,
+                          )!}
+                          focusable={!collapsible}
+                        />
                       )}
                     </h3>
                   )
@@ -450,7 +460,7 @@ export default function PrincipalOrganSection({
                                 ),
                               }}
                             >
-                              {chipDisplayNames[entity.entity] ?? entity.entity}
+                              <ChipLabel id={entity.entity} />
                             </button>
                           </EntityTooltip>
                         );
@@ -530,7 +540,7 @@ export default function PrincipalOrganSection({
                                 ),
                               }}
                             >
-                              {chipDisplayNames[entity.entity] ?? entity.entity}
+                              <ChipLabel id={entity.entity} />
                             </button>
                           </EntityTooltip>
                         );

@@ -939,7 +939,7 @@ export const categoryFootnotes: Record<string, number[]> = {
   "General Assembly|Funds and Programmes": [1],
   "Economic and Social Council|Regional Commissions": [6],
   "Economic and Social Council|Specialized Agencies": [1, 3],
-  //   "Economic and Social Council|Other Bodies and Committees": [8],
+  "Economic and Social Council|Other Bodies and Committees": [8],
   "Secretariat|Departments and Offices": [7],
   "Other|Related Organizations": [3],
 };
@@ -962,7 +962,7 @@ export const entityFootnotes: Record<string, number[]> = {
   WTO: [1],
   UNOP: [2],
   UNODC: [1],
-  //   "WORLD BANK GROUP": [5],
+  "WORLD BANK GROUP": [5],
 };
 
 /**

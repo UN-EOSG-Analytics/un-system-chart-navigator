@@ -97,7 +97,7 @@ export const layout = {
   groups: "space-y-10 sm:space-y-12",
   /** A group's label, as the Chart's "PRINCIPAL ORGANS" */
   groupHeading:
-    "text-sm font-bold tracking-wider text-gray-900 uppercase sm:text-base",
+    "text-lg leading-tight font-semibold tracking-tight text-gray-900 sm:text-xl",
   /** The line under a group's label */
   groupNote: "mt-0.5 mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
   /** Vertical gap between principal organ sections */
@@ -122,11 +122,15 @@ export const organSection = {
   organTile: "justify-self-start border-l-[6px] px-3 py-2",
   /** The organ's name in its tile */
   organName:
-    "text-sm leading-tight font-bold tracking-wide text-black uppercase sm:text-base",
-  /** A box's title ("SUBSIDIARY ORGANS", "SPECIALIZED AGENCIES"), as the
-   *  Chart's box labels */
+    "text-base leading-tight font-bold tracking-wide text-black uppercase sm:text-lg",
+  /** The title of a box that is not an organ's ("SPECIALIZED AGENCIES"):
+   *  it ranks with the organ names, so it has their size */
   boxTitle:
-    "text-sm leading-tight font-bold tracking-wider text-gray-800 uppercase sm:text-base",
+    "text-base leading-tight font-bold tracking-wide text-gray-900 uppercase sm:text-lg",
+  /** The label of an organ's box ("SUBSIDIARY ORGANS"): a level under the
+   *  organ's name, as the Chart's box labels */
+  boxLabel:
+    "text-xs leading-tight font-semibold tracking-wider text-gray-600 uppercase sm:text-sm",
   /** h2 — principal organ name (e.g. "General Assembly") */
   title:
     "text-base leading-tight font-bold tracking-normal text-black uppercase sm:text-[1.25rem] md:text-[1.45rem]",
@@ -177,9 +181,9 @@ export const categorySection = {
    * handled by subcategorySection.wrapper for the first subcategory, and
    * by the flex gap on the CategorySection wrapper for direct chip rows.
    */
-  header: "text-sm font-normal tracking-normal text-gray-700",
+  header: "text-sm font-medium tracking-normal text-gray-800",
   /** Compact variant — enabled per-organ via `smallCategoryHeaders` config */
-  headerSmall: "mb-1 text-xs font-normal text-gray-500 sm:text-sm",
+  headerSmall: "mb-1 text-xs font-medium text-gray-700 sm:text-sm",
 };
 
 // ─── Subcategory section (h3 nested within a category) ───────────────────────
@@ -192,7 +196,7 @@ export const subcategorySection = {
    */
   wrapper: "mt-2",
   /** h3 subcategory label — spacing below pushes chips away from the label */
-  header: "mb-1 text-xs font-normal text-gray-400",
+  header: "mb-1 text-xs font-normal text-gray-500",
 };
 
 // ─── Entity chip (small round pill shown in EntitiesContainer) ───────────────
@@ -207,6 +211,9 @@ export const entityChip = {
    * Bordered chip variant — used in collapsed organ preview rows.
    * Slightly smaller padding and adds a faint border.
    */
+  /** A Chart footnote mark inside a chip: plain text (the chip is the
+   *  button; the sidebar lists the notes) */
+  mark: "ml-[0.15em] align-super text-[0.7em] leading-none font-normal opacity-70",
   withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 active:opacity-70 sm:px-3 sm:py-1.25 sm:text-[11px]`,
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",

@@ -335,6 +335,22 @@ export function getCategoryFootnote(
 }
 
 /**
+ * Footnote marks on an organ's box label ("DEPARTMENTS AND OFFICES⁷"): the
+ * marks of the category the label names (case ignored), as the PDF prints
+ * them on that label.
+ */
+export function getSectionHeadingFootnote(
+  principalOrgan: string,
+  sectionHeading: string,
+): number[] | null {
+  const key = `${principalOrgan}|${sectionHeading}`.toLowerCase();
+  const match = Object.keys(categoryFootnotes).find(
+    (candidate) => candidate.toLowerCase() === key,
+  );
+  return match ? categoryFootnotes[match] : null;
+}
+
+/**
  * Get external link URL for a category heading within a principal organ context
  * @param principalOrgan - The principal organ context
  * @param category - The category name
