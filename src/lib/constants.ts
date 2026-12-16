@@ -368,13 +368,13 @@ export const furtherResources = {
       title: "Open UN",
       description:
         "Financial data on the UN Secretariat and the wider UN system.",
-      href: "https://open.un-two-zero.org/",
+      href: "https://open.un.org/",
     },
     {
       title: "UN Results",
       description:
         "What the UN Secretariat sets out to achieve, and what it delivers.",
-      href: "https://results.un-two-zero.org/",
+      href: "https://results.un.org/",
     },
   ],
 } as const;

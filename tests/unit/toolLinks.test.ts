@@ -12,22 +12,22 @@ const { toolLinks } = require("../../scripts/tool-link-urls.js") as {
 describe("tool links", () => {
   it("links an organization to its OpenUN system page", () => {
     expect(getOpenUnUrl("UNICEF")).toBe(
-      "https://open.un-two-zero.org/system/organizations/#entity=UNICEF",
+      "https://open.un.org/system/organizations/#entity=UNICEF",
     );
     expect(getOpenUnUrl("UN-Women")).toBe(
-      "https://open.un-two-zero.org/system/organizations/#entity=UN%20Women",
+      "https://open.un.org/system/organizations/#entity=UN%20Women",
     );
   });
 
   it("links a Secretariat entity to its OpenUN Secretariat page", () => {
     expect(getOpenUnUrl("DPPA")).toBe(
-      "https://open.un-two-zero.org/secretariat/#secretariat-entity=DPPA",
+      "https://open.un.org/secretariat/#secretariat-entity=DPPA",
     );
   });
 
   it("links a Secretariat office to its results panel", () => {
     expect(getResultsUrl("DESA")).toBe(
-      "https://results.un-two-zero.org/secretariat/results/?office=9:desa",
+      "https://results.un.org/secretariat/results/?office=9:desa",
     );
   });
 
