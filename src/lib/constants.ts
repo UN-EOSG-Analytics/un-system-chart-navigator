@@ -95,11 +95,9 @@ export const homeHeading = {
 export const organGroups = {
   organs: {
     heading: "Principal organs",
-    note: "The six main organs of the United Nations, established by its Charter.",
   },
   other: {
     heading: "Specialized agencies and related organizations",
-    note: "Separate and independent organizations, brought into relationship with the United Nations through agreements.",
   },
   /** "On the chart" in a principal organ's own sidebar */
   organFact: "One of the six principal organs of the United Nations",
@@ -121,7 +119,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
   {
     entity: "GA standing committees and ad hoc bodies",
     entity_long: "Standing committees and ad hoc bodies",
-    entity_link: "https://www.un.org/en/ga/about/subsidiary/committees.shtml",
+    entity_link: "https://www.un.org/en/ga/about/subsidiary/index.shtml",
     un_principal_organ: ["General Assembly"],
     category: "Intergovernmental and Expert Bodies",
     subcategory: "Standing Committees and other bodies",
@@ -129,16 +127,8 @@ export const placeholderEntities: PlaceholderEntity[] = [
     // only EN available
     links: [
       {
-        label: "Committees",
-        url: "https://www.un.org/en/ga/about/subsidiary/committees.shtml",
-      },
-      {
-        label: "Boards",
-        url: "https://www.un.org/en/ga/about/subsidiary/boards.shtml",
-      },
-      {
-        label: "Other subsidiary bodies and working groups",
-        url: "https://www.un.org/en/ga/about/subsidiary/other.shtml",
+        label: "Subsidiary organs of the General Assembly",
+        url: "https://www.un.org/en/ga/about/subsidiary/index.shtml",
       },
     ],
     pdfItem: "Standing committees and ad hoc bodies",
@@ -148,15 +138,15 @@ export const placeholderEntities: PlaceholderEntity[] = [
     entity: "SC standing committees and ad hoc bodies",
     entity_long: "Standing committees and ad hoc bodies",
     entity_link:
-      "https://main.un.org/securitycouncil/en/content/committees-working-groups-and-ad-hoc-bodies",
+      "https://main.un.org/securitycouncil/en/content/repertoire/standing-and-ad-hoc-committees",
     un_principal_organ: ["Security Council"],
     category: "Committees",
     subcategory: null,
     kind: "list",
     links: [
       {
-        label: "Committees, working groups and ad hoc bodies",
-        url: "https://main.un.org/securitycouncil/en/content/committees-working-groups-and-ad-hoc-bodies",
+        label: "Standing and ad hoc committees",
+        url: "https://main.un.org/securitycouncil/en/content/repertoire/standing-and-ad-hoc-committees",
       },
     ],
     pdfItem: "Standing committees and ad hoc bodies",
@@ -242,24 +232,6 @@ export const placeholderEntities: PlaceholderEntity[] = [
     links: [{ label: "Official website", url: "https://www.ifc.org/" }],
     pdfItem: "IFC International Finance Corporation",
   },
-  // Economic and Social Council — "Other" rollup link (the PDF's note 8)
-  {
-    entity: "Other",
-    entity_long: "Other Bodies and Committees",
-    entity_link:
-      "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
-    un_principal_organ: ["Economic and Social Council"],
-    category: "Other Bodies and Committees",
-    subcategory: null,
-    kind: "list",
-    links: [
-      {
-        label: "ECOSOC subsidiary bodies",
-        url: "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
-      },
-    ],
-    pdfItem: "Other Bodies (note 8: complete list of ECOSOC subsidiary organs)",
-  },
 ];
 
 /**
@@ -267,7 +239,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
  * outbound link(s).
  */
 export const externalListDisclaimer =
-  "This list is maintained on an external page. It is provided for information only; inclusion in it does not necessarily express the legal status of any body, and it may not be complete or current.";
+  "The link leads to a list on a separate United Nations webpage and is provided for information only. The list does not form part of this Chart. Providing this link under this category does not establish that any body on the linked list falls within the category, nor does it establish the body’s legal status, functions or reporting lines. The list may not be complete or up to date.";
 
 /**
  * The view control in the controls row: one segmented control (a radio
@@ -544,6 +516,25 @@ export const headingListPages: HeadingListPage[] = [
     pdfItem: "COMMISSIONS AND OTHER SUBSIDIARY ORGANS (ECOSOC box heading)",
   },
   {
+    // The "Other Bodies" heading (the PDF's note 8: the complete list)
+    entity: "ECOSOC other bodies",
+    entity_long: "Other bodies",
+    entity_link:
+      "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
+    un_principal_organ: ["Economic and Social Council"],
+    category: "Other Bodies and Committees",
+    subcategory: null,
+    kind: "list",
+    heading: "category",
+    links: [
+      {
+        label: "ECOSOC subsidiary bodies",
+        url: "https://ecosoc.un.org/en/about-us/ecosoc-subsidiary-bodies#adhoc_bodies",
+      },
+    ],
+    pdfItem: "Other Bodies (note 8: complete list of ECOSOC subsidiary organs)",
+  },
+  {
     entity: "Secretariat departments and offices",
     entity_long: "Departments and offices",
     entity_link: "https://www.un.org/about-us/secretariat",
@@ -609,8 +600,6 @@ export const chipDisplayNames: Record<string, string> = {
   "SRSG-VAC": "SRSG/VAC",
   // The PDF's label: the Commission is the body, not the future organization
   CTBTO: "CTBTO Preparatory Commission",
-  // A list card under ECOSOC's "Other Bodies" heading (the PDF's note 8)
-  Other: "Other bodies",
 };
 
 /**
@@ -619,9 +608,7 @@ export const chipDisplayNames: Record<string, string> = {
  * and would otherwise have no tooltip. Entities listed here are exempted from
  * `hideTooltipEntities` below.
  */
-export const chipTooltips: Record<string, string> = {
-  Other: "Other ECOSOC subsidiary bodies",
-};
+export const chipTooltips: Record<string, string> = {};
 
 /**
  * Governing bodies, shown inside the sidebar of the entity (or entities) they
@@ -692,7 +679,6 @@ export const addedGroupHeadings = new Set<string>([
 export const sortLastEntities = new Set([
   "GA standing committees and ad hoc bodies",
   "Special political missions",
-  "Other",
 ]);
 
 /**
@@ -710,18 +696,19 @@ export const hideTooltipEntities = new Set(
 /**
  * Entities that are affiliated with a parent entity and should:
  * 1. Be sorted immediately after the parent entity (breaking alpha order)
- * 2. Display a subtitle on the card (e.g., "UNDP-affiliated")
+ * 2. Display a subtitle in the tooltip, if set (IBRD, IDA, IFC: "World
+ *    Bank Group"; UNCDF and UNV have none, as on the PDF)
  *
  * The affiliated entities are sorted alphabetically among themselves,
  * but always appear after the parent entity.
  */
 export const affiliatedEntities: Record<
   string,
-  { parent: string; subtitle: string }
+  { parent: string; subtitle?: string }
 > = {
-  UNCDF: { parent: "UNDP", subtitle: "UNDP-affiliated" },
-  UNV: { parent: "UNDP", subtitle: "UNDP-affiliated" },
-  UNOSSC: { parent: "UNDP", subtitle: "UNDP-affiliated" },
+  UNCDF: { parent: "UNDP" },
+  UNV: { parent: "UNDP" },
+  UNOSSC: { parent: "UNDP" },
   // Printed on the PDF as bulleted sub-items of WORLD BANK GROUP
   IBRD: { parent: "WORLD BANK GROUP", subtitle: "World Bank Group" },
   IDA: { parent: "WORLD BANK GROUP", subtitle: "World Bank Group" },
@@ -947,7 +934,6 @@ export const footnoteDefinitions: Record<number, string> = {
   4: "The Trusteeship Council suspended operations on 1 November 1994, as Palau, the last United Nations Trust Territory, became independent on 1 October 1994.",
   5: "International Centre for Settlement of Investment Disputes (ICSID) and Multilateral Investment Guarantee Agency (MIGA) are not specialized agencies in accordance with Articles 57 and 63 of the Charter, but are part of the World Bank Group.",
   6: "The secretariats of these organs are part of the United Nations Secretariat.",
-  7: "The Secretariat also includes the following offices: the Ethics Office, United Nations Ombudsman and Mediation Services, and the Office of Administration of Justice.",
   8: "For a complete list of ECOSOC subsidiary organs see un.org/ecosoc.",
   9: "HLPF was established by the General Assembly. Meetings of HLPF are separately convened under the auspices of the General Assembly and of the Economic and Social Council.",
 };
@@ -979,7 +965,6 @@ export const categoryFootnotes: Record<string, number[]> = {
   "Economic and Social Council|Regional Commissions": [6],
   "Economic and Social Council|Specialized Agencies": [1, 3],
   "Economic and Social Council|Other Bodies and Committees": [8],
-  "Secretariat|Departments and Offices": [7],
   "Other|Related Organizations": [3],
 };
 

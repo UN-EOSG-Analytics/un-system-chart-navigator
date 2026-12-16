@@ -19,6 +19,7 @@ import {
   cn,
   createEntitySlug,
   getCategoryFootnote,
+  getHiddenHeadingFootnotes,
   getSectionHeadingFootnote,
   getCssColorVar,
   getCssColorVarDark,
@@ -480,7 +481,15 @@ export default function PrincipalOrganSection({
                                 background: getCollapsedChipBackground(entity),
                               }}
                             >
-                              <ChipLabel id={entity.entity} />
+                              <ChipLabel
+                                id={entity.entity}
+                                headingMarks={getHiddenHeadingFootnotes(
+                                  entity.entity,
+                                  groupKey,
+                                  entity.category,
+                                  sectionHeading,
+                                )}
+                              />
                             </ChipButton>
                           </EntityTooltip>
                         );
@@ -556,7 +565,15 @@ export default function PrincipalOrganSection({
                                 background: getCollapsedChipBackground(entity),
                               }}
                             >
-                              <ChipLabel id={entity.entity} />
+                              <ChipLabel
+                                id={entity.entity}
+                                headingMarks={getHiddenHeadingFootnotes(
+                                  entity.entity,
+                                  groupKey,
+                                  entity.category,
+                                  sectionHeading,
+                                )}
+                              />
                             </ChipButton>
                           </EntityTooltip>
                         );

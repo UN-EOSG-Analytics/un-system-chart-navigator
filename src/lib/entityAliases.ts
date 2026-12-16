@@ -30,6 +30,10 @@ Object.entries(governingBodies).forEach(([body, governed]) => {
   aliasMap.set(body.toLowerCase(), target);
 });
 
+// ECOSOC's "Other bodies" was a list card ("Other") before its heading
+// opened the same sidebar
+aliasMap.set("other", createEntitySlug("ECOSOC other bodies"));
+
 /**
  * Resolves an entity identifier, returning the canonical entity code if it's an alias,
  * or the original identifier if it's not an alias.

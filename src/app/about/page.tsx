@@ -107,16 +107,6 @@ export default function AboutPage() {
             classifications reflect the best available information at the time
             of the most recent data update.
           </p>
-
-          <h3 className={h3}>Updates</h3>
-          <p className={p}>
-            Data is reviewed and updated periodically. If you notice an error or
-            omission, you are welcome to{" "}
-            <a href="mailto:support@eosg.dev" className={a}>
-              get in touch
-            </a>
-            .
-          </p>
         </section>
       </div>
     </main>

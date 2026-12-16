@@ -96,9 +96,7 @@ export const layout = {
   groups: "space-y-10 sm:space-y-12",
   /** A group's label, as the Chart's "PRINCIPAL ORGANS" */
   groupHeading:
-    "text-lg leading-tight font-semibold tracking-tight text-gray-900 sm:text-xl",
-  /** The line under a group's label */
-  groupNote: "mt-0.5 mb-3 text-sm leading-snug text-gray-600 sm:mb-4",
+    "mb-3 text-lg leading-tight font-semibold tracking-tight text-gray-900 sm:mb-4 sm:text-xl",
   /** Vertical gap between principal organ sections */
   organSectionSpacing: "space-y-4 sm:space-y-5",
   /** Empty-state wrapper */

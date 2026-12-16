@@ -32,8 +32,8 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
       expect(getStaffMarkIds()).toContain(entity.entity);
   });
 
-  it("counts: 100 marked (99 entries and the Secretariat), 32 not, 1 neither", () => {
-    expect(states()).toEqual({ marked: 100, not: 32, neither: 1 });
+  it("counts: 99 marked (98 entries and the Secretariat), 31 not, 1 neither", () => {
+    expect(states()).toEqual({ marked: 99, not: 31, neither: 1 });
   });
 
   it("gives every marked or unmarked entry a sourced line, and none to neither", () => {
@@ -66,7 +66,6 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
     ]);
     expect(getStaffMark("Ethics Office").lines[0]).toContain("“ETHICS”");
     for (const id of [
-      "MINURSO",
       "MONUSCO",
       "UNDOF",
       "UNFICYP",
@@ -103,7 +102,6 @@ describe("staff or expenses reported (src/data/staff-marks.json)", () => {
       ["SC standing committees and ad hoc bodies", "not"],
       ["Sanctions Committees", "not"],
       ["Special political missions", "marked"],
-      ["Other", "not"],
     ]);
     expect(getStaffMark("Special political missions").lines).toEqual([
       "All-staff population of the Secretariat as at 31 December 2024, by mission: “UNAMA” 920, “UNSMIL” 312, “UNVMC” 285, “UNTMIS” 262 and “UNMHA” 122 (A/80/508, annex, table 1.B).",

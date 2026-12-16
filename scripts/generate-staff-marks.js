@@ -292,7 +292,6 @@ function listCard(id) {
       "Standing committees",
       "ad hoc bodies",
     ],
-    Other: ["Other Bodies"],
   }[id];
   if (!names) fail(`${id}: list card without a rule; add it to listCard()`);
   const rec = unmarked(id, names);

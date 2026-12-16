@@ -11,6 +11,14 @@ const section = (page: Page, organ: string) =>
     .first()
     .locator("xpath=ancestor::div[contains(@class,'animate-in')][1]");
 
+/** A chip by its label, whatever Chart note marks follow it ("UNDP1") */
+const chipFor = (page: Page, text: string) =>
+  page.locator("button[aria-label^='View details for']", {
+    hasText: new RegExp(
+      `^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\d,]*$`,
+    ),
+  });
+
 test.describe("entries", () => {
   test("collapsed sections expand to show their groups", async ({ page }) => {
     await page.goto("/");
@@ -36,15 +44,33 @@ test.describe("entries", () => {
       "Other Bodies and Committees",
     ])
       await expect(page.getByText(heading, { exact: true })).toHaveCount(0);
-    // the heading carries its Chart note mark ("Other Bodies8")
-    await expect(
-      section(page, "Economic and Social Council").getByText(
-        /^Other Bodies\d*$/,
-      ),
-    ).toBeVisible();
+    // the heading carries its Chart note mark ("Other Bodies8") and opens
+    // its sidebar; there is no "Other bodies" chip
+    const otherBodies = section(page, "Economic and Social Council").locator(
+      "h2",
+      { hasText: /^Other Bodies8$/ },
+    );
+    await expect(otherBodies).toBeVisible();
+    await expect(chipFor(page, "Other bodies")).toHaveCount(0);
     await expect(
       page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
     ).toHaveCount(0);
+    await otherBodies.getByRole("button").click();
+    await expect(page).toHaveURL(/[?&]entity=ecosoc-other-bodies/);
+  });
+
+  test("a collapsed chip carries the marks of its hidden category heading", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    // "Funds and Programmes¹", "Regional Commissions⁶", "Other Bodies⁸"
+    await expect(chipFor(page, "UNDP").first()).toHaveText("UNDP1");
+    await expect(chipFor(page, "UNEP").first()).toHaveText("UNEP1,6");
+    await expect(chipFor(page, "ECA").first()).toHaveText("ECA6");
+    await expect(chipFor(page, "CDP").first()).toHaveText("CDP8");
+    // expanded, the heading carries the mark and the chip only its own
+    await page.getByRole("button", { name: "Expand all sections" }).click();
+    await expect(chipFor(page, "UNDP").first()).toHaveText("UNDP");
   });
 
   for (const show of ["", "&show=staff"])
@@ -233,12 +259,14 @@ test.describe("list cards open the sidebar", () => {
     await expect(
       p.getByText(/General Assembly › Subsidiary organs/),
     ).toBeVisible();
-    const link = p.getByRole("link", { name: /Committees/ }).first();
+    const link = p
+      .getByRole("link", { name: /Subsidiary organs of the General Assembly/ })
+      .first();
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toContainText("un.org");
     await expect(link).not.toContainText("www.");
     await expect(p.getByRole("note")).toContainText(
-      "does not necessarily express the legal status of any body",
+      "nor does it establish the body’s legal status, functions or reporting lines",
     );
   });
 
@@ -390,13 +418,6 @@ test.describe("view control", () => {
       hasNot: page.locator("xpath=ancestor::h2|ancestor::h3"),
     });
   // a chip by its label, with or without a Chart note mark ("WORLD BANK GROUP5")
-  const chipFor = (page: Page, text: string) =>
-    page.locator("button[aria-label^='View details for']", {
-      hasText: new RegExp(
-        `^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\d,]*$`,
-      ),
-    });
-
   test("is one named radio group in the controls row, All by default", async ({
     page,
   }) => {
@@ -429,7 +450,7 @@ test.describe("view control", () => {
     );
     await page.mouse.move(2, 600);
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
-    await expect(chips(page)).toHaveCount(133);
+    await expect(chips(page)).toHaveCount(131);
   });
 
   test("selecting a view removes the entries outside it; list cards follow their bodies", async ({
@@ -439,7 +460,7 @@ test.describe("view control", () => {
     await page.waitForLoadState("networkidle");
     await staff(page).click();
     await expect(page).toHaveURL(/[?&]show=staff/);
-    await expect(chips(page)).toHaveCount(99);
+    await expect(chips(page)).toHaveCount(98);
     // JIU: from the CEB personnel data, where the three documents are silent
     await expect(chipFor(page, "JIU")).toBeVisible();
     await expect(chipFor(page, "First Committee")).toHaveCount(0);
@@ -449,7 +470,6 @@ test.describe("view control", () => {
     for (const card of [
       "Sanctions Committees",
       "Standing committees and ad hoc bodies",
-      "Other",
     ])
       await expect(chipFor(page, card)).toHaveCount(0);
     // nothing dimmed but the organ tiles with no state of their own (GA, SC,
@@ -461,7 +481,7 @@ test.describe("view control", () => {
       /^Trusteeship Council/i,
     ]);
     await expect(page.locator("[data-filter-status]")).toHaveText(
-      "Showing 100 of 132 entries for which UN system documents report staff or expenses.",
+      "Showing 99 of 130 entries for which UN system documents report staff or expenses.",
     );
     await expect(staff(page)).toHaveAccessibleDescription(
       /UN system documents report staff or expenses/,

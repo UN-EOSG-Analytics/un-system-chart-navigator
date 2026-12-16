@@ -93,9 +93,9 @@ describe("view control (?show=)", () => {
   it("keeps only the entries in the view", () => {
     const count = (show: "staff" | "ceb" | null) =>
       ids().filter((id) => matchesShow(id, show)).length;
-    expect(count(null)).toBe(132);
-    // 99 marked, plus WORLD BANK GROUP through IBRD, IDA and IFC
-    expect(count("staff")).toBe(100);
+    expect(count(null)).toBe(130);
+    // 98 marked, plus WORLD BANK GROUP through IBRD, IDA and IFC
+    expect(count("staff")).toBe(99);
     expect(count("ceb")).toBe(30);
     // list cards follow the bodies they stand for: only the special political
     // missions have staff entries of their own; no list card is a CEB member

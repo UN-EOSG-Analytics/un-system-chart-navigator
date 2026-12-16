@@ -448,11 +448,6 @@
       "note": "Kept as an individual entry; the PDF prints only the class item."
     },
     {
-      "id": "MINURSO",
-      "pdfItem": "Peacekeeping operations and special political missions",
-      "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
-    },
-    {
       "id": "MINUSCA",
       "pdfItem": "Peacekeeping operations and special political missions",
       "note": "Peacekeeping operation kept as an individual entry; the PDF prints only the class item."
@@ -557,11 +552,6 @@
       "id": "IFC",
       "pdfItem": "IFC International Finance Corporation",
       "note": "Printed as a bulleted sub-item of WORLD BANK GROUP."
-    },
-    {
-      "id": "Other",
-      "pdfItem": "Other Bodies (note 8: complete list of ECOSOC subsidiary organs)",
-      "note": "List card."
     }
   ]
 }

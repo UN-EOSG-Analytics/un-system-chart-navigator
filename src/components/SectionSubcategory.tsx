@@ -65,7 +65,7 @@ export default function SubcategorySection({
       return getOrdinalOrder(a.entity) - getOrdinalOrder(b.entity);
     });
   } else {
-    // Apply affiliated entity sorting (UNDP-affiliated entities after UNDP)
+    // Apply affiliated entity sorting (UNCDF and UNV after UNDP)
     sortedEntities = sortedEntities.sort((a, b) => {
       const lastCompare = lastRank(a.entity) - lastRank(b.entity);
       if (lastCompare !== 0) return lastCompare;

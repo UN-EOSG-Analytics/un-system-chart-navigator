@@ -366,9 +366,6 @@ export default function EntitiesGrid() {
                     <p id={headingId} className={layout.groupHeading}>
                       {organGroups[group].heading}
                     </p>
-                    <p className={layout.groupNote}>
-                      {organGroups[group].note}
-                    </p>
                     <div className={layout.organSectionSpacing}>
                       <AnimatePresence mode="popLayout" initial={false}>
                         {keys.map((groupKey) => (

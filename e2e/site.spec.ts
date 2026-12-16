@@ -194,7 +194,9 @@ test.describe("entity panel (package DetailDrawer)", () => {
     await page.goto("/?entity=sanctions-committees");
     await expect(
       page.locator("[data-detail-drawer]").getByRole("note"),
-    ).toContainText("This list is maintained on an external page.");
+    ).toContainText(
+      "The link leads to a list on a separate United Nations webpage",
+    );
   });
 
   test("the share control copies the link and says so", async ({
@@ -342,7 +344,7 @@ test.describe("motion", () => {
     // a view removes chips at once (no exit animation keeps them around)
     await page.getByRole("radio", { name: "CEB members" }).click();
     await expect(page.locator("[data-filter-status]")).toContainText(
-      "Showing 30 of 132",
+      "Showing 30 of 130",
     );
   });
 });

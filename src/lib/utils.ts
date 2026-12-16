@@ -1,4 +1,5 @@
 import { Entity } from "@/types/entity";
+import cebData from "../data/ceb-members.json";
 import {
   affiliatedEntities,
   categoryFootnotes,
@@ -387,10 +388,47 @@ export function getEntityFootnote(entityShortName: string): number[] | null {
 }
 
 /**
+ * Marks a chip carries for its category heading while that heading is not on
+ * screen (an organ's collapsed preview, or an organ without category
+ * headings): "Funds and Programmes¹" puts 1 on UNDP. Marks the organ's box
+ * label already shows are left out.
+ */
+/**
+ * The Chart's note 1 ("Member of the … CEB") printed on a heading reaches
+ * only the entries under it that are CEB members (`ceb-members.json`): not
+ * UNCDF and UNV under "Funds and Programmes¹", nor IBRD, IDA and IFC under
+ * "SPECIALIZED AGENCIES¹".
+ */
+const CEB_NOTE = 1;
+const isCebMember = (id: string) => id in cebData.members;
+const inheritedNotes = (id: string, notes: number[]) =>
+  notes.filter((n) => n !== CEB_NOTE || isCebMember(id));
+
+export function getHiddenHeadingFootnotes(
+  id: string,
+  principalOrgan: string,
+  category: string | null,
+  sectionHeading: string | null,
+): number[] {
+  if (!category?.trim()) return [];
+  const shown = new Set(
+    sectionHeading
+      ? (getSectionHeadingFootnote(principalOrgan, sectionHeading) ?? [])
+      : [],
+  );
+  return inheritedNotes(
+    id,
+    (getCategoryFootnote(principalOrgan, category) ?? []).filter(
+      (n) => !shown.has(n),
+    ),
+  );
+}
+
+/**
  * The Chart's numbered notes that bear on an entity or heading page, as its
  * sidebar lists them: its own marks, and the marks on the organ section and
  * the category heading it stands under (for a box heading page, the marks
- * on that box's category: the Secretariat's note 7).
+ * on that box's category).
  */
 export function getChartFootnotes(entity: {
   entity: string;
@@ -412,8 +450,14 @@ export function getChartFootnotes(entity: {
       if (key) add(key);
       continue;
     }
-    add(organ);
-    if (entity.category?.trim()) add(`${organ}|${entity.category}`);
+    const inherit = (key: string) =>
+      // a heading's own page keeps all its marks
+      (entity.heading
+        ? (categoryFootnotes[key] ?? [])
+        : inheritedNotes(entity.entity, categoryFootnotes[key] ?? [])
+      ).forEach((n) => numbers.add(n));
+    inherit(organ);
+    if (entity.category?.trim()) inherit(`${organ}|${entity.category}`);
   }
   return [...numbers].sort((a, b) => a - b);
 }

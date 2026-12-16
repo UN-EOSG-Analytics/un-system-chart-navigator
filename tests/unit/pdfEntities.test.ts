@@ -25,6 +25,7 @@ import * as constants from "@/lib/constants";
 import {
   createEntitySlug,
   getChartFootnotes,
+  getHiddenHeadingFootnotes,
   getSidebarNotes,
   getChartPlacement,
   isJointPlacement,
@@ -176,7 +177,7 @@ describe("placeholder cards open the sidebar", () => {
 
   it("has a disclaimer that does not claim legal status", () => {
     expect(externalListDisclaimer).toMatch(
-      /does not necessarily express the legal status/,
+      /nor does it establish the body’s legal status, functions or reporting lines/,
     );
   });
 });
@@ -295,8 +296,56 @@ describe("the Chart's notes in the sidebar", () => {
     expect(notes("trusteeship-council")).toEqual([4]);
     expect(notes("related-organizations")).toEqual([3]);
     expect(notes("specialized-agencies-list")).toEqual([1, 3]);
-    expect(notes("secretariat-departments-and-offices")).toEqual([7]);
+    expect(notes("secretariat-departments-and-offices")).toEqual([]);
+    expect(notes("ecosoc-other-bodies")).toEqual([8]);
     expect(notes("ga")).toEqual([]);
+  });
+  it("puts a hidden category heading's marks on its chips (collapsed preview)", () => {
+    expect(
+      getHiddenHeadingFootnotes(
+        "UNDP",
+        "General Assembly",
+        "Funds and Programmes",
+        "SUBSIDIARY ORGANS",
+      ),
+    ).toEqual([1]);
+    expect(
+      getHiddenHeadingFootnotes(
+        "ECA",
+        "Economic and Social Council",
+        "Regional Commissions",
+        "COMMISSIONS AND OTHER SUBSIDIARY ORGANS",
+      ),
+    ).toEqual([6]);
+    expect(
+      getHiddenHeadingFootnotes(
+        "DESA",
+        "Secretariat",
+        "Departments and Offices",
+        "DEPARTMENTS AND OFFICES",
+      ),
+    ).toEqual([]);
+    expect(
+      getHiddenHeadingFootnotes("UNDP", "General Assembly", null, null),
+    ).toEqual([]);
+    // note 1 (CEB member) only on members: not UNCDF under "Funds and Programmes¹"
+    expect(
+      getHiddenHeadingFootnotes(
+        "UNCDF",
+        "General Assembly",
+        "Funds and Programmes",
+        "SUBSIDIARY ORGANS",
+      ),
+    ).toEqual([]);
+    for (const id of ["uncdf", "unv"]) expect(notes(id), id).toEqual([]);
+    for (const id of ["ibrd", "ida", "ifc"]) expect(notes(id), id).toEqual([3]);
+  });
+  it("opens ECOSOC's Other Bodies from its heading; the old card slug resolves there", () => {
+    expect(resolveEntityAlias("other")).toBe("ecosoc-other-bodies");
+    expect(getEntityBySlug("other")).toBeNull();
+    expect(getEntityBySlug("ecosoc-other-bodies")?.entity_long).toBe(
+      "Other bodies",
+    );
   });
 });
 

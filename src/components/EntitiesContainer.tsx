@@ -30,13 +30,23 @@ import { JointPlacement } from "./JointHighlight";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 
 /** A chip's text: its label, then the Chart's footnote marks as plain text
- *  (the chip is the button; its sidebar lists the notes) */
-export function ChipLabel({ id }: { id: string }) {
-  const marks = getEntityFootnote(id);
+ *  (the chip is the button; its sidebar lists the notes). `headingMarks`:
+ *  the marks of a category heading that is not on screen
+ *  (`getHiddenHeadingFootnotes`). */
+export function ChipLabel({
+  id,
+  headingMarks = [],
+}: {
+  id: string;
+  headingMarks?: number[];
+}) {
+  const marks = [
+    ...new Set([...(getEntityFootnote(id) ?? []), ...headingMarks]),
+  ].sort((a, b) => a - b);
   return (
     <>
       {chipDisplayNames[id] ?? id}
-      {marks && (
+      {marks.length > 0 && (
         <span aria-hidden="true" className={entityChip.mark}>
           {marks.join(",")}
         </span>
@@ -62,7 +72,7 @@ function getChipBackground(
 ): string | undefined {
   const normalizedOrgans = normalizePrincipalOrgan(entity.un_principal_organ);
   if (!normalizedOrgans || normalizedOrgans.length <= 1) {
-    // Affiliated entities (e.g. UNDP-affiliated) get a lighter shade of the
+    // Affiliated entities (e.g. UNCDF and UNV after UNDP) get a lighter shade of the
     // organ color so they read as subordinate to the parent they sort after.
     if (affiliatedEntities[entity.entity]) {
       return `color-mix(in srgb, ${getCssColorVar(customBgColor)} 55%, white)`;

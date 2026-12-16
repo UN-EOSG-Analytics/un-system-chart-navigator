@@ -5,10 +5,7 @@
       "site": "https://open.un.org",
       "dataFrom": "https://open.un-two-zero.org",
       "secretariatOverviewYear": 2025,
-      "financialYears": [
-        2024,
-        2025
-      ]
+      "financialYears": [2024, 2025]
     },
     "results": {
       "site": "https://results.un.org",
@@ -332,10 +329,6 @@
     "WMO": {
       "page": "system",
       "code": "WMO"
-    },
-    "MINURSO": {
-      "page": "secretariat",
-      "code": "MINURSO"
     },
     "MINUSCA": {
       "page": "secretariat",
@@ -671,7 +664,6 @@
     "Second Committee",
     "Sixth Committee",
     "Third Committee",
-    "MINURSO",
     "MINUSCA",
     "MONUSCO",
     "UNDOF",

@@ -28,7 +28,7 @@ export default function EntityTooltip({
   // Custom tooltip text overrides the default "long name (acronym)" content.
   const customTooltip = chipTooltips[entity.entity];
 
-  // Affiliation label (e.g. "UNDP-affiliated") shown for subsidiary entities,
+  // Affiliation label (e.g. "World Bank Group") shown for subsidiary entities,
   // tinted with the dark variant of the entity's organ color (matching the chip).
   const affiliationLabel = affiliatedEntities[entity.entity]?.subtitle;
   const organBgColor =
