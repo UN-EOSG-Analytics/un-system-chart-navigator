@@ -25,10 +25,16 @@ export const PROFILES = {
     /** All of the sidebar's links and social media; else only the official
      * website, the transparency portal and the sibling UN tools. */
     allLinks: false,
+    /** The sidebar's Headquarters field. */
+    headquarters: false,
+    /** The sidebar's Governing body section. */
+    governingBodies: false,
   },
   extended: {
     viewControl: true,
     allLinks: true,
+    headquarters: true,
+    governingBodies: true,
   },
 };
 

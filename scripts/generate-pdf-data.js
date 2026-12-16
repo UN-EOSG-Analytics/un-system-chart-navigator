@@ -61,6 +61,7 @@ const { PROFILES, resolveSiteVariant } = require("../config/site-variants.mjs");
 const features = PROFILES[resolveSiteVariant(process.env)];
 const EXTENDED_ONLY = new Set([
   ...(features.viewControl ? [] : ["is_ceb_member"]),
+  ...(features.headquarters ? [] : ["entity_headquarters"]),
   ...(features.allLinks
     ? []
     : [

@@ -457,7 +457,9 @@ export default function EntityModal({
       );
     }
 
-    const governing = getGoverningBodies(entity);
+    const governing = siteFeatures.governingBodies
+      ? getGoverningBodies(entity)
+      : [];
     // The entry's own website host: other links on it do not repeat it
     const ownHost = isValidLink(entity.entity_link)
       ? getLinkHost(entity.entity_link!)
@@ -487,7 +489,7 @@ export default function EntityModal({
                 principalOrgan={entity!.un_principal_organ}
               />
             </DetailField>
-            {entity!.entity_headquarters && (
+            {siteFeatures.headquarters && entity!.entity_headquarters && (
               <DetailField label="Headquarters">
                 {entity!.entity_headquarters}
               </DetailField>

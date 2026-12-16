@@ -12,8 +12,18 @@ describe("site profiles (config/site-variants.mjs)", () => {
   });
 
   it("only the extended profile has the view control and all links", () => {
-    expect(PROFILES.public).toEqual({ viewControl: false, allLinks: false });
-    expect(PROFILES.extended).toEqual({ viewControl: true, allLinks: true });
+    expect(PROFILES.public).toEqual({
+      viewControl: false,
+      allLinks: false,
+      headquarters: false,
+      governingBodies: false,
+    });
+    expect(PROFILES.extended).toEqual({
+      viewControl: true,
+      allLinks: true,
+      headquarters: true,
+      governingBodies: true,
+    });
   });
 });
 
