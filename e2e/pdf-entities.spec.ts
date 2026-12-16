@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // as entries, list cards that open the sidebar, governing bodies inside their
 // entity's sidebar, and PBC/HLPF marked as one body shown in two places.
 
-const panel = (page: Page) => page.locator("div[class*='shadow-2xl']");
+const panel = (page: Page) => page.locator("[data-detail-drawer]");
 const section = (page: Page, organ: string) =>
   page
     .locator("h2", { hasText: new RegExp(`^${organ}`, "i") })
@@ -344,7 +344,7 @@ test.describe("PBC shown under two organs", () => {
     await expect(panel(page).getByText(/One body/)).toHaveCount(0);
   });
 
-  test("both placements light up together on hover, focus and open sidebar", async ({
+  test("both placements light up together on hover, focus and open sidebar; a line joins them on hover and focus", async ({
     page,
   }) => {
     await page.goto("/");
@@ -352,19 +352,26 @@ test.describe("PBC shown under two organs", () => {
     const placements = page.locator("[data-joint='PBC']");
     await expect(placements).toHaveCount(2);
     const linked = page.locator("[data-joint='PBC'][data-joint-linked]");
+    // the line joining the two placements: only on hover and focus
+    const line = page.locator("[data-joint-connector='PBC'] path");
     await expect(linked).toHaveCount(0);
+    await expect(line).toHaveCount(0);
     await placements.nth(1).locator("button").hover();
     await expect(linked).toHaveCount(2);
+    await expect(line).toHaveCount(1);
     await expect(
       page.locator("[data-joint='HLPF'][data-joint-linked]"),
     ).toHaveCount(0);
     await page.mouse.move(0, 0);
     await expect(linked).toHaveCount(0);
+    await expect(line).toHaveCount(0);
     await placements.first().locator("button").focus();
     await expect(linked).toHaveCount(2);
+    await expect(line).toHaveCount(1);
     await page.goto("/?entity=pbc");
     await expect(panel(page)).toBeVisible();
     await expect(linked).toHaveCount(2);
+    await expect(line).toHaveCount(0);
   });
 });
 

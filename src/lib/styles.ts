@@ -323,3 +323,12 @@ export const furtherResources = {
   /** The site's host, at the foot of the card */
   host: `mt-auto pt-1 ${typography.caption}`,
 };
+
+/** The line joining the two placements of a body shown under two organs
+ *  (PBC, HLPF) while one is hovered or focused: over the chart, under the
+ *  controls row (z-30) and the header */
+export const jointConnector = {
+  svg: "pointer-events-none fixed inset-0 z-20 h-full w-full overflow-visible",
+  line: "fill-none stroke-un-blue stroke-[1.5] opacity-80",
+  dot: "fill-un-blue",
+} as const;
