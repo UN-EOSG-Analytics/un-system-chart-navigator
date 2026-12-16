@@ -227,7 +227,14 @@ test("modal scrolls to its end and contains its overscroll", async ({
   // the page behind it (and from triggering Android pull-to-refresh).
   await expect(panel).toHaveCSS("overscroll-behavior", "contain");
 
-  const reachedEnd = await panel.evaluate((el) => {
+  // The panel's body is the element that scrolls (package DetailDrawer)
+  const reachedEnd = await panel.evaluate((root) => {
+    const el = [root, ...root.querySelectorAll<HTMLElement>("*")].find(
+      (e) =>
+        /auto|scroll/.test(getComputedStyle(e).overflowY) &&
+        e.scrollHeight > e.clientHeight,
+    );
+    if (!el) return false;
     el.scrollTop = el.scrollHeight;
     return el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
   });

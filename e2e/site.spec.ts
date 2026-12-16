@@ -117,7 +117,12 @@ test.describe("entity panel (package DetailDrawer)", () => {
       .getByRole("banner")
       .getByRole("link", { name: "About" })
       .boundingBox();
-    expect(header!.width).toBe(1440);
+    // as wide as the page: the viewport less the scrollbar gutter, which
+    // html keeps (scrollbar-gutter: stable) where scrollbars are classic
+    const pageWidth = await page.evaluate(
+      () => document.body.getBoundingClientRect().width,
+    );
+    expect(header!.width).toBe(pageWidth);
     expect(about!.x + about!.width).toBeLessThanOrEqual(box!.x);
     // the chart stays in the accessibility tree, and the open chip is marked
     await expect(
@@ -150,10 +155,9 @@ test.describe("entity panel (package DetailDrawer)", () => {
     const chip = page.getByRole("button", {
       name: "View details for United Nations Children's Fund",
     });
-    const ga = page.getByRole("heading", {
-      level: 2,
-      name: /General Assembly/i,
-    });
+    // by CSS, not by role: the modal takes the page behind it out of the
+    // accessibility tree
+    const ga = page.locator("h2", { hasText: /^General Assembly/i }).first();
     const left = async () => (await ga.boundingBox())!.x;
     const before = await left();
     await chip.focus();
@@ -200,7 +204,9 @@ test.describe("entity panel (package DetailDrawer)", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/?entity=unicef");
     await page.getByRole("button", { name: "Copy link to clipboard" }).click();
-    await expect(page.getByRole("status")).toHaveText("Link copied!");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Link copied!" }),
+    ).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
       "entity=unicef",
     );
@@ -273,7 +279,8 @@ test.describe("chip clusters", () => {
         ["WORLD BANK GROUP", "IBRD", "IDA", "IFC"].map(async (name) => {
           const chip = page
             .getByRole("button")
-            .filter({ hasText: new RegExp(`^${name}$`) })
+            // with or without a Chart note mark ("WORLD BANK GROUP5")
+            .filter({ hasText: new RegExp(`^${name}[\\d,]*$`) })
             .first();
           return (await chip.boundingBox())!.y;
         }),
@@ -418,5 +425,31 @@ test.describe("staff data stays internal", () => {
     await page.goto("/about/#methodology");
     const section = page.locator("section#methodology");
     await expect(section).not.toContainText(/panel then gives/);
+  });
+});
+
+test.describe("footer footnotes", () => {
+  test("only the heading toggles; the notes stay clickable and selectable", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Footnotes" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const notes = page.locator("#chart-footnotes");
+    await expect(notes).toBeVisible();
+    // a click in the notes leaves them open, and their text can be selected
+    await notes.locator("span").first().click();
+    await expect(notes).toBeVisible();
+    // (on its first word: the element is wider than its text)
+    await notes
+      .locator("span")
+      .first()
+      .dblclick({ position: { x: 10, y: 8 } });
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString().trim()),
+    ).not.toBe("");
+    await toggle.click();
+    await expect(notes).toHaveCount(0);
   });
 });

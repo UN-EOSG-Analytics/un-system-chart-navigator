@@ -246,36 +246,34 @@ export default function DataDownloadBar() {
             </a>
           </p>
         )}
+        {/* Only the heading toggles: the notes stay clickable and selectable */}
         <button
           onClick={() => setNotesExpanded((prev) => !prev)}
-          className="mt-3 flex w-full flex-col items-start text-left"
+          className="mt-3 flex cursor-pointer items-center gap-1.5 text-left text-xs font-semibold text-gray-500 hover:text-gray-800"
           aria-expanded={notesExpanded}
+          aria-controls="chart-footnotes"
         >
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-800">
-            Footnotes
-            <ChevronDown
-              size={13}
-              className={`transition-transform duration-200 ${notesExpanded ? "rotate-180" : ""}`}
-            />
-          </span>
-          {notesExpanded && (
-            <div className="mt-2 max-w-5xl space-y-0.5">
-              {Object.entries(footnoteDefinitions)
-                .sort(([a], [b]) => Number(a) - Number(b))
-                .map(([num, text]) => (
-                  <div
-                    key={num}
-                    className="flex text-xs leading-snug text-gray-500"
-                  >
-                    <strong className="w-3 shrink-0 font-semibold">
-                      {num}
-                    </strong>
-                    <span className="flex-1">{text}</span>
-                  </div>
-                ))}
-            </div>
-          )}
+          Footnotes
+          <ChevronDown
+            size={13}
+            className={`transition-transform duration-200 ${notesExpanded ? "rotate-180" : ""}`}
+          />
         </button>
+        {notesExpanded && (
+          <div id="chart-footnotes" className="mt-2 max-w-5xl space-y-0.5">
+            {Object.entries(footnoteDefinitions)
+              .sort(([a], [b]) => Number(a) - Number(b))
+              .map(([num, text]) => (
+                <div
+                  key={num}
+                  className="flex text-xs leading-snug text-gray-500"
+                >
+                  <strong className="w-3 shrink-0 font-semibold">{num}</strong>
+                  <span className="flex-1">{text}</span>
+                </div>
+              ))}
+          </div>
+        )}
         <FurtherResources />
       </div>
     </LayoutFollower>

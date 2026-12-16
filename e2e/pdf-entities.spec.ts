@@ -36,10 +36,11 @@ test.describe("entries", () => {
       "Other Bodies and Committees",
     ])
       await expect(page.getByText(heading, { exact: true })).toHaveCount(0);
+    // the heading carries its Chart note mark ("Other Bodies8")
     await expect(
-      section(page, "Economic and Social Council").getByText("Other Bodies", {
-        exact: true,
-      }),
+      section(page, "Economic and Social Council").getByText(
+        /^Other Bodies\d*$/,
+      ),
     ).toBeVisible();
     await expect(
       page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
@@ -262,9 +263,12 @@ test.describe("World Bank Group institutions", () => {
     await expect(
       page.getByRole("button").filter({ hasText: /^IFC$/ }),
     ).toBeVisible();
-    const labels = await section(page, "Specialized Agencies")
-      .getByRole("button")
-      .allTextContents();
+    // labels without their Chart note marks ("WORLD BANK GROUP5")
+    const labels = (
+      await section(page, "Specialized Agencies")
+        .getByRole("button")
+        .allTextContents()
+    ).map((label) => label.replace(/[\d,]+$/, ""));
     const at = labels.indexOf("WORLD BANK GROUP");
     expect(labels.slice(at, at + 4)).toEqual([
       "WORLD BANK GROUP",
@@ -279,10 +283,9 @@ test.describe("World Bank Group institutions", () => {
   }) => {
     await page.goto("/?entity=ibrd");
     const p = panel(page);
+    await expect(p.getByRole("heading", { name: "IBRD" })).toBeVisible();
     await expect(
-      p.getByRole("heading", {
-        name: "International Bank for Reconstruction and Development",
-      }),
+      p.getByText("International Bank for Reconstruction and Development"),
     ).toBeVisible();
     await expect(
       p.getByText("Specialized Agencies › WORLD BANK GROUP"),
@@ -386,9 +389,12 @@ test.describe("view control", () => {
     page.locator("button[aria-label^='View details for']:visible", {
       hasNot: page.locator("xpath=ancestor::h2|ancestor::h3"),
     });
+  // a chip by its label, with or without a Chart note mark ("WORLD BANK GROUP5")
   const chipFor = (page: Page, text: string) =>
     page.locator("button[aria-label^='View details for']", {
-      hasText: new RegExp(`^${text}$`),
+      hasText: new RegExp(
+        `^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\d,]*$`,
+      ),
     });
 
   test("is one named radio group in the controls row, All by default", async ({
@@ -446,7 +452,14 @@ test.describe("view control", () => {
       "Other",
     ])
       await expect(chipFor(page, card)).toHaveCount(0);
-    await expect(page.locator("[data-dimmed]")).toHaveCount(0);
+    // nothing dimmed but the organ tiles with no state of their own (GA, SC,
+    // ECOSOC, Trusteeship Council), which a view always dims
+    await expect(page.locator("[data-dimmed]")).toHaveText([
+      /^General Assembly/i,
+      /^Security Council/i,
+      /^Economic and Social Council/i,
+      /^Trusteeship Council/i,
+    ]);
     await expect(page.locator("[data-filter-status]")).toHaveText(
       "Showing 100 of 132 entries for which UN system documents report staff or expenses.",
     );

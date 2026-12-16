@@ -180,9 +180,40 @@ export default function EntitiesGrid() {
   };
 
   const handleSearchChange = (query: string) => {
+    // A search that starts while the results would be off screen (a phone
+    // with its keyboard up) brings them under the search field
+    if (query.trim() && !searchQuery.trim())
+      scrollResultsIntoView.current = true;
     setSearchQuery(query);
     debouncedUpdateUrl(query);
   };
+
+  // After the results render: if the first one is below the screen, scroll
+  // the controls row up to its sticky place under the header, so the results
+  // follow directly below the search field. Once per search.
+  const scrollResultsIntoView = useRef(false);
+  useEffect(() => {
+    if (!scrollResultsIntoView.current) return;
+    scrollResultsIntoView.current = false;
+    const frame = requestAnimationFrame(() => {
+      const bar = document.querySelector("[data-controls-bar]");
+      const first = [
+        ...document.querySelectorAll<HTMLElement>(
+          "button[aria-label^='View details for']",
+        ),
+      ].find((el) => el.offsetParent !== null);
+      if (!bar || !first) return;
+      if (first.getBoundingClientRect().bottom <= window.innerHeight) return;
+      const stickyTop = parseFloat(getComputedStyle(bar).top) || 0;
+      const delta = bar.getBoundingClientRect().top - stickyTop;
+      if (delta <= 0) return;
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollBy({ top: delta, behavior: reduce ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [searchQuery]);
 
   const handleEntityClick = (entitySlug: string) => {
     // Cancel any pending debounced URL update — it would strip ?entity= from the URL

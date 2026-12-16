@@ -8,8 +8,16 @@ import { expect, test } from "@playwright/test";
 test.describe("?entity= route matrix", () => {
   test("canonical slug renders the entity", async ({ page }) => {
     await page.goto("/?entity=unicef");
+    // the sidebar is titled by the short name; the full name is below it
     await expect(
-      page.getByRole("heading", { name: /United Nations Children/i }),
+      page.locator("[data-detail-drawer]").getByRole("heading", {
+        name: "UNICEF",
+      }),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator("[data-detail-drawer]")
+        .getByText("United Nations Children's Fund", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Entity Not Found")).toHaveCount(0);
   });
@@ -20,8 +28,16 @@ test.describe("?entity= route matrix", () => {
     // Regression for the set-state-in-effect fix: this rendered "Entity Not Found"
     // before, because the lookup was gated on a URL redirect that never lands.
     await page.goto("/?q=health&entity=UNICEF");
+    // the sidebar is titled by the short name; the full name is below it
     await expect(
-      page.getByRole("heading", { name: /United Nations Children/i }),
+      page.locator("[data-detail-drawer]").getByRole("heading", {
+        name: "UNICEF",
+      }),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator("[data-detail-drawer]")
+        .getByText("United Nations Children's Fund", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Entity Not Found")).toHaveCount(0);
   });
@@ -79,8 +95,16 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
     page,
   }) => {
     await page.goto("/?entity=unicef&q=unicef&expand=true");
+    // the sidebar is titled by the short name; the full name is below it
     await expect(
-      page.getByRole("heading", { name: /United Nations Children/i }),
+      page.locator("[data-detail-drawer]").getByRole("heading", {
+        name: "UNICEF",
+      }),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator("[data-detail-drawer]")
+        .getByText("United Nations Children's Fund", { exact: true }),
     ).toBeVisible();
     const search = await page.evaluate(() => window.location.search);
     const params = new URLSearchParams(search);
