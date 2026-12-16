@@ -84,7 +84,7 @@ export const siteChrome = {
 export const homeHeading = {
   title: "Find your way around the UN system.",
   intro:
-    "The UN System Chart, made searchable: find any entity or organ, see where it sits, and follow its links.",
+    "The UN System Chart, made searchable: find any entity, see where it sits, and follow its links.",
 } as const;
 
 /**
@@ -580,7 +580,7 @@ export const chipDisplayNames: Record<string, string> = {
   // The PDF's label: the Commission is the body, not the future organization
   CTBTO: "CTBTO Preparatory Commission",
   // A list card under ECOSOC's "Other Bodies" heading (the PDF's note 8)
-  Other: "Full list of other bodies",
+  Other: "Other bodies",
 };
 
 /**
@@ -590,7 +590,7 @@ export const chipDisplayNames: Record<string, string> = {
  * `hideTooltipEntities` below.
  */
 export const chipTooltips: Record<string, string> = {
-  Other: "ECOSOC subsidiary bodies: complete list",
+  Other: "Other ECOSOC subsidiary bodies",
 };
 
 /**

@@ -12,6 +12,7 @@ import {
   featureFlags,
 } from "@/lib/constants";
 import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
+import { getMandateRegistryUrl } from "@/lib/mandateRegistry";
 import {
   generateContributeUrl,
   getSidebarNotes,
@@ -579,7 +580,9 @@ export default function EntityModal({
 
         {/* Links */}
         {(() => {
+          const mandateUrl = getMandateRegistryUrl(entity!.entity);
           const hasLinks =
+            mandateUrl !== null ||
             isValidLink(entity!.entity_link) ||
             isValidLink(entity!.entity_news_page) ||
             isValidLink(entity!.entity_branding_page) ||
@@ -619,22 +622,14 @@ export default function EntityModal({
                   />
                 )}
 
-                {/* UN Mandate Source Registry - Always show */}
-                {(() => {
-                  const mandateUrl = isValidLink(
-                    entity!.entity_mandate_registry,
-                  )
-                    ? entity!.entity_mandate_registry!
-                    : `https://mandates.un.org/entity/${entity!.entity.toUpperCase()}`;
-
-                  return (
-                    <LinkItem
-                      href={mandateUrl}
-                      icon={ScrollText}
-                      label="UN Mandate Source Registry"
-                    />
-                  );
-                })()}
+                {/* UN Mandate Registry - only for entries it lists documents for */}
+                {mandateUrl && (
+                  <LinkItem
+                    href={mandateUrl}
+                    icon={ScrollText}
+                    label="UN Mandate Source Registry"
+                  />
+                )}
 
                 {/* Entity Mandate Registry - Only show if custom mandate registry exists */}
                 {isValidLink(entity!.entity_custom_mandate_registry) && (
