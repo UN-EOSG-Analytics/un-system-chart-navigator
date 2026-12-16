@@ -259,8 +259,12 @@ export const entityModal = {
   logo: "h-10 w-auto max-w-40 sm:h-12",
   /** Small entity acronym (governing bodies) */
   acronym: typography.caption,
-  /** Section headings inside the panel ("Links", "Governing body") */
+  /** Section headings inside the panel ("Links", "Governing body", "Notes"):
+   *  every section uses this one style (as the mandates panel) */
   subHeader: `${typography.subTitle} mb-3`,
+  /** A heading inside a section (the two kinds of notes): an eyebrow, as a
+   *  field label, so it reads one level below the section heading */
+  subSubHeader: `${typography.eyebrow} mb-2 text-muted-foreground`,
   /** Field label above a value (hidden Leadership block) */
   fieldLabel: `${typography.eyebrow} text-muted-foreground`,
   /** Pill badge (used for leadership level, tags) */
@@ -275,7 +279,8 @@ export const entityModal = {
   linkIcon: "shrink-0 text-un-blue-text",
   /** Its label */
   linkLabel: `${typography.body} min-w-0 font-medium text-un-blue-text`,
-  /** Host shown after an outbound link's label (e.g. "www.un.org") */
+  /** Host shown after an outbound link's label (e.g. "un.org"), only where
+   *  it differs from the entry's own website */
   linkHost: `ms-auto shrink-0 ps-3 ${typography.caption}`,
   /** Social profiles: compact links in one wrapping row */
   socialList: "flex flex-wrap gap-2",
@@ -285,19 +290,16 @@ export const entityModal = {
   chartPath: `${typography.body} text-foreground`,
   /** Disclaimer beneath the outbound link(s) of an external list */
   disclaimer: `rounded-lg border border-border bg-muted px-4 py-3 ${typography.body} text-foreground`,
-  /** Governing body name */
-  governingBodyName: `${typography.body} font-medium text-foreground`,
   /** Sourced lines of the selected view in the sidebar */
   filterLines: `space-y-1.5 ${typography.body} text-foreground`,
-  /** The notes heading: an eyebrow, below the sections in weight */
-  notesHeading: `${typography.tableHeader} mb-2`,
   /** The notes: small, muted, one per line */
   notes: `list-disc space-y-1 ps-4 ${typography.caption}`,
   /** The Chart's numbered notes, with the Chart's own numbers */
   chartNotes: `space-y-1.5 ${typography.caption}`,
   chartNote: "flex gap-2",
   chartNoteNumber: "w-3 shrink-0 text-right font-medium tabular-nums",
-  /** The panel's content: sections apart, a hairline between them (as the
-   *  package's DetailSection) */
-  body: "space-y-8 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-8",
+  /** The panel's content: sections apart, a hairline between them, 24 px
+   *  either side (as the mandates panel; the package's DetailSection uses
+   *  32 px, which left the headings floating between sections) */
+  body: "space-y-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6",
 };

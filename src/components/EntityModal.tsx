@@ -90,11 +90,17 @@ interface EntityModalProps {
  */
 function ChartNotes({ entity }: { entity: Entity }) {
   const { chart, own } = getSidebarNotes(getPlaceholder(entity) ?? entity);
+  if (chart.length === 0 && own.length === 0) return null;
+  // One section: with both kinds, each list has a heading one level down
+  const both = chart.length > 0 && own.length > 0;
   return (
-    <>
+    <section>
+      <h3 className={entityModal.subHeader}>
+        {both || own.length > 0 ? "Notes" : "Notes on the Chart"}
+      </h3>
       {chart.length > 0 && (
-        <section>
-          <h3 className={entityModal.notesHeading}>Notes on the Chart</h3>
+        <div>
+          {both && <h4 className={entityModal.subSubHeader}>On the Chart</h4>}
           <ol className={entityModal.chartNotes}>
             {chart.map((n) => (
               <li key={n} className={entityModal.chartNote}>
@@ -103,19 +109,19 @@ function ChartNotes({ entity }: { entity: Entity }) {
               </li>
             ))}
           </ol>
-        </section>
+        </div>
       )}
       {own.length > 0 && (
-        <section>
-          <h3 className={entityModal.notesHeading}>Notes</h3>
+        <div className={both ? "mt-4" : undefined}>
+          {both && <h4 className={entityModal.subSubHeader}>Other notes</h4>}
           <ul className={entityModal.notes}>
             {own.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-        </section>
+        </div>
       )}
-    </>
+    </section>
   );
 }
 
@@ -198,10 +204,13 @@ export default function EntityModal({
     href,
     icon: Icon,
     label,
+    showHost = true,
   }: {
     href: string;
     icon: React.ComponentType<{ size: number; className: string }>;
     label: string;
+    /** Off where the host is the entry's own website (shown once, there) */
+    showHost?: boolean;
   }) => (
     <li>
       <a
@@ -211,8 +220,13 @@ export default function EntityModal({
         className={entityModal.linkItem}
       >
         <Icon size={16} className={entityModal.linkIcon} />
-        <span className={entityModal.linkLabel}>{label}</span>
-        <span className={entityModal.linkHost}>{getLinkHost(href)}</span>
+        <span className={entityModal.linkLabel}>
+          {label}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </span>
+        {showHost && (
+          <span className={entityModal.linkHost}>{getLinkHost(href)}</span>
+        )}
       </a>
     </li>
   );
@@ -236,6 +250,7 @@ export default function EntityModal({
       >
         <Icon size={14} className="shrink-0" />
         {label}
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </li>
   );
@@ -397,6 +412,11 @@ export default function EntityModal({
     }
 
     const governing = getGoverningBodies(entity);
+    // The entry's own website host: other links on it do not repeat it
+    const ownHost = isValidLink(entity.entity_link)
+      ? getLinkHost(entity.entity_link!)
+      : null;
+    const onOwnSite = (href: string) => getLinkHost(href) === ownHost;
 
     // Full entity content - only if entity exists
     return (
@@ -441,22 +461,34 @@ export default function EntityModal({
             <SubHeader>
               {governing.length === 1 ? "Governing body" : "Governing bodies"}
             </SubHeader>
-            <ul className="space-y-4">
+            <ul className="space-y-3">
+              {/* The body's name is its link: no second "Website" row to
+                  mix up with the entry's own website under Links */}
               {governing.map((body) => (
                 <li key={body.entity}>
-                  <p className={entityModal.governingBodyName}>
-                    {body.entity_long}
-                  </p>
-                  <p className={entityModal.acronym}>{body.entity}</p>
-                  {isValidLink(body.entity_link) && (
-                    <ul className={`mt-1 ${entityModal.linkList}`}>
+                  {isValidLink(body.entity_link) ? (
+                    <ul className={entityModal.linkList}>
                       <LinkItem
                         href={body.entity_link!}
                         icon={Globe}
-                        label="Website"
+                        label={body.entity_long ?? body.entity}
+                        showHost={getLinkHost(body.entity_link!) !== ownHost}
                       />
                     </ul>
+                  ) : (
+                    <p className={entityModal.chartPath}>
+                      {body.entity_long ?? body.entity}
+                    </p>
                   )}
+                  <p
+                    className={
+                      isValidLink(body.entity_link)
+                        ? `${entityModal.acronym} -mt-1.5 ps-7`
+                        : entityModal.acronym
+                    }
+                  >
+                    {body.entity}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -609,7 +641,7 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.entity_link!}
                     icon={Globe}
-                    label="Official Website"
+                    label="Official website"
                   />
                 )}
 
@@ -619,6 +651,7 @@ export default function EntityModal({
                     href={entity!.annual_reports_link!}
                     icon={Book}
                     label="Reports"
+                    showHost={!onOwnSite(entity!.annual_reports_link!)}
                   />
                 )}
 
@@ -627,7 +660,8 @@ export default function EntityModal({
                   <LinkItem
                     href={mandateUrl}
                     icon={ScrollText}
-                    label="UN Mandate Source Registry"
+                    label="UN Mandate Registry"
+                    showHost={!onOwnSite(mandateUrl)}
                   />
                 )}
 
@@ -636,7 +670,10 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.entity_custom_mandate_registry!}
                     icon={ScrollText}
-                    label="Custom Mandate Registry"
+                    label="Custom mandate registry"
+                    showHost={
+                      !onOwnSite(entity!.entity_custom_mandate_registry!)
+                    }
                   />
                 )}
 
@@ -645,7 +682,10 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.budget_financial_reporting_link!}
                     icon={DollarSign}
-                    label="Financials & Budget"
+                    label="Financials and budget"
+                    showHost={
+                      !onOwnSite(entity!.budget_financial_reporting_link!)
+                    }
                   />
                 )}
 
@@ -654,7 +694,8 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.transparency_portal_link!}
                     icon={Eye}
-                    label="Transparency Portal"
+                    label="Transparency portal"
+                    showHost={!onOwnSite(entity!.transparency_portal_link!)}
                   />
                 )}
 
@@ -663,7 +704,8 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.strategic_plan_link!}
                     icon={Target}
-                    label="Strategic Plan"
+                    label="Strategic plan"
+                    showHost={!onOwnSite(entity!.strategic_plan_link!)}
                   />
                 )}
 
@@ -672,7 +714,8 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.results_framework_link!}
                     icon={BarChart3}
-                    label="Results Framework"
+                    label="Results framework"
+                    showHost={!onOwnSite(entity!.results_framework_link!)}
                   />
                 )}
 
@@ -681,7 +724,8 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.organizational_chart_link!}
                     icon={Network}
-                    label="Organizational Chart"
+                    label="Organizational chart"
+                    showHost={!onOwnSite(entity!.organizational_chart_link!)}
                   />
                 )}
 
@@ -690,7 +734,8 @@ export default function EntityModal({
                   <LinkItem
                     href={entity!.entity_data_page!}
                     icon={Database}
-                    label="Data Portal"
+                    label="Data portal"
+                    showHost={!onOwnSite(entity!.entity_data_page!)}
                   />
                 )}
 
@@ -700,6 +745,7 @@ export default function EntityModal({
                     href={entity!.entity_news_page!}
                     icon={Newspaper}
                     label="News"
+                    showHost={!onOwnSite(entity!.entity_news_page!)}
                   />
                 )}
 
@@ -709,6 +755,7 @@ export default function EntityModal({
                     href={entity!.entity_branding_page!}
                     icon={Palette}
                     label="Branding"
+                    showHost={!onOwnSite(entity!.entity_branding_page!)}
                   />
                 )}
 
@@ -718,6 +765,7 @@ export default function EntityModal({
                     href={entity!.entity_careers_page!}
                     icon={Briefcase}
                     label="Careers"
+                    showHost={!onOwnSite(entity!.entity_careers_page!)}
                   />
                 )}
               </ul>
@@ -738,7 +786,7 @@ export default function EntityModal({
 
           return (
             <section>
-              <SubHeader>Socials</SubHeader>
+              <SubHeader>Social media</SubHeader>
               <ul className={entityModal.socialList}>
                 {/* LinkedIn */}
                 {isValidLink(entity!.socials_linkedin) && (

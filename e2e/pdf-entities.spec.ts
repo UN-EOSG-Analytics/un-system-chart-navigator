@@ -234,7 +234,8 @@ test.describe("list cards open the sidebar", () => {
     ).toBeVisible();
     const link = p.getByRole("link", { name: /Committees/ }).first();
     await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link).toContainText("www.un.org");
+    await expect(link).toContainText("un.org");
+    await expect(link).not.toContainText("www.");
     await expect(p.getByRole("note")).toContainText(
       "does not necessarily express the legal status of any body",
     );
@@ -287,7 +288,7 @@ test.describe("World Bank Group institutions", () => {
       p.getByText("Specialized Agencies › WORLD BANK GROUP"),
     ).toBeVisible();
     await expect(
-      p.getByRole("link", { name: /Official Website/ }),
+      p.getByRole("link", { name: /Official website/ }),
     ).toHaveAttribute("href", "https://www.worldbank.org/en/who-we-are/ibrd");
     await expect(p.getByRole("note")).toHaveCount(0);
   });

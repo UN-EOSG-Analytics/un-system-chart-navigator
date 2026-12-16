@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createEntitySlug,
+  getLinkHost,
   naturalCompareEntities,
   ordinalSortKey,
   normalizePrincipalOrgan,
@@ -98,6 +99,21 @@ describe("ordinalSortKey", () => {
     ]);
     expect(ordinalSortKey("Standing committees and ad hoc bodies")).toBe(
       "Standing committees and ad hoc bodies",
+    );
+  });
+});
+
+describe("getLinkHost", () => {
+  it("shows the host without a leading www.", () => {
+    expect(getLinkHost("https://www.unicef.org/press-releases")).toBe(
+      "unicef.org",
+    );
+    expect(getLinkHost("https://www2.example.org/")).toBe("example.org");
+  });
+
+  it("keeps other subdomains", () => {
+    expect(getLinkHost("https://mandates.un.org/secretariat?entity=DESA")).toBe(
+      "mandates.un.org",
     );
   });
 });

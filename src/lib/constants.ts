@@ -185,7 +185,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
     category: "International Tribunals",
     subcategory: null,
     kind: "body",
-    links: [{ label: "Official Website", url: "https://www.irmct.org/" }],
+    links: [{ label: "Official website", url: "https://www.irmct.org/" }],
     pdfItem: "International Residual Mechanism for Criminal Tribunals",
   },
   {
@@ -214,7 +214,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
     kind: "body",
     links: [
       {
-        label: "Official Website",
+        label: "Official website",
         url: "https://www.worldbank.org/en/who-we-are/ibrd",
       },
     ],
@@ -228,7 +228,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
     category: "",
     subcategory: null,
     kind: "body",
-    links: [{ label: "Official Website", url: "https://ida.worldbank.org/" }],
+    links: [{ label: "Official website", url: "https://ida.worldbank.org/" }],
     pdfItem: "IDA International Development Association",
   },
   {
@@ -239,7 +239,7 @@ export const placeholderEntities: PlaceholderEntity[] = [
     category: "",
     subcategory: null,
     kind: "body",
-    links: [{ label: "Official Website", url: "https://www.ifc.org/" }],
+    links: [{ label: "Official website", url: "https://www.ifc.org/" }],
     pdfItem: "IFC International Finance Corporation",
   },
   // Economic and Social Council — "Other" rollup link (the PDF's note 8)

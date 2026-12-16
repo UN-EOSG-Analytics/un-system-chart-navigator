@@ -535,10 +535,11 @@ export function getChartPlacement(entity: {
   });
 }
 
-/** Host name of a URL for display beside an outbound link ("www.un.org"). */
+/** Host name of a URL for display beside an outbound link, without a
+ *  leading "www." ("un.org"). */
 export function getLinkHost(url: string): string {
   try {
-    return new URL(url).hostname;
+    return new URL(url).hostname.replace(/^www\d*\./, "");
   } catch {
     return url;
   }

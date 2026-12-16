@@ -9,6 +9,10 @@
  * always follow the nightly data refresh. Output is gitignored. The raw,
  * unfiltered files stay in public/ (the data pipeline writes them) but are
  * not linked from the page.
+ *
+ * Only what the page shows goes into the downloads: the columns in SHOWN,
+ * and a link only where the sidebar shows it (a value starting "https").
+ * A column missing from the data stops the script.
  */
 const fs = require("fs");
 const path = require("path");
@@ -18,6 +22,45 @@ const list = JSON.parse(
   fs.readFileSync(path.join(root, "src/data/pdf-entities.json"), "utf8"),
 );
 const keep = new Set(list.entries.map((entry) => entry.id));
+
+// The columns the page shows: the chip and title, the facts, the placement
+// on the chart, the CEB view, the notes, and the sidebar's links
+const SHOWN = [
+  "entity",
+  "entity_long",
+  "un_principal_organ",
+  "category",
+  "subcategory",
+  "entity_headquarters",
+  "is_ceb_member",
+  "entity_footnotes",
+  "entity_link",
+  "annual_reports_link",
+  "entity_custom_mandate_registry",
+  "budget_financial_reporting_link",
+  "transparency_portal_link",
+  "strategic_plan_link",
+  "results_framework_link",
+  "organizational_chart_link",
+  "entity_data_page",
+  "entity_news_page",
+  "entity_branding_page",
+  "entity_careers_page",
+  "socials_linkedin",
+  "socials_twitter",
+  "socials_instagram",
+];
+const isLink = (column) => /_link$|_page$|_registry$|^socials_/.test(column);
+// As the sidebar's isValidLink: a link is shown only if it starts "https"
+const shownValue = (column, value) =>
+  isLink(column) && !(typeof value === "string" && value.startsWith("https"))
+    ? null
+    : value;
+function checkColumns(columns, file) {
+  const missing = SHOWN.filter((column) => !columns.includes(column));
+  if (missing.length)
+    throw new Error(`${file} lacks column(s): ${missing.join(", ")}`);
+}
 const outDir = path.join(root, "public/pdf-entities");
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -25,7 +68,14 @@ fs.mkdirSync(outDir, { recursive: true });
 const rows = JSON.parse(
   fs.readFileSync(path.join(root, "public/un-entities.json"), "utf8"),
 );
-const kept = rows.filter((row) => keep.has(row.entity));
+checkColumns(Object.keys(rows[0]), "public/un-entities.json");
+const kept = rows
+  .filter((row) => keep.has(row.entity))
+  .map((row) =>
+    Object.fromEntries(
+      SHOWN.map((column) => [column, shownValue(column, row[column])]),
+    ),
+  );
 fs.writeFileSync(
   path.join(outDir, "un-entities.json"),
   JSON.stringify(kept, null, 2) + "\n",
@@ -69,8 +119,15 @@ const quote = (value) =>
 const csvPath = path.join(root, "public/un-entities.csv");
 if (fs.existsSync(csvPath)) {
   const [header, ...records] = parseCsv(fs.readFileSync(csvPath, "utf8"));
+  checkColumns(header, "public/un-entities.csv");
+  const index = SHOWN.map((column) => header.indexOf(column));
   const idColumn = header.indexOf("entity");
-  const out = [header, ...records.filter((r) => keep.has(r[idColumn]))];
+  const out = [
+    SHOWN,
+    ...records
+      .filter((r) => keep.has(r[idColumn]))
+      .map((r) => index.map((i, n) => shownValue(SHOWN[n], r[i]) ?? "")),
+  ];
   fs.writeFileSync(
     path.join(outDir, "un-entities.csv"),
     out.map((r) => r.map(quote).join(",")).join("\n") + "\n",
