@@ -7,7 +7,7 @@ import { filterControls } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 import { ShowControl } from "./Filters";
-import type { FilterKey, Show } from "@/lib/filters";
+import { FILTER_KEYS, type FilterKey, type Show } from "@/lib/filters";
 
 interface FilterControlsProps {
   searchQuery: string;
@@ -99,14 +99,17 @@ export default function FilterControls({
           </span>
         </Button>
 
-        {/* View control — a row of its own under the search field below 1024 px */}
-        <div className={filterControls.filters}>
-          <ShowControl
-            show={show}
-            onShowChange={onShowChange}
-            onPreview={onFilterPreview}
-          />
-        </div>
+        {/* View control (extended profile only) — a row of its own under
+            the search field below 1024 px */}
+        {FILTER_KEYS.length > 0 && (
+          <div className={filterControls.filters}>
+            <ShowControl
+              show={show}
+              onShowChange={onShowChange}
+              onPreview={onFilterPreview}
+            />
+          </div>
+        )}
 
         {/* PDF Version link — at the end of the row */}
         <a

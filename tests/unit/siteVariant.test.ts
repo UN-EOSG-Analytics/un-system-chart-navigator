@@ -11,9 +11,9 @@ describe("site profiles (config/site-variants.mjs)", () => {
     );
   });
 
-  it("only the extended profile has the staff view", () => {
-    expect(PROFILES.public.staffView).toBe(false);
-    expect(PROFILES.extended.staffView).toBe(true);
+  it("only the extended profile has the view control and all links", () => {
+    expect(PROFILES.public).toEqual({ viewControl: false, allLinks: false });
+    expect(PROFILES.extended).toEqual({ viewControl: true, allLinks: true });
   });
 });
 
@@ -23,15 +23,19 @@ describe("the public profile", () => {
     vi.resetModules();
   });
 
-  it("offers All and CEB members only; ?show=staff loads All", async () => {
+  it("has no view control; any ?show= loads All", async () => {
     vi.stubEnv("SITE_VARIANT", "public");
     vi.resetModules();
     const { FILTER_KEYS, readShow } = await import("@/lib/filters");
     const read = (q: string) => readShow(new URLSearchParams(q));
-    expect(FILTER_KEYS).toEqual(["ceb"]);
-    expect(read("show=staff")).toBe(null);
-    expect(read("staff=1")).toBe(null);
-    expect(read("show=ceb")).toBe("ceb");
-    expect(read("staff=1&ceb=1")).toBe("ceb");
+    expect(FILTER_KEYS).toEqual([]);
+    for (const q of [
+      "show=staff",
+      "staff=1",
+      "show=ceb",
+      "ceb=1",
+      "staff=1&ceb=1",
+    ])
+      expect(read(q)).toBe(null);
   });
 });

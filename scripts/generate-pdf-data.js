@@ -10,8 +10,10 @@
  * unfiltered files stay in public/ (the data pipeline writes them) but are
  * not linked from the page.
  *
- * Only what the page shows goes into the downloads: the columns in SHOWN,
- * and a link only where the sidebar shows it (a value starting "https").
+ * Only what the page shows goes into the downloads: the columns in SHOWN
+ * that the build's profile shows (config/site-variants.mjs, SITE_VARIANT;
+ * the public one has no CEB view and fewer links), and a link only where the
+ * sidebar shows it (a value starting "https").
  * A column missing from the data stops the script. Three columns are added
  * from generated data, as the sidebar shows them: mandate_registry_link,
  * openun_link, results_link (scripts/tool-link-urls.js builds the same URLs as
@@ -28,7 +30,7 @@ const keep = new Set(list.entries.map((entry) => entry.id));
 
 // The columns the page shows: the chip and title, the facts, the placement
 // on the chart, the CEB view, the notes, and the sidebar's links
-const SHOWN = [
+const ALL_SHOWN = [
   "entity",
   "entity_long",
   "un_principal_organ",
@@ -53,6 +55,31 @@ const SHOWN = [
   "socials_twitter",
   "socials_instagram",
 ];
+// The profile's columns: the public profile has no CEB view, and its sidebar
+// links only the official website and the transparency portal
+const { PROFILES, resolveSiteVariant } = require("../config/site-variants.mjs");
+const features = PROFILES[resolveSiteVariant(process.env)];
+const EXTENDED_ONLY = new Set([
+  ...(features.viewControl ? [] : ["is_ceb_member"]),
+  ...(features.allLinks
+    ? []
+    : [
+        "annual_reports_link",
+        "entity_custom_mandate_registry",
+        "budget_financial_reporting_link",
+        "strategic_plan_link",
+        "results_framework_link",
+        "organizational_chart_link",
+        "entity_data_page",
+        "entity_news_page",
+        "entity_branding_page",
+        "entity_careers_page",
+        "socials_linkedin",
+        "socials_twitter",
+        "socials_instagram",
+      ]),
+]);
+const SHOWN = ALL_SHOWN.filter((column) => !EXTENDED_ONLY.has(column));
 const isLink = (column) => /_link$|_page$|_registry$|^socials_/.test(column);
 // As the sidebar's isValidLink: a link is shown only if it starts "https"
 const shownValue = (column, value) =>

@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants";
 import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
 import { getToolLinks } from "@/lib/toolLinks";
+import { siteFeatures } from "@/lib/siteVariant";
 import {
   generateContributeUrl,
   getSidebarNotes,
@@ -234,27 +235,41 @@ export default function EntityModal({
   );
 
   // Links to the sibling UN tools: mandates, finances, results
+  // (labelled by the entry's chip label: "WFP on Open UN")
   const ToolLinkItems = ({
+    id,
     tools,
   }: {
+    id: string;
     tools: ReturnType<typeof getToolLinks>;
-  }) => (
-    <>
-      {tools.mandates && (
-        <LinkItem
-          href={tools.mandates}
-          icon={ScrollText}
-          label="UN Mandate Registry"
-        />
-      )}
-      {tools.openun && (
-        <LinkItem href={tools.openun} icon={Wallet} label="Open UN finances" />
-      )}
-      {tools.results && (
-        <LinkItem href={tools.results} icon={ListChecks} label="UN Results" />
-      )}
-    </>
-  );
+  }) => {
+    const name = chipDisplayNames[id] ?? id;
+    return (
+      <>
+        {tools.mandates && (
+          <LinkItem
+            href={tools.mandates}
+            icon={ScrollText}
+            label={`${name} on the UN Mandate Registry`}
+          />
+        )}
+        {tools.openun && (
+          <LinkItem
+            href={tools.openun}
+            icon={Wallet}
+            label={`${name} on Open UN`}
+          />
+        )}
+        {tools.results && (
+          <LinkItem
+            href={tools.results}
+            icon={ListChecks}
+            label={`${name} on the UN Results Portal`}
+          />
+        )}
+      </>
+    );
+  };
 
   // A social profile: a compact icon-and-name link in a row
   const SocialItem = ({
@@ -424,7 +439,10 @@ export default function EntityModal({
                   />
                 ))}
                 {!isList && (
-                  <ToolLinkItems tools={getToolLinks(entity.entity)} />
+                  <ToolLinkItems
+                    id={entity.entity}
+                    tools={getToolLinks(entity.entity)}
+                  />
                 )}
               </ul>
               {isList && (
@@ -641,20 +659,24 @@ export default function EntityModal({
         {/* Links */}
         {(() => {
           const tools = getToolLinks(entity!.entity);
+          // The public profile links only the official website, the
+          // transparency portal and the sibling UN tools
+          const all = siteFeatures.allLinks;
           const hasLinks =
             Object.values(tools).some((url) => url !== null) ||
             isValidLink(entity!.entity_link) ||
-            isValidLink(entity!.entity_news_page) ||
-            isValidLink(entity!.entity_branding_page) ||
-            isValidLink(entity!.entity_data_page) ||
-            isValidLink(entity!.entity_careers_page) ||
-            isValidLink(entity!.annual_reports_link) ||
             isValidLink(entity!.transparency_portal_link) ||
-            isValidLink(entity!.budget_financial_reporting_link) ||
-            isValidLink(entity!.strategic_plan_link) ||
-            isValidLink(entity!.results_framework_link) ||
-            isValidLink(entity!.organizational_chart_link) ||
-            isValidLink(entity!.entity_custom_mandate_registry);
+            (all &&
+              (isValidLink(entity!.entity_news_page) ||
+                isValidLink(entity!.entity_branding_page) ||
+                isValidLink(entity!.entity_data_page) ||
+                isValidLink(entity!.entity_careers_page) ||
+                isValidLink(entity!.annual_reports_link) ||
+                isValidLink(entity!.budget_financial_reporting_link) ||
+                isValidLink(entity!.strategic_plan_link) ||
+                isValidLink(entity!.results_framework_link) ||
+                isValidLink(entity!.organizational_chart_link) ||
+                isValidLink(entity!.entity_custom_mandate_registry)));
 
           if (!hasLinks) {
             return null;
@@ -674,7 +696,7 @@ export default function EntityModal({
                 )}
 
                 {/* Annual Report */}
-                {isValidLink(entity!.annual_reports_link) && (
+                {all && isValidLink(entity!.annual_reports_link) && (
                   <LinkItem
                     href={entity!.annual_reports_link!}
                     icon={Book}
@@ -685,10 +707,10 @@ export default function EntityModal({
 
                 {/* The sibling UN tools, only where each has a page for
                     the entry (generated data, not Airtable) */}
-                <ToolLinkItems tools={tools} />
+                <ToolLinkItems id={entity!.entity} tools={tools} />
 
                 {/* Entity Mandate Registry - Only show if custom mandate registry exists */}
-                {isValidLink(entity!.entity_custom_mandate_registry) && (
+                {all && isValidLink(entity!.entity_custom_mandate_registry) && (
                   <LinkItem
                     href={entity!.entity_custom_mandate_registry!}
                     icon={ScrollText}
@@ -700,16 +722,17 @@ export default function EntityModal({
                 )}
 
                 {/* Financials */}
-                {isValidLink(entity!.budget_financial_reporting_link) && (
-                  <LinkItem
-                    href={entity!.budget_financial_reporting_link!}
-                    icon={DollarSign}
-                    label="Financials and budget"
-                    showHost={
-                      !onOwnSite(entity!.budget_financial_reporting_link!)
-                    }
-                  />
-                )}
+                {all &&
+                  isValidLink(entity!.budget_financial_reporting_link) && (
+                    <LinkItem
+                      href={entity!.budget_financial_reporting_link!}
+                      icon={DollarSign}
+                      label="Financials and budget"
+                      showHost={
+                        !onOwnSite(entity!.budget_financial_reporting_link!)
+                      }
+                    />
+                  )}
 
                 {/* Transparency Portal */}
                 {isValidLink(entity!.transparency_portal_link) && (
@@ -722,7 +745,7 @@ export default function EntityModal({
                 )}
 
                 {/* Strategic Plan */}
-                {isValidLink(entity!.strategic_plan_link) && (
+                {all && isValidLink(entity!.strategic_plan_link) && (
                   <LinkItem
                     href={entity!.strategic_plan_link!}
                     icon={Target}
@@ -732,7 +755,7 @@ export default function EntityModal({
                 )}
 
                 {/* Results Framework */}
-                {isValidLink(entity!.results_framework_link) && (
+                {all && isValidLink(entity!.results_framework_link) && (
                   <LinkItem
                     href={entity!.results_framework_link!}
                     icon={BarChart3}
@@ -742,7 +765,7 @@ export default function EntityModal({
                 )}
 
                 {/* Organizational Chart */}
-                {isValidLink(entity!.organizational_chart_link) && (
+                {all && isValidLink(entity!.organizational_chart_link) && (
                   <LinkItem
                     href={entity!.organizational_chart_link!}
                     icon={Network}
@@ -752,7 +775,7 @@ export default function EntityModal({
                 )}
 
                 {/* Data Page */}
-                {isValidLink(entity!.entity_data_page) && (
+                {all && isValidLink(entity!.entity_data_page) && (
                   <LinkItem
                     href={entity!.entity_data_page!}
                     icon={Database}
@@ -762,7 +785,7 @@ export default function EntityModal({
                 )}
 
                 {/* News Portal */}
-                {isValidLink(entity!.entity_news_page) && (
+                {all && isValidLink(entity!.entity_news_page) && (
                   <LinkItem
                     href={entity!.entity_news_page!}
                     icon={Newspaper}
@@ -772,7 +795,7 @@ export default function EntityModal({
                 )}
 
                 {/* Branding Page */}
-                {isValidLink(entity!.entity_branding_page) && (
+                {all && isValidLink(entity!.entity_branding_page) && (
                   <LinkItem
                     href={entity!.entity_branding_page!}
                     icon={Palette}
@@ -782,7 +805,7 @@ export default function EntityModal({
                 )}
 
                 {/* Jobs Page */}
-                {isValidLink(entity!.entity_careers_page) && (
+                {all && isValidLink(entity!.entity_careers_page) && (
                   <LinkItem
                     href={entity!.entity_careers_page!}
                     icon={Briefcase}
@@ -797,10 +820,12 @@ export default function EntityModal({
 
         {/* Socials */}
         {(() => {
+          // Social media only in the extended profile
           const hasSocials =
-            isValidLink(entity!.socials_linkedin) ||
-            isValidLink(entity!.socials_twitter) ||
-            isValidLink(entity!.socials_instagram);
+            siteFeatures.allLinks &&
+            (isValidLink(entity!.socials_linkedin) ||
+              isValidLink(entity!.socials_twitter) ||
+              isValidLink(entity!.socials_instagram));
 
           if (!hasSocials) {
             return null;

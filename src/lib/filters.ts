@@ -10,17 +10,18 @@ import { getStaffState } from "./staffMarks";
  * or "CEB members" (generated data `src/data/ceb-members.json`). One URL
  * param, `?show=staff|ceb` (absent = all); the older `?staff=1` and `?ceb=1`
  * still load (`ceb` wins when both are set). Entries outside the view are
- * removed. "With staff" exists only in the extended profile
- * (`config/site-variants.mjs`); in the public one `?show=staff` loads All.
+ * removed. The views exist only in the extended profile
+ * (`config/site-variants.mjs`); the public one has no view control, and any
+ * `?show=` loads All.
  */
 export type FilterKey = "staff" | "ceb";
 /** The chosen view; `null` = all entries. */
 export type Show = FilterKey | null;
 
 /** The views this build offers, in the control's order. */
-export const FILTER_KEYS: readonly FilterKey[] = siteFeatures.staffView
+export const FILTER_KEYS: readonly FilterKey[] = siteFeatures.viewControl
   ? ["staff", "ceb"]
-  : ["ceb"];
+  : [];
 
 const isFilterKey = (v: string | null): v is FilterKey =>
   v !== null && (FILTER_KEYS as readonly string[]).includes(v);
@@ -29,7 +30,7 @@ const isFilterKey = (v: string | null): v is FilterKey =>
 export function readShow(params: URLSearchParams): Show {
   const show = params.get("show");
   if (isFilterKey(show)) return show;
-  if (params.get("ceb") === "1") return "ceb";
+  if (params.get("ceb") === "1" && isFilterKey("ceb")) return "ceb";
   if (params.get("staff") === "1" && isFilterKey("staff")) return "staff";
   return null;
 }

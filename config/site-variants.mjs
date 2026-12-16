@@ -1,9 +1,11 @@
 /* The site profiles of the System Chart Navigator, selected at build time
  * with SITE_VARIANT (as on results.un.org, config/site-variants.mjs there):
  *
- * - public: the site as published. Views: All and CEB members.
- * - extended: everything, for development and review. Adds the "With staff"
- *   view.
+ * - public: the site as published. No view control (all entries only);
+ *   the sidebar links only the official website, the transparency portal
+ *   and the sibling UN tools, and shows no social media.
+ * - extended: everything, for development and review. Adds the view control
+ *   (All · With staff · CEB members) and all sidebar links and social media.
  *
  * An unset SITE_VARIANT means public (owner, 15 Dec 2026): a build that
  * names no profile never shows more than the published site. Use
@@ -18,11 +20,15 @@ export const SITE_VARIANTS = /** @type {const} */ (["public", "extended"]);
 /** The features of each profile. */
 export const PROFILES = {
   public: {
-    /** The "With staff" view (?show=staff) in the controls row. */
-    staffView: false,
+    /** The view control (All · With staff · CEB members, ?show=). */
+    viewControl: false,
+    /** All of the sidebar's links and social media; else only the official
+     * website, the transparency portal and the sibling UN tools. */
+    allLinks: false,
   },
   extended: {
-    staffView: true,
+    viewControl: true,
+    allLinks: true,
   },
 };
 
