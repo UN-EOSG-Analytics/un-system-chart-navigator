@@ -12,7 +12,10 @@
  *
  * Only what the page shows goes into the downloads: the columns in SHOWN,
  * and a link only where the sidebar shows it (a value starting "https").
- * A column missing from the data stops the script.
+ * A column missing from the data stops the script. Three columns are added
+ * from generated data, as the sidebar shows them: mandate_registry_link,
+ * openun_link, results_link (scripts/tool-link-urls.js builds the same URLs as
+ * src/lib/toolLinks.ts; tests/unit/toolLinks.test.ts compares the two).
  */
 const fs = require("fs");
 const path = require("path");
@@ -56,6 +59,9 @@ const shownValue = (column, value) =>
   isLink(column) && !(typeof value === "string" && value.startsWith("https"))
     ? null
     : value;
+const { toolLinks } = require("./tool-link-urls");
+const TOOL_COLUMNS = Object.keys(toolLinks(""));
+
 function checkColumns(columns, file) {
   const missing = SHOWN.filter((column) => !columns.includes(column));
   if (missing.length)
@@ -72,9 +78,10 @@ checkColumns(Object.keys(rows[0]), "public/un-entities.json");
 const kept = rows
   .filter((row) => keep.has(row.entity))
   .map((row) =>
-    Object.fromEntries(
-      SHOWN.map((column) => [column, shownValue(column, row[column])]),
-    ),
+    Object.fromEntries([
+      ...SHOWN.map((column) => [column, shownValue(column, row[column])]),
+      ...Object.entries(toolLinks(row.entity)),
+    ]),
   );
 fs.writeFileSync(
   path.join(outDir, "un-entities.json"),
@@ -123,10 +130,13 @@ if (fs.existsSync(csvPath)) {
   const index = SHOWN.map((column) => header.indexOf(column));
   const idColumn = header.indexOf("entity");
   const out = [
-    SHOWN,
+    [...SHOWN, ...TOOL_COLUMNS],
     ...records
       .filter((r) => keep.has(r[idColumn]))
-      .map((r) => index.map((i, n) => shownValue(SHOWN[n], r[i]) ?? "")),
+      .map((r) => [
+        ...index.map((i, n) => shownValue(SHOWN[n], r[i]) ?? ""),
+        ...Object.values(toolLinks(r[idColumn])).map((url) => url ?? ""),
+      ]),
   ];
   fs.writeFileSync(
     path.join(outDir, "un-entities.csv"),

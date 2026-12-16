@@ -350,6 +350,36 @@ export const methodologyLink = {
 };
 
 /**
+ * "Further resources" cards at the foot of the home page, below the notes:
+ * the sibling UN tools the sidebar links into (as the cards at the foot of
+ * OpenUN and UN Results; descriptions as UN Results words them). OpenUN and
+ * UN Results point at their preview deployments until those go live.
+ */
+export const furtherResources = {
+  heading: "Further resources",
+  items: [
+    {
+      title: "UN Mandate Registry",
+      description:
+        "Explore UN mandates and their links to programmes and results.",
+      href: "https://mandates.un.org/",
+    },
+    {
+      title: "Open UN",
+      description:
+        "Financial data on the UN Secretariat and the wider UN system.",
+      href: "https://open.un-two-zero.org/",
+    },
+    {
+      title: "UN Results",
+      description:
+        "What the UN Secretariat sets out to achieve, and what it delivers.",
+      href: "https://results.un-two-zero.org/",
+    },
+  ],
+} as const;
+
+/**
  * Headings that open the sidebar (own `?entity=` slug) instead of linking
  * out. No heading leaves the site.
  *

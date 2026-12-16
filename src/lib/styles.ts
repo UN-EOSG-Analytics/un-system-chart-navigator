@@ -303,3 +303,23 @@ export const entityModal = {
    *  32 px, which left the headings floating between sections) */
   body: "space-y-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6",
 };
+
+// ─── Further resources (cards at the foot of the home page) ──────────────────
+
+export const furtherResources = {
+  /** The section, below the footnotes */
+  section: "mt-8",
+  /** Its heading */
+  heading: `${typography.subTitle} mb-3`,
+  /** One card per tool, side by side from sm */
+  list: "grid gap-3 sm:grid-cols-3",
+  /** A card: the whole card is the link */
+  card: "group flex h-full flex-col gap-1.5 rounded-lg border border-border bg-background p-4 transition-colors duration-150 hover:border-un-blue",
+  /** Title row: the name and the outbound icon */
+  top: "flex items-start justify-between gap-3",
+  title: `${typography.body} font-medium text-foreground group-hover:text-un-blue-text`,
+  icon: "mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-un-blue-text",
+  description: `${typography.body} text-muted-foreground`,
+  /** The site's host, at the foot of the card */
+  host: `mt-auto pt-1 ${typography.caption}`,
+};

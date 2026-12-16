@@ -12,7 +12,7 @@ import {
   featureFlags,
 } from "@/lib/constants";
 import { getGoverningBodies, getPlaceholder } from "@/lib/entities";
-import { getMandateRegistryUrl } from "@/lib/mandateRegistry";
+import { getToolLinks } from "@/lib/toolLinks";
 import {
   generateContributeUrl,
   getSidebarNotes,
@@ -29,11 +29,13 @@ import {
   DollarSign,
   Eye,
   Globe,
+  ListChecks,
   Network,
   Newspaper,
   Palette,
   ScrollText,
   Target,
+  Wallet,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
@@ -231,6 +233,29 @@ export default function EntityModal({
     </li>
   );
 
+  // Links to the sibling UN tools: mandates, finances, results
+  const ToolLinkItems = ({
+    tools,
+  }: {
+    tools: ReturnType<typeof getToolLinks>;
+  }) => (
+    <>
+      {tools.mandates && (
+        <LinkItem
+          href={tools.mandates}
+          icon={ScrollText}
+          label="UN Mandate Registry"
+        />
+      )}
+      {tools.openun && (
+        <LinkItem href={tools.openun} icon={Wallet} label="Open UN finances" />
+      )}
+      {tools.results && (
+        <LinkItem href={tools.results} icon={ListChecks} label="UN Results" />
+      )}
+    </>
+  );
+
   // A social profile: a compact icon-and-name link in a row
   const SocialItem = ({
     href,
@@ -398,6 +423,9 @@ export default function EntityModal({
                     label={link.label}
                   />
                 ))}
+                {!isList && (
+                  <ToolLinkItems tools={getToolLinks(entity.entity)} />
+                )}
               </ul>
               {isList && (
                 <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
@@ -612,9 +640,9 @@ export default function EntityModal({
 
         {/* Links */}
         {(() => {
-          const mandateUrl = getMandateRegistryUrl(entity!.entity);
+          const tools = getToolLinks(entity!.entity);
           const hasLinks =
-            mandateUrl !== null ||
+            Object.values(tools).some((url) => url !== null) ||
             isValidLink(entity!.entity_link) ||
             isValidLink(entity!.entity_news_page) ||
             isValidLink(entity!.entity_branding_page) ||
@@ -655,15 +683,9 @@ export default function EntityModal({
                   />
                 )}
 
-                {/* UN Mandate Registry - only for entries it lists documents for */}
-                {mandateUrl && (
-                  <LinkItem
-                    href={mandateUrl}
-                    icon={ScrollText}
-                    label="UN Mandate Registry"
-                    showHost={!onOwnSite(mandateUrl)}
-                  />
-                )}
+                {/* The sibling UN tools, only where each has a page for
+                    the entry (generated data, not Airtable) */}
+                <ToolLinkItems tools={tools} />
 
                 {/* Entity Mandate Registry - Only show if custom mandate registry exists */}
                 {isValidLink(entity!.entity_custom_mandate_registry) && (

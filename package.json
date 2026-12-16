@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build && node scripts/encrypt-site.js",
-    "build:test": "next build",
+    "build": "next build && node scripts/prune-export.js && node scripts/encrypt-site.js",
+    "build:test": "next build && node scripts/prune-export.js",
     "start": "next start",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",
