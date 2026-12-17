@@ -9,8 +9,8 @@ import { getAllEntities, searchEntities } from "@/lib/entities";
 import { Entity } from "@/types/entity";
 import {
   createEntitySlug,
+  getShownOrgan,
   naturalCompareEntities,
-  normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,11 +28,18 @@ import {
   showParams,
 } from "@/lib/filters";
 
+/**
+ * Sections are expanded unless the URL says `expand=false` (the expanded
+ * view follows the published Chart; older `expand=true` links still load).
+ */
+const readExpanded = (params: URLSearchParams) =>
+  params.get("expand") !== "false";
+
 function buildFilterUrl(
   searchQuery: string,
   currentEntityParam: string | null,
   show: Show,
-  allExpanded?: boolean | undefined,
+  allExpanded: boolean,
 ): string {
   const parts: string[] = [];
   if (currentEntityParam)
@@ -40,7 +47,7 @@ function buildFilterUrl(
   if (searchQuery.trim())
     parts.push(`q=${encodeURIComponent(searchQuery.trim())}`);
   parts.push(...showParams(show));
-  if (allExpanded === true) parts.push("expand=true");
+  if (!allExpanded) parts.push("expand=false");
   return parts.length > 0 ? `/?${parts.join("&")}` : "/";
 }
 
@@ -57,9 +64,7 @@ export default function EntitiesGrid() {
   const [showReviewBorders, setShowReviewBorders] = useState<boolean>(
     defaultShowReviewBorders,
   );
-  const [allExpanded, setAllExpanded] = useState<boolean | undefined>(
-    undefined,
-  );
+  const [allExpanded, setAllExpanded] = useState<boolean>(true);
   const [hydrated, setHydrated] = useState(false);
 
   // Read URL params once, after hydration
@@ -70,7 +75,7 @@ export default function EntitiesGrid() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchQuery(params.get("q") || "");
     setShow(readShow(params));
-    setAllExpanded(params.get("expand") === "true" ? true : undefined);
+    setAllExpanded(readExpanded(params));
     setHydrated(true);
   }, []);
 
@@ -132,7 +137,7 @@ export default function EntitiesGrid() {
       const params = new URLSearchParams(window.location.search);
       setSearchQuery(params.get("q") || "");
       setShow(readShow(params));
-      setAllExpanded(params.get("expand") === "true" ? true : undefined);
+      setAllExpanded(readExpanded(params));
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -250,13 +255,10 @@ export default function EntitiesGrid() {
   )
     .filter((entity) => matchesShow(entity.entity, show))
     .sort((a: Entity, b: Entity) => {
-      // Sort by principal organ order, then alphabetically
-      const aNormalized = normalizePrincipalOrgan(a.un_principal_organ);
-      const bNormalized = normalizePrincipalOrgan(b.un_principal_organ);
-
-      // Get primary organ for each entity (first one if array)
-      const aOrgan = aNormalized?.[0] || "Other";
-      const bOrgan = bNormalized?.[0] || "Other";
+      // Sort by principal organ order (the organ each is shown under), then
+      // alphabetically
+      const aOrgan = getShownOrgan(a) ?? "Other";
+      const bOrgan = getShownOrgan(b) ?? "Other";
 
       if (aOrgan !== bOrgan) {
         const aConfig = principalOrganConfigs[aOrgan || ""];
@@ -274,26 +276,13 @@ export default function EntitiesGrid() {
       return naturalCompareEntities(a.entity, b.entity);
     });
 
-  // Group entities by principal organ
-  // When filtering, entities appear only in their filtered organ(s)
-  // When showing all, entities with multiple organs appear in each organ's group
+  // Group entities by principal organ. A body the chart joins to two organs
+  // (PBC, HLPF) is shown once, under the first (getShownOrgan)
   const groupedEntities = visibleEntities.reduce(
     (acc: Record<string, Entity[]>, entity: Entity) => {
-      const normalized = normalizePrincipalOrgan(entity.un_principal_organ);
-
-      if (!normalized || normalized.length === 0) {
-        // No principal organ - add to "Other"
-        if (!acc["Other"]) {
-          acc["Other"] = [];
-        }
-        acc["Other"].push(entity);
-      } else {
-        normalized.forEach((organ) => {
-          if (!acc[organ]) acc[organ] = [];
-          acc[organ].push(entity);
-        });
-      }
-
+      const organ = getShownOrgan(entity) ?? "Other";
+      if (!acc[organ]) acc[organ] = [];
+      acc[organ].push(entity);
       return acc;
     },
     {},
@@ -330,7 +319,7 @@ export default function EntitiesGrid() {
         onShowChange={handleShowChange}
         onFilterPreview={setPreview}
         allExpanded={allExpanded}
-        onToggleExpandAll={() => setAllExpanded((prev) => prev !== true)}
+        onToggleExpandAll={() => setAllExpanded((prev) => !prev)}
       />
 
       <FilterStatus

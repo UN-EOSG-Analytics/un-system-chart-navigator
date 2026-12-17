@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The PDF-entities version, against the real static export: only PDF items
 // as entries, list cards that open the sidebar, governing bodies inside their
-// entity's sidebar, and PBC/HLPF marked as one body shown in two places.
+// entity's sidebar, and PBC/HLPF shown once, joined to their other organ.
 
 const panel = (page: Page) => page.locator("[data-detail-drawer]");
 const section = (page: Page, organ: string) =>
@@ -21,7 +21,7 @@ const chipFor = (page: Page, text: string) =>
 
 test.describe("entries", () => {
   test("collapsed sections expand to show their groups", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?expand=false");
     await expect(
       page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
     ).toHaveCount(3);
@@ -62,7 +62,7 @@ test.describe("entries", () => {
   test("a collapsed chip carries the marks of its hidden category heading", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=false");
     // "Funds and Programmes¹", "Regional Commissions⁶", "Other Bodies⁸"
     await expect(chipFor(page, "UNDP").first()).toHaveText("UNDP1");
     await expect(chipFor(page, "UNEP").first()).toHaveText("UNEP1,6");
@@ -94,7 +94,7 @@ test.describe("entries", () => {
             );
         return out;
       };
-      await page.goto(`/?q=${show}`);
+      await page.goto(`/?expand=false${show}`);
       await page.waitForLoadState("networkidle");
       await expect(
         page.locator(
@@ -102,7 +102,7 @@ test.describe("entries", () => {
         ),
       ).toHaveCount(3);
       const collapsed = await contents();
-      await page.goto(`/?expand=true${show}`);
+      await page.goto(`/?q=${show}`);
       await page.waitForLoadState("networkidle");
       const expanded = await contents();
       expect(Object.keys(collapsed).sort()).toEqual(
@@ -126,7 +126,7 @@ test.describe("entries", () => {
   test("the collapsed row is A–Z by the label shown, list cards included", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=false");
     await page.waitForLoadState("networkidle");
     const texts = await page
       .locator("#principal-organ-sc button[aria-label^='View details for']", {
@@ -157,7 +157,7 @@ test.describe("entries", () => {
   test("Main Committees and peacekeeping operations sit under their printed item", async ({
     page,
   }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     const ga = section(page, "General Assembly");
     const committees = ga
       .getByText("Main Committees", { exact: true })
@@ -191,7 +191,7 @@ test.describe("entries", () => {
 
   test("every entry is visible at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     const hidden = await page.evaluate(() =>
       [...document.querySelectorAll("button[aria-label^='View details']")]
@@ -213,7 +213,7 @@ test.describe("entries", () => {
   });
 
   test("Get data links the filtered files", async ({ page, request }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.getByRole("button", { name: /Download entity data/ }).click();
     await expect(page.getByTitle("Download JSON")).toHaveAttribute(
       "href",
@@ -237,7 +237,7 @@ test.describe("list cards open the sidebar", () => {
     page,
     context,
   }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     let popups = 0;
     context.on("page", () => popups++);
     await section(page, "Security Council")
@@ -266,7 +266,7 @@ test.describe("list cards open the sidebar", () => {
     await expect(link).toContainText("un.org");
     await expect(link).not.toContainText("www.");
     await expect(p.getByRole("note")).toContainText(
-      "nor does it establish the body’s legal status, functions or reporting lines",
+      "information on the functional organization of the General Assembly and is for information purposes only",
     );
   });
 
@@ -336,7 +336,7 @@ test.describe("governing bodies", () => {
   });
 
   test("are not chips on the chart", async ({ page }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await expect(
       page.getByRole("button", { name: /Executive Board/ }),
     ).toHaveCount(0);
@@ -357,52 +357,83 @@ test.describe("governing bodies", () => {
   });
 });
 
-test.describe("PBC shown under two organs", () => {
-  test("both chips are plain chips that open one sidebar", async ({ page }) => {
-    await page.goto("/?expand=true");
-    const ga = section(page, "General Assembly").getByRole("button", {
-      name: "View details for Peacebuilding Commission",
-      exact: true,
-    });
-    const sc = section(page, "Security Council").getByRole("button", {
-      name: "View details for Peacebuilding Commission",
-      exact: true,
-    });
-    await expect(ga).toBeVisible();
+test.describe("PBC and HLPF, joined to two organs", () => {
+  const chip = (page: Page, name: string) =>
+    page.getByRole("button", { name: `View details for ${name}`, exact: true });
+
+  test("each is one chip, under the General Assembly, opening one sidebar", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const name of [
+      "Peacebuilding Commission",
+      "High-level Political Forum on Sustainable Development",
+    ]) {
+      await expect(chip(page, name)).toHaveCount(1);
+      await expect(
+        section(page, "General Assembly").getByRole("button", {
+          name: `View details for ${name}`,
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
     await expect(page.getByText(/One body|Also under/)).toHaveCount(0);
-    await sc.click();
+    await chip(page, "Peacebuilding Commission").click();
     await expect(page).toHaveURL(/entity=pbc/);
-    await expect(panel(page).getByText(/One body/)).toHaveCount(0);
+    // the sidebar names both organs
+    for (const organ of ["General Assembly", "Security Council"])
+      await expect(
+        panel(page).getByRole("button", { name: `View details for ${organ}` }),
+      ).toBeVisible();
   });
 
-  test("both placements light up together on hover, focus and open sidebar; a line joins them on hover and focus", async ({
+  test("collapsed, neither stands under the Security Council or ECOSOC", async ({
+    page,
+  }) => {
+    await page.goto("/?expand=false");
+    await expect(
+      page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
+    ).toHaveCount(3);
+    for (const organ of ["Security Council", "Economic and Social Council"])
+      for (const name of [
+        "Peacebuilding Commission",
+        "High-level Political Forum on Sustainable Development",
+      ])
+        await expect(
+          page
+            .locator(`[data-organ-section='${organ}']`)
+            .getByRole("button", { name: `View details for ${name}` }),
+        ).toHaveCount(0);
+    await expect(chip(page, "Peacebuilding Commission")).toHaveCount(1);
+  });
+
+  test("hover or focus draws a line to the other organ's tile and marks it", async ({
     page,
   }) => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    const placements = page.locator("[data-joint='PBC']");
-    await expect(placements).toHaveCount(2);
-    const linked = page.locator("[data-joint='PBC'][data-joint-linked]");
-    // the line joining the two placements: only on hover and focus
     const line = page.locator("[data-joint-connector='PBC'] path");
-    await expect(linked).toHaveCount(0);
+    const sc = page.locator("[data-organ-tile='Security Council']");
+    const ecosoc = page.locator(
+      "[data-organ-tile='Economic and Social Council']",
+    );
     await expect(line).toHaveCount(0);
-    await placements.nth(1).locator("button").hover();
-    await expect(linked).toHaveCount(2);
+    await expect(sc).not.toHaveClass(/outline-un-blue/);
+    await chip(page, "Peacebuilding Commission").hover();
     await expect(line).toHaveCount(1);
-    await expect(
-      page.locator("[data-joint='HLPF'][data-joint-linked]"),
-    ).toHaveCount(0);
+    await expect(sc).toHaveClass(/outline-un-blue/);
+    await expect(ecosoc).not.toHaveClass(/outline-un-blue/);
     await page.mouse.move(0, 0);
-    await expect(linked).toHaveCount(0);
     await expect(line).toHaveCount(0);
-    await placements.first().locator("button").focus();
-    await expect(linked).toHaveCount(2);
-    await expect(line).toHaveCount(1);
-    await page.goto("/?entity=pbc");
-    await expect(panel(page)).toBeVisible();
-    await expect(linked).toHaveCount(2);
-    await expect(line).toHaveCount(0);
+    await chip(
+      page,
+      "High-level Political Forum on Sustainable Development",
+    ).focus();
+    await expect(
+      page.locator("[data-joint-connector='HLPF'] path"),
+    ).toHaveCount(1);
+    await expect(ecosoc).toHaveClass(/outline-un-blue/);
+    await expect(sc).not.toHaveClass(/outline-un-blue/);
   });
 });
 
@@ -436,7 +467,7 @@ test.describe("view control", () => {
   });
 
   test("hovering a segment dims what it would remove", async ({ page }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
     await staff(page).hover();
@@ -450,13 +481,14 @@ test.describe("view control", () => {
     );
     await page.mouse.move(2, 600);
     await expect(page.locator("[data-dimmed]")).toHaveCount(0);
-    await expect(chips(page)).toHaveCount(131);
+    // PBC and HLPF are one chip each
+    await expect(chips(page)).toHaveCount(129);
   });
 
   test("selecting a view removes the entries outside it; list cards follow their bodies", async ({
     page,
   }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     await staff(page).click();
     await expect(page).toHaveURL(/[?&]show=staff/);
@@ -496,11 +528,11 @@ test.describe("view control", () => {
   test("a group chip is shown through its parts; every CEB member is in the staff view", async ({
     page,
   }) => {
-    await page.goto("/?show=staff&expand=true");
+    await page.goto("/?show=staff");
     for (const id of ["WORLD BANK GROUP", "IBRD", "IDA", "IFC"])
       await expect(chipFor(page, id)).toBeVisible();
     const staffIds = await chips(page).allTextContents();
-    await page.goto("/?show=ceb&expand=true");
+    await page.goto("/?show=ceb");
     await expect(chips(page)).toHaveCount(30);
     const cebIds = await chips(page).allTextContents();
     expect(cebIds.filter((id) => !staffIds.includes(id))).toEqual([]);
@@ -514,7 +546,7 @@ test.describe("view control", () => {
   test("older ?staff=1 / ?ceb=1 URLs load and map to ?show= (ceb wins)", async ({
     page,
   }) => {
-    await page.goto("/?staff=1&ceb=1&expand=true");
+    await page.goto("/?staff=1&ceb=1");
     await expect(ceb(page)).toBeChecked();
     await expect(page).toHaveURL(/[?&]show=ceb/);
     await expect(page).not.toHaveURL(/staff=1|ceb=1/);
@@ -527,7 +559,7 @@ test.describe("view control", () => {
   test("CEB members: members only, not their parts; the UN note", async ({
     page,
   }) => {
-    await page.goto("/?show=ceb&expand=true");
+    await page.goto("/?show=ceb");
     await expect(chips(page)).toHaveCount(30);
     for (const id of ["WORLD BANK GROUP", "IOM", "UNOPS", "UN-Women"])
       await expect(chipFor(page, id)).toBeVisible();
@@ -578,7 +610,7 @@ test.describe("view control", () => {
   });
 
   test("keyboard: radio-group arrows move and select", async ({ page }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     // Radix selects on the focus an arrow moves (a timeout after keydown);
     // hold the key as a person would, so keyup does not come first
@@ -603,7 +635,7 @@ test.describe("view control", () => {
     await expect(page.locator("#entity-search")).toHaveValue("committee");
     await expect(chips(page)).toHaveCount(0);
     await expect(page.getByText(/No entities match/)).toBeVisible();
-    await page.goto("/?show=ceb");
+    await page.goto("/?show=ceb&expand=false");
     const ga = section(page, "General Assembly");
     await expect(
       ga.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
@@ -671,7 +703,15 @@ test.describe("footer", () => {
       ),
     ).toBeVisible();
     await expect(page.locator("[data-methodology-note]")).toHaveText(
-      "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually. Methodology",
+      "This webpage is based on the UN System Chart published by the Department of Global Communications (https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf) and may be updated from time to time. Methodology",
+    );
+    await expect(
+      page.locator("[data-methodology-note] a", {
+        hasText: "un_system_chart.pdf",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf",
     );
     await expect(
       page.locator("[data-methodology-note] a", { hasText: "Methodology" }),
@@ -684,7 +724,7 @@ test.describe("headings that link to lists open the sidebar", () => {
     page,
     context,
   }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     let popups = 0;
     context.on("page", () => popups++);
     const heading = section(page, "General Assembly").getByRole("heading", {
@@ -715,7 +755,7 @@ test.describe("headings that link to lists open the sidebar", () => {
   test("in a collapsed section, Enter on the heading opens the sidebar and leaves the section as it is", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?expand=false");
     const ga = section(page, "General Assembly");
     const toggle = ga.locator("[aria-controls^='principal-organ']");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -731,7 +771,7 @@ test.describe("headings that link to lists open the sidebar", () => {
   });
 
   test("Specialized Agencies opens the sidebar", async ({ page }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page
       .getByRole("button", { name: "View details for Specialized Agencies" })
       .click();
@@ -741,7 +781,7 @@ test.describe("headings that link to lists open the sidebar", () => {
   test("organ titles open the organ's sidebar; no heading links out", async ({
     page,
   }) => {
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page
       .getByRole("button", { name: "View details for General Assembly" })
       .first()

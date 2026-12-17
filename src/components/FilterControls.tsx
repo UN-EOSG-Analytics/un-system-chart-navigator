@@ -17,7 +17,7 @@ interface FilterControlsProps {
   show: Show;
   onShowChange: (show: Show) => void;
   onFilterPreview: (key: FilterKey | null) => void;
-  allExpanded?: boolean;
+  allExpanded: boolean;
   onToggleExpandAll: () => void;
 }
 
@@ -68,8 +68,8 @@ export default function FilterControls({
               onReset();
               searchRef.current?.focus();
             }}
-            placeholder="Search for UN entities..."
-            aria-label="Search for UN entities by keyword"
+            placeholder="Search for UN System entities..."
+            aria-label="Search for UN System entities by keyword"
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
@@ -77,25 +77,19 @@ export default function FilterControls({
           />
         </div>
 
-        {/* Expand all — secondary, icon-only below 1024 px */}
+        {/* Collapse all / Expand all (sections start expanded) — secondary, icon-only below 1024 px */}
         <Button
           variant="outline"
           size="lg"
           onClick={onToggleExpandAll}
-          aria-pressed={allExpanded === true}
-          className={cn(
-            filterControls.button,
-            allExpanded === true && filterControls.buttonActive,
-          )}
+          className={filterControls.button}
           aria-label={
-            allExpanded === true
-              ? "Collapse all sections"
-              : "Expand all sections"
+            allExpanded ? "Collapse all sections" : "Expand all sections"
           }
         >
-          {allExpanded === true ? <Shrink /> : <Expand />}
+          {allExpanded ? <Shrink /> : <Expand />}
           <span className="hidden lg:inline">
-            {allExpanded === true ? "Collapse all" : "Expand all"}
+            {allExpanded ? "Collapse all" : "Expand all"}
           </span>
         </Button>
 

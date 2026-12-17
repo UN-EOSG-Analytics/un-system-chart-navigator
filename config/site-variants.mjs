@@ -27,14 +27,11 @@ export const PROFILES = {
     allLinks: false,
     /** The sidebar's Headquarters field. */
     headquarters: false,
-    /** The sidebar's Governing body section. */
-    governingBodies: false,
   },
   extended: {
     viewControl: true,
     allLinks: true,
     headquarters: true,
-    governingBodies: true,
   },
 };
 

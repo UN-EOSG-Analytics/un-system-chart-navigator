@@ -16,13 +16,11 @@ describe("site profiles (config/site-variants.mjs)", () => {
       viewControl: false,
       allLinks: false,
       headquarters: false,
-      governingBodies: false,
     });
     expect(PROFILES.extended).toEqual({
       viewControl: true,
       allLinks: true,
       headquarters: true,
-      governingBodies: true,
     });
   });
 });

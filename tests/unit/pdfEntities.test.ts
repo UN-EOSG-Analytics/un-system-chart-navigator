@@ -28,7 +28,8 @@ import {
   getHiddenHeadingFootnotes,
   getSidebarNotes,
   getChartPlacement,
-  isJointPlacement,
+  getJointOrgans,
+  getShownOrgan,
 } from "@/lib/utils";
 
 const dataIds = new Set(
@@ -175,9 +176,15 @@ describe("placeholder cards open the sidebar", () => {
     );
   });
 
-  it("has a disclaimer that does not claim legal status", () => {
-    expect(externalListDisclaimer).toMatch(
-      /nor does it establish the body’s legal status, functions or reporting lines/,
+  it("has a disclaimer in the wording from review feedback, naming the organ", () => {
+    expect(externalListDisclaimer("General Assembly")).toBe(
+      "The link leads to a separate United Nations webpage which is intended to provide information on the functional organization of the General Assembly and is for information purposes only. The relevant rules of the Organization should be consulted in order to establish the legal status, functions and reporting lines of each entity shown on the relevant United Nations webpage. The information on the relevant United Nations webpage may not be complete or up to date.",
+    );
+    expect(externalListDisclaimer("Security Council")).toContain(
+      "functional organization of the Security Council and",
+    );
+    expect(externalListDisclaimer("Specialized Agencies")).toContain(
+      "functional organization of the United Nations system and",
     );
   });
 });
@@ -191,13 +198,20 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
     );
   });
 
-  it("is a joint placement under each of its organs, with no caption", () => {
-    expect(isJointPlacement(pbc(), "General Assembly")).toBe(true);
-    expect(isJointPlacement(pbc(), "Security Council")).toBe(true);
-    expect(isJointPlacement(pbc(), "Secretariat")).toBe(false);
+  it("is shown once, under the General Assembly, joined to its other organ", () => {
+    const hlpf = getEntityBySlug("hlpf")!;
+    expect(getShownOrgan(pbc())).toBe("General Assembly");
+    expect(getShownOrgan(hlpf)).toBe("General Assembly");
+    expect(getJointOrgans(pbc(), "General Assembly")).toEqual([
+      "Security Council",
+    ]);
+    expect(getJointOrgans(hlpf, "General Assembly")).toEqual([
+      "Economic and Social Council",
+    ]);
+    expect(getJointOrgans(pbc(), "Security Council")).toEqual([]);
     expect(
-      isJointPlacement(getEntityBySlug("unicef")!, "General Assembly"),
-    ).toBe(false);
+      getJointOrgans(getEntityBySlug("unicef")!, "General Assembly"),
+    ).toEqual([]);
     expect(Object.keys(constants)).not.toContain("jointOrganCaption");
   });
 });
@@ -420,8 +434,9 @@ describe("headings follow the PDF", () => {
 
 describe("footer", () => {
   it("has a short methodological paragraph of its own", () => {
-    expect(constants.methodologyNote).toBe(
-      "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.",
+    const { before, pdfUrl, after } = constants.methodologyNote;
+    expect(before + pdfUrl + after).toBe(
+      "This webpage is based on the UN System Chart published by the Department of Global Communications (https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf) and may be updated from time to time.",
     );
   });
 });

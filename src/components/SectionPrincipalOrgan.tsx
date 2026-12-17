@@ -23,7 +23,7 @@ import {
   getSectionHeadingFootnote,
   getCssColorVar,
   getCssColorVarDark,
-  isJointPlacement,
+  getJointOrgans,
   getSortedCategories,
   naturalCompareEntities,
   normalizePrincipalOrgan,
@@ -54,7 +54,7 @@ import {
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 import { FilterPreviewContext, useDimmed } from "./Filters";
 import { matchesFilter, type Show } from "@/lib/filters";
-import { JointPlacement } from "./JointHighlight";
+import { JointPlacement, useJointTarget } from "./JointHighlight";
 import { entityChip, headingDetails, organSection } from "@/lib/styles";
 
 interface PrincipalOrganSectionProps {
@@ -62,7 +62,8 @@ interface PrincipalOrganSectionProps {
   entities: Entity[];
   onEntityClick: (entitySlug: string) => void;
   showReviewBorders?: boolean;
-  forceExpanded?: boolean;
+  /** Expand all / Collapse all; sections start in this state */
+  forceExpanded: boolean;
   /** The selected view (With staff, CEB members), or null for all */
   show?: Show;
 }
@@ -96,16 +97,14 @@ export default function PrincipalOrganSection({
   // its title, as the heading-only organs do: no box, no collapse control
   const headingOnly =
     organConfig?.headingOnly === true || entities.length === 0;
-  const [isExpanded, setIsExpanded] = useState(
-    organConfig?.defaultCollapsed !== true,
-  );
+  const [isExpanded, setIsExpanded] = useState(forceExpanded);
 
   // "Expand all" / "Collapse all": followed in the same render (not in an
   // effect), so every section changes in one commit and glides together
   const [lastForceExpanded, setLastForceExpanded] = useState(forceExpanded);
   if (forceExpanded !== lastForceExpanded) {
     setLastForceExpanded(forceExpanded);
-    if (forceExpanded !== undefined) setIsExpanded(forceExpanded);
+    setIsExpanded(forceExpanded);
   }
   const reduceMotion = useReducedMotion();
   const exit = usePresenceExit();
@@ -183,6 +182,8 @@ export default function PrincipalOrganSection({
 
   const isDimmed = useDimmed();
   const preview = useContext(FilterPreviewContext);
+  // The other organ of a hovered body joined to two organs (PBC, HLPF)
+  const jointTarget = useJointTarget(groupKey);
 
   const openSlug = useOpenEntitySlug();
   const chipRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -329,7 +330,9 @@ export default function PrincipalOrganSection({
               entityChip.fade,
               tileDimmed && entityChip.dimmed,
               detailsOpen && entityChip.selected,
+              jointTarget && entityChip.jointTarget,
             )}
+            data-organ-tile={groupKey}
             data-dimmed={tileDimmed ? "" : undefined}
             style={{
               background: getCssColorVar(organBgColor),
@@ -577,13 +580,14 @@ export default function PrincipalOrganSection({
                             </ChipButton>
                           </EntityTooltip>
                         );
-                        // A body shown under two organs: in the compact preview
-                        // the chip has no caption but still lights up with its
-                        // other placement (hover, focus, open sidebar)
-                        return isJointPlacement(entity, groupKey) ? (
+                        // A body joined to two organs: a line to its other
+                        // organ's tile while hovered or focused
+                        const jointOrgans = getJointOrgans(entity, groupKey);
+                        return jointOrgans.length > 0 ? (
                           <JointPlacement
                             key={entity.entity}
                             id={entity.entity}
+                            organs={jointOrgans}
                           >
                             {chip}
                           </JointPlacement>

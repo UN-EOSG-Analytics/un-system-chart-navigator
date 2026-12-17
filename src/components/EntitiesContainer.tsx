@@ -24,7 +24,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
-import { isJointPlacement } from "@/lib/utils";
+import { getJointOrgans } from "@/lib/utils";
 import { useDimmed } from "./Filters";
 import { JointPlacement } from "./JointHighlight";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
@@ -221,7 +221,7 @@ export default function EntityContainer({
     // so they read as related rather than standalone chips.
     const { joinLeft, rounding } = getClusterShape(entities, index);
 
-    const joint = groupKey ? isJointPlacement(entity, groupKey) : false;
+    const jointOrgans = groupKey ? getJointOrgans(entity, groupKey) : [];
     const label = entity.entity_long || entity.entity;
     const dimmed = isDimmed(entity.entity);
     const slug = createEntitySlug(entity.entity);
@@ -261,11 +261,15 @@ export default function EntityContainer({
       </EntityTooltip>
     );
 
-    if (!joint) return chip;
-    // A body the chart places under two principal organs (PBC, HLPF): its
-    // placements light up together (hover, focus, open sidebar).
+    if (jointOrgans.length === 0) return chip;
+    // A body the chart joins to two principal organs (PBC, HLPF): a line to
+    // its other organ's tile while hovered or focused
     return (
-      <JointPlacement key={entity.entity} id={entity.entity}>
+      <JointPlacement
+        key={entity.entity}
+        id={entity.entity}
+        organs={jointOrgans}
+      >
         {chip}
       </JointPlacement>
     );

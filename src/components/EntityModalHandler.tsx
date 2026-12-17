@@ -33,7 +33,7 @@ export default function ModalHandler() {
 
   // Attempts to canonicalize the URL, preserving other params (`q`, `expand`).
   // NOTE: this currently has no observable effect — EntityGrid's mount effect
-  // (EntityGrid.tsx:88-96) rewrites the URL via history.replaceState and wins,
+  // (the post-hydration URL write in EntityGrid.tsx) rewrites the URL via history.replaceState and wins,
   // so the address bar can keep a non-canonical slug. Rendering does not depend
   // on it; it becomes live again if that clobber is fixed.
   useEffect(() => {
@@ -50,10 +50,13 @@ export default function ModalHandler() {
 
   const handleClose = () => {
     // Get stored return URL and clear it
-    // Opened by a link (no stored URL): keep the view as it was
-    const kept = showParams(
-      readShow(new URLSearchParams(window.location.search)),
-    );
+    // Opened by a link (no stored URL): keep the view and collapsed
+    // sections as they were
+    const params = new URLSearchParams(window.location.search);
+    const kept = [
+      ...showParams(readShow(params)),
+      ...(params.get("expand") === "false" ? ["expand=false"] : []),
+    ];
     const fallback = kept.length ? `/?${kept.join("&")}` : "/";
     const returnUrl = sessionStorage.getItem(RETURN_URL_KEY) || fallback;
     sessionStorage.removeItem(RETURN_URL_KEY);

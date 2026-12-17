@@ -19,6 +19,7 @@ import {
   getSidebarNotes,
   getChartPlacement,
   getLinkHost,
+  normalizePrincipalOrgan,
 } from "@/lib/utils";
 import { Entity } from "@/types/entity";
 import {
@@ -447,7 +448,10 @@ export default function EntityModal({
               </ul>
               {isList && (
                 <p role="note" className={`mt-4 ${entityModal.disclaimer}`}>
-                  {externalListDisclaimer}
+                  {externalListDisclaimer(
+                    normalizePrincipalOrgan(entity.un_principal_organ)?.[0] ??
+                      null,
+                  )}
                 </p>
               )}
             </section>
@@ -457,9 +461,7 @@ export default function EntityModal({
       );
     }
 
-    const governing = siteFeatures.governingBodies
-      ? getGoverningBodies(entity)
-      : [];
+    const governing = getGoverningBodies(entity);
     // The entry's own website host: other links on it do not repeat it
     const ownHost = isValidLink(entity.entity_link)
       ? getLinkHost(entity.entity_link!)

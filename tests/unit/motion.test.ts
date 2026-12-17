@@ -8,7 +8,7 @@ describe("chipLayoutId", () => {
     );
   });
 
-  it("differs per organ, so a body shown under two organs has two chips", () => {
+  it("differs per organ", () => {
     expect(chipLayoutId("PBC", "General Assembly")).not.toBe(
       chipLayoutId("PBC", "Security Council"),
     );

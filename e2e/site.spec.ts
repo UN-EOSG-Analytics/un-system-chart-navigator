@@ -91,7 +91,7 @@ test.describe("entity panel (package DetailDrawer)", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     const chip = page.getByRole("button", {
       name: "View details for United Nations Children's Fund",
@@ -150,7 +150,7 @@ test.describe("entity panel (package DetailDrawer)", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto("/?expand=true");
+    await page.goto("/");
     await page.waitForLoadState("networkidle");
     const chip = page.getByRole("button", {
       name: "View details for United Nations Children's Fund",
@@ -195,7 +195,7 @@ test.describe("entity panel (package DetailDrawer)", () => {
     await expect(
       page.locator("[data-detail-drawer]").getByRole("note"),
     ).toContainText(
-      "The link leads to a list on a separate United Nations webpage",
+      "The link leads to a separate United Nations webpage which is intended to provide information on the functional organization of the Security Council",
     );
   });
 
@@ -231,7 +231,10 @@ test.describe("home heading", () => {
     const ga = organs.locator("[data-organ-section='General Assembly']");
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      const tile = (await ga.getByRole("heading", { level: 2 }).boundingBox())!;
+      const tile = (await ga
+        .locator("[data-organ-tile]")
+        .getByRole("heading", { level: 2 })
+        .boundingBox())!;
       const box = (await ga
         .getByRole("heading", { level: 3, name: /Subsidiary organs/i })
         .boundingBox())!;
@@ -309,7 +312,7 @@ test.describe("motion", () => {
       reducedMotion: "no-preference",
     });
     const page = await context.newPage();
-    await page.goto("/");
+    await page.goto("/?expand=false");
     await page.waitForLoadState("networkidle");
     const heading = page.locator(collapsedHeading).first();
     const id = await heading.getAttribute("aria-controls");
@@ -330,7 +333,7 @@ test.describe("motion", () => {
 
   test("under reduced motion, nothing animates", async ({ page }) => {
     // the suite runs with reducedMotion: "reduce" (playwright.config.ts)
-    await page.goto("/");
+    await page.goto("/?expand=false");
     await page.waitForLoadState("networkidle");
     const heading = page.locator(collapsedHeading).first();
     const id = await heading.getAttribute("aria-controls");

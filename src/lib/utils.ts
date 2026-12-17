@@ -532,15 +532,35 @@ export function getSortedCategories(
 }
 
 /**
- * Whether a chip shown under `shownUnder` is one placement of a body the
- * chart places under more than one principal organ (PBC, HLPF).
+ * The one principal organ an entity is shown under: the first of its organs
+ * in the chart's order. A body the chart joins to two organs (PBC, HLPF) is
+ * shown once, as on the published Chart, under the General Assembly.
  */
-export function isJointPlacement(
+export function getShownOrgan(entity: {
+  un_principal_organ: string[] | string | null;
+}): string | null {
+  const organs = normalizePrincipalOrgan(entity.un_principal_organ);
+  if (!organs || organs.length === 0) return null;
+  return [...organs].sort(
+    (a, b) =>
+      (principalOrganConfigs[a]?.order ?? 999) -
+      (principalOrganConfigs[b]?.order ?? 999),
+  )[0];
+}
+
+/**
+ * The other principal organ(s) of a body the chart joins to two organs (PBC:
+ * the Security Council; HLPF: the Economic and Social Council), when its chip
+ * is shown under `shownUnder`; empty for every other chip.
+ */
+export function getJointOrgans(
   entity: { un_principal_organ: string[] | string | null },
   shownUnder: string,
-): boolean {
+): string[] {
   const organs = normalizePrincipalOrgan(entity.un_principal_organ);
-  return !!organs && organs.length > 1 && organs.includes(shownUnder);
+  if (!organs || organs.length < 2 || getShownOrgan(entity) !== shownUnder)
+    return [];
+  return organs.filter((organ) => organ !== shownUnder);
 }
 
 /**

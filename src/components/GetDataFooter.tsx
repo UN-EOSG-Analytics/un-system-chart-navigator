@@ -237,7 +237,16 @@ export default function DataDownloadBar() {
             className="mt-2 text-sm leading-tight text-gray-500"
             data-methodology-note=""
           >
-            {methodologyNote}{" "}
+            {methodologyNote.before}
+            <a
+              href={methodologyNote.pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all text-un-blue-text hover:underline"
+            >
+              {methodologyNote.pdfUrl}
+            </a>
+            {methodologyNote.after}{" "}
             <a
               href={methodologyLink.href}
               className="text-un-blue-text hover:underline"

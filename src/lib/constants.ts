@@ -236,10 +236,16 @@ export const placeholderEntities: PlaceholderEntity[] = [
 
 /**
  * Disclaimer shown in the sidebar of every "list" placeholder, beneath its
- * outbound link(s).
+ * outbound link(s). Wording follows the disclaimer of the DGC's UN System
+ * Chart, as proposed in review feedback (Dec 2026), with the name of the organ whose list
+ * it is; a list outside the principal organs names the United Nations system.
  */
-export const externalListDisclaimer =
-  "The link leads to a list on a separate United Nations webpage and is provided for information only. The list does not form part of this Chart. Providing this link under this category does not establish that any body on the linked list falls within the category, nor does it establish the body’s legal status, functions or reporting lines. The list may not be complete or up to date.";
+export const externalListDisclaimer = (organ: string | null) =>
+  `The link leads to a separate United Nations webpage which is intended to provide information on the functional organization of ${
+    organ && principalOrganConfigs[organ]?.principalOrgan
+      ? `the ${organ}`
+      : "the United Nations system"
+  } and is for information purposes only. The relevant rules of the Organization should be consulted in order to establish the legal status, functions and reporting lines of each entity shown on the relevant United Nations webpage. The information on the relevant United Nations webpage may not be complete or up to date.`;
 
 /**
  * The view control in the controls row: one segmented control (a radio
@@ -310,10 +316,15 @@ export const shownThroughCebLine = (parts: string[]) =>
 
 /**
  * Methodological note, a paragraph of its own after the Chart's disclaimer in
- * the footer: what this view shows besides the published Chart.
+ * the footer (wording from review feedback, Dec 2026). The PDF's URL is shown
+ * as the text of its link.
  */
-export const methodologyNote =
-  "This view shows the items of the published UN System Chart and the offices named in its notes, together with the Main Committees of the General Assembly and the peacekeeping operations, listed individually.";
+export const methodologyNote = {
+  before:
+    "This webpage is based on the UN System Chart published by the Department of Global Communications (",
+  pdfUrl: "https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf",
+  after: ") and may be updated from time to time.",
+} as const;
 
 /** Link after the methodological note, to the methodology on the About page */
 export const methodologyLink = {
@@ -643,7 +654,9 @@ export const categoryDisplayNames: Record<string, string> = {
  * Headings follow the PDF: a category heading the PDF does not print is not
  * shown, and its items stay as an unheaded row in its place (keys
  * "Organ|Category"). PBC and HLPF stand so, as the unheaded row at the end of
- * their organs' sections, as on the PDF.
+ * the General Assembly's section (shown once, see getShownOrgan); the
+ * Security Council and ECOSOC keys keep that heading out of their sidebar
+ * paths.
  */
 export const unprintedCategoryHeadings = new Set<string>([
   "General Assembly|Other Subsidiary Bodies",
@@ -795,7 +808,6 @@ export interface PrincipalOrganConfig {
   borderColor?: string; // Optional border color override
   skipCategoryLayer?: boolean; // If true, render entities directly without category grouping
   smallCategoryHeaders?: boolean; // If true, use smaller category header styling
-  defaultCollapsed?: boolean; // If true, start with the organ section collapsed
   noCollapse?: boolean; // If true, always show chips without a collapse toggle
   headingOnly?: boolean; // If true, render as a static heading bar with no collapse, chips, or content
   principalOrgan?: boolean; // One of the six principal organs of the Charter (grouped first, each its own tile)
@@ -811,7 +823,6 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     principalOrgan: true,
     bgColor: "bg-un-system-green",
     textColor: "text-black",
-    defaultCollapsed: true,
   },
   "Security Council": {
     label: "Security Council",
@@ -821,7 +832,6 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     bgColor: "bg-un-system-red",
     textColor: "text-black",
     smallCategoryHeaders: true,
-    defaultCollapsed: true,
   },
   "Economic and Social Council": {
     label: "Economic and Social Council",
@@ -830,7 +840,6 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     principalOrgan: true,
     bgColor: "bg-un-system-blue",
     textColor: "text-black",
-    defaultCollapsed: true,
   },
   Secretariat: {
     label: "Secretariat",
@@ -886,7 +895,6 @@ export const principalOrganConfigs: Record<string, PrincipalOrganConfig> = {
     bgColor: "bg-gray-300",
     borderColor: "un-system-gray-dark",
     textColor: "text-black",
-    defaultCollapsed: true,
   },
 
   //   Other: {

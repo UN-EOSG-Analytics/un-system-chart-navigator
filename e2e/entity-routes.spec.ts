@@ -67,7 +67,7 @@ test.describe("?entity= route matrix", () => {
   test("search box reflects ?q=", async ({ page }) => {
     await page.goto("/?q=health");
     await expect(
-      page.getByPlaceholder("Search for UN entities..."),
+      page.getByPlaceholder("Search for UN System entities..."),
     ).toHaveValue("health");
   });
 });
@@ -77,7 +77,10 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
   // prerendered HTML (no params) disagreed with the first client render and
   // React threw a hydration mismatch. Against out/ that arrives as a minified
   // uncaught pageerror, never a console message — so assert on pageerror.
-  for (const url of ["/?expand=true", "/?entity=unicef&q=unicef&expand=true"]) {
+  for (const url of [
+    "/?expand=false",
+    "/?entity=unicef&q=unicef&expand=false",
+  ]) {
     test(`no page error on ${url}`, async ({ page }) => {
       const pageErrors: string[] = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -85,16 +88,16 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
       // By locator, not role: with ?entity= open, the panel is a modal dialog
       // and the page behind it is hidden from the accessibility tree
       await expect(
-        page.locator("[aria-label='Collapse all sections']"),
+        page.locator("[aria-label='Expand all sections']"),
       ).toBeVisible();
       expect(pageErrors).toEqual([]);
     });
   }
 
-  test("?expand=true survives the post-hydration URL rewrite", async ({
+  test("?expand=false survives the post-hydration URL rewrite", async ({
     page,
   }) => {
-    await page.goto("/?entity=unicef&q=unicef&expand=true");
+    await page.goto("/?entity=unicef&q=unicef&expand=false");
     // the sidebar is titled by the short name; the full name is below it
     await expect(
       page.locator("[data-detail-drawer]").getByRole("heading", {
@@ -110,6 +113,34 @@ test.describe("URL params hydrate without mismatching the static HTML", () => {
     const params = new URLSearchParams(search);
     expect(params.get("entity")).toBe("unicef");
     expect(params.get("q")).toBe("unicef");
-    expect(params.get("expand")).toBe("true");
+    expect(params.get("expand")).toBe("false");
+  });
+
+  test("closing a sidebar opened by a link keeps the sections collapsed", async ({
+    page,
+  }) => {
+    await page.goto("/?entity=unicef&expand=false");
+    await page.getByRole("button", { name: "Close sidebar" }).click();
+    await expect(page).not.toHaveURL(/entity=/);
+    await expect(page).toHaveURL(/[?&]expand=false/);
+  });
+
+  test("sections start expanded; an old ?expand=true link loads them expanded and drops the param", async ({
+    page,
+  }) => {
+    for (const url of ["/", "/?expand=true"]) {
+      await page.goto(url);
+      await expect(
+        page.locator("[aria-label='Collapse all sections']"),
+      ).toBeVisible();
+      await expect(
+        page.locator(
+          "[aria-expanded='false'][aria-controls^='principal-organ']",
+        ),
+      ).toHaveCount(0);
+      await expect
+        .poll(() => page.evaluate(() => window.location.search))
+        .toBe("");
+    }
   });
 });

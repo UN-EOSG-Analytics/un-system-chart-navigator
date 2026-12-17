@@ -57,8 +57,6 @@ export const filterControls = {
   search: "h-10 text-base sm:text-sm",
   /** Row buttons (package Button, outline, lg): icon-only below 1024 px */
   button: "px-3 has-[>svg]:px-3 font-normal",
-  /** A pressed row button (Collapse all) */
-  buttonActive: "border-un-blue text-un-blue-text",
   /** The view control's slot: after the search field from 1024 px, else its own row */
   filters: "order-last flex basis-full lg:order-none lg:basis-auto",
   /** The view control (a radio group), in the look of the package's
@@ -215,11 +213,10 @@ export const entityChip = {
   withBorder: `${focusRing} tracking-0 cursor-pointer touch-manipulation rounded-full border border-black/10 px-2.5 py-1 text-[10px] leading-none font-medium shadow-[0_3px_8px_rgba(0,0,0,0.03)] hover:scale-[1.05] hover:shadow-[0_6px_14px_rgba(0,0,0,0.12)] hover:brightness-90 active:scale-95 sm:px-3 sm:py-1.25 sm:text-[11px]`,
   /** Flex row that wraps chips */
   container: "flex flex-wrap gap-1 sm:gap-1.5",
-  /** A placement of a body shown under two organs (PBC, HLPF) */
-  jointWrapper:
-    "inline-flex min-w-0 items-center gap-1.5 rounded-full transition-colors",
-  /** Both placements of the body while one is hovered/focused or its sidebar is open */
-  jointLinked: "bg-white outline-2 outline-un-blue",
+  /** The chip of a body joined to two organs (PBC, HLPF) */
+  jointWrapper: "inline-flex min-w-0 items-center rounded-full",
+  /** The tile of its other organ while the chip is hovered or focused */
+  jointTarget: "outline-2 outline-offset-2 outline-un-blue",
   /** The chip whose sidebar is open: a dark ring with a white gap, as the
    *  package's selected treemap tile */
   selected: "relative z-10 outline-2 outline-offset-2 outline-foreground",
@@ -322,9 +319,9 @@ export const furtherResources = {
   host: `mt-auto pt-1 ${typography.caption}`,
 };
 
-/** The line joining the two placements of a body shown under two organs
- *  (PBC, HLPF) while one is hovered or focused: over the chart, under the
- *  controls row (z-30) and the header */
+/** The line from the chip of a body joined to two organs (PBC, HLPF) to its
+ *  other organ's tile while the chip is hovered or focused: over the chart,
+ *  under the controls row (z-30) and the header */
 export const jointConnector = {
   svg: "pointer-events-none fixed inset-0 z-20 h-full w-full overflow-visible",
   line: "fill-none stroke-un-blue stroke-[1.5] opacity-80",

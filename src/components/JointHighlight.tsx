@@ -1,20 +1,21 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { cn, createEntitySlug } from "@/lib/utils";
 import { entityChip, jointConnector } from "@/lib/styles";
-import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 
 /**
- * Linked highlight of a body shown under two principal organs (PBC, HLPF):
- * while either of its chips is hovered or focused, or its sidebar is open,
- * every placement of it lights up together. While a chip is hovered or
- * focused, a line also joins the placements (`JointConnector`).
+ * A body the chart joins to two principal organs (PBC, HLPF) is shown once,
+ * under the General Assembly, in the colours of both organs, as on the
+ * published Chart. As the Chart's connecting lines do, a line joins its chip
+ * to the tile of its other organ while the chip is hovered or focused, and
+ * that tile is marked.
  */
+type Active = { id: string; organs: string[] } | null;
+
 const JointHighlightContext = createContext<{
-  active: string | null;
-  setActive: (id: string | null) => void;
+  active: Active;
+  setActive: (active: Active) => void;
 }>({ active: null, setActive: () => {} });
 
 export function JointHighlightProvider({
@@ -22,54 +23,55 @@ export function JointHighlightProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<Active>(null);
+  const value = useMemo(() => ({ active, setActive }), [active]);
   return (
-    <JointHighlightContext.Provider value={{ active, setActive }}>
+    <JointHighlightContext.Provider value={value}>
       {children}
-      {active && <JointConnector id={active} />}
+      {active && <JointConnector id={active.id} organs={active.organs} />}
     </JointHighlightContext.Provider>
   );
 }
 
-/** Highlight state and handlers for the placements of one body. */
-export function useJointHighlight(id: string) {
-  const { active, setActive } = useContext(JointHighlightContext);
-  const openSlug = useOpenEntitySlug();
-  const on =
-    active === id || (openSlug !== null && openSlug === createEntitySlug(id));
-  const enter = () => setActive(id);
-  const leave = () => setActive(null);
-  return {
-    on,
-    handlers: {
-      onMouseEnter: enter,
-      onMouseLeave: leave,
-      onFocus: enter,
-      onBlur: leave,
-    },
-  };
+/** Whether the tile of `organ` is the other organ of the hovered body. */
+export function useJointTarget(organ: string): boolean {
+  const { active } = useContext(JointHighlightContext);
+  return !!active && active.organs.includes(organ);
 }
 
 /**
- * One placement of a body shown under two principal organs: its chip, lit
- * together with the other placement(s) by `useJointHighlight`.
+ * The chip of a body joined to two organs: hovering or focusing it draws the
+ * line to its other organ(s) (`organs`).
  */
 export function JointPlacement({
   id,
+  organs,
   children,
 }: {
   id: string;
+  organs: string[];
   children: React.ReactNode;
 }) {
-  const { on, handlers } = useJointHighlight(id);
+  const { setActive } = useContext(JointHighlightContext);
+  const enter = () => setActive({ id, organs });
+  const leave = () => setActive(null);
+  // A chip that leaves (a section collapses, a search or view removes it)
+  // takes its line and the tile's mark with it
+  useEffect(() => () => setActive(null), [setActive]);
   return (
-    // `layout`: its ring keeps its shape while the box around it grows
+    // `layout`: it moves with the box around it
     <motion.span
       layout
-      className={cn(entityChip.jointWrapper, on && entityChip.jointLinked)}
+      className={entityChip.jointWrapper}
       data-joint={id}
-      data-joint-linked={on ? "" : undefined}
-      {...handlers}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
+      // Keyboard focus only: focus coming back to the chip when its sidebar
+      // closes after a click draws no line
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches(":focus-visible")) enter();
+      }}
+      onBlur={leave}
     >
       {children}
     </motion.span>
@@ -79,77 +81,77 @@ export function JointPlacement({
 type Point = { x: number; y: number };
 
 /**
- * A curved line between the placements of the hovered or focused body, drawn
- * over the page (fixed, under the header and the controls row, not
- * clickable). The positions are read every frame while it is shown, so the
- * line follows scrolling and layout motion.
+ * A curved line from the hovered or focused chip to the tile of each of its
+ * other organs, drawn over the page (fixed, under the header and the
+ * controls row, not clickable). The positions are read every frame while it
+ * is shown, so the line follows scrolling and layout motion.
  */
-function JointConnector({ id }: { id: string }) {
-  const [ends, setEnds] = useState<[Point, Point] | null>(null);
+function JointConnector({ id, organs }: { id: string; organs: string[] }) {
+  const [lines, setLines] = useState<[Point, Point][]>([]);
   useEffect(() => {
     let frame = 0;
+    let last = "";
     const measure = () => {
-      const boxes = [
-        ...document.querySelectorAll<HTMLElement>(
-          `[data-joint="${CSS.escape(id)}"]`,
-        ),
-      ]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0)
-        .sort((a, b) => a.top - b.top || a.left - b.left);
-      if (boxes.length < 2) setEnds(null);
-      else {
-        const [a, b] = [boxes[0], boxes[boxes.length - 1]];
-        // From the lower edge of the first to the upper edge of the last; side
-        // by side (one row), from edge to facing edge
-        const sameRow = b.top < a.bottom;
-        const next: [Point, Point] = sameRow
-          ? [
-              { x: a.right, y: a.top + a.height / 2 },
-              { x: b.left, y: b.top + b.height / 2 },
-            ]
-          : [
-              { x: a.left + a.width / 2, y: a.bottom },
-              { x: b.left + b.width / 2, y: b.top },
-            ];
-        setEnds((prev) =>
-          prev &&
-          prev[0].x === next[0].x &&
-          prev[0].y === next[0].y &&
-          prev[1].x === next[1].x &&
-          prev[1].y === next[1].y
-            ? prev
-            : next,
-        );
+      const chip = document
+        .querySelector<HTMLElement>(`[data-joint="${CSS.escape(id)}"]`)
+        ?.getBoundingClientRect();
+      const next: [Point, Point][] = [];
+      if (chip && chip.width > 0)
+        for (const organ of organs) {
+          const tile = document
+            .querySelector<HTMLElement>(
+              `[data-organ-tile="${CSS.escape(organ)}"]`,
+            )
+            ?.getBoundingClientRect();
+          if (!tile || tile.width === 0) continue;
+          const below = tile.top >= chip.bottom;
+          const a = {
+            x: chip.left + chip.width / 2,
+            y: below ? chip.bottom : chip.top,
+          };
+          // The tile's nearest edge, as close under the chip as it reaches
+          const x = Math.min(
+            Math.max(a.x, tile.left + 12),
+            Math.max(tile.left + 12, tile.right - 12),
+          );
+          next.push([a, { x, y: below ? tile.top : tile.bottom }]);
+        }
+      const key = JSON.stringify(next);
+      if (key !== last) {
+        last = key;
+        setLines(next);
       }
       frame = requestAnimationFrame(measure);
     };
     measure();
     return () => cancelAnimationFrame(frame);
-  }, [id]);
+  }, [id, organs]);
 
-  if (!ends) return null;
-  const [a, b] = ends;
-  const bend = Math.max(24, Math.abs(b.y - a.y) / 3);
-  const d =
-    b.y - a.y < 1
-      ? `M ${a.x} ${a.y} L ${b.x} ${b.y}`
-      : `M ${a.x} ${a.y} C ${a.x} ${a.y + bend}, ${b.x} ${b.y - bend}, ${b.x} ${b.y}`;
+  if (lines.length === 0) return null;
   return (
     <svg
       className={jointConnector.svg}
       aria-hidden="true"
       data-joint-connector={id}
     >
-      <motion.path
-        d={d}
-        className={jointConnector.line}
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.25, ease: "easeOut" }}
-      />
-      <circle cx={a.x} cy={a.y} r={3} className={jointConnector.dot} />
-      <circle cx={b.x} cy={b.y} r={3} className={jointConnector.dot} />
+      {lines.map(([a, b]) => {
+        const bend = Math.max(24, Math.abs(b.y - a.y) / 3);
+        const dir = b.y >= a.y ? 1 : -1;
+        const d = `M ${a.x} ${a.y} C ${a.x} ${a.y + dir * bend}, ${b.x} ${b.y - dir * bend}, ${b.x} ${b.y}`;
+        return (
+          <g key={`${b.x},${b.y}`}>
+            <motion.path
+              d={d}
+              className={jointConnector.line}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+            />
+            <circle cx={a.x} cy={a.y} r={3} className={jointConnector.dot} />
+            <circle cx={b.x} cy={b.y} r={3} className={jointConnector.dot} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

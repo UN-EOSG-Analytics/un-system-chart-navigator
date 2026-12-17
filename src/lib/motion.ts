@@ -38,8 +38,7 @@ const ident = (value: string) =>
     .replace(/^-|-$/g, "");
 
 /**
- * The layout id of a chip: one per entry and organ placement (a body shown
- * under two organs has two chips), the same in the collapsed preview and the
+ * The layout id of a chip: one per entry and organ placement, the same in the collapsed preview and the
  * expanded section, so a chip glides between them.
  */
 export const chipLayoutId = (id: string, organ: string) =>
