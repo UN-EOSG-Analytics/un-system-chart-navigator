@@ -24,9 +24,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ComponentProps, RefObject } from "react";
 import EntityTooltip from "./EntityTooltip";
 import { entityChip } from "@/lib/styles";
-import { getJointOrgans } from "@/lib/utils";
 import { useDimmed } from "./Filters";
-import { JointPlacement } from "./JointHighlight";
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 
 /** A chip's text: its label, then the Chart's footnote marks as plain text
@@ -66,7 +64,7 @@ interface EntityGridProps {
   groupKey?: string;
 }
 
-function getChipBackground(
+export function getChipBackground(
   entity: Entity,
   customBgColor: string,
 ): string | undefined {
@@ -221,13 +219,12 @@ export default function EntityContainer({
     // so they read as related rather than standalone chips.
     const { joinLeft, rounding } = getClusterShape(entities, index);
 
-    const jointOrgans = groupKey ? getJointOrgans(entity, groupKey) : [];
     const label = entity.entity_long || entity.entity;
     const dimmed = isDimmed(entity.entity);
     const slug = createEntitySlug(entity.entity);
     const selected = openSlug === slug;
 
-    const chip = (
+    return (
       <EntityTooltip key={entity.entity} entity={entity}>
         <ChipButton
           ref={(el: HTMLButtonElement | null) => {
@@ -259,19 +256,6 @@ export default function EntityContainer({
           <ChipLabel id={entity.entity} />
         </ChipButton>
       </EntityTooltip>
-    );
-
-    if (jointOrgans.length === 0) return chip;
-    // A body the chart joins to two principal organs (PBC, HLPF): a line to
-    // its other organ's tile while hovered or focused
-    return (
-      <JointPlacement
-        key={entity.entity}
-        id={entity.entity}
-        organs={jointOrgans}
-      >
-        {chip}
-      </JointPlacement>
     );
   };
 

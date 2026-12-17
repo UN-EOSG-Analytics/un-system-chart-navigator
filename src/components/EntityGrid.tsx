@@ -9,6 +9,7 @@ import { getAllEntities, searchEntities } from "@/lib/entities";
 import { Entity } from "@/types/entity";
 import {
   createEntitySlug,
+  getJointBodyOrgans,
   getShownOrgan,
   naturalCompareEntities,
 } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { AnimatePresence } from "motion/react";
 import FilterControls from "./FilterControls";
 import { layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
+import JointBodyBox from "./JointBodyBox";
 import { FilterPreviewContext, FilterStatus } from "./Filters";
 import { JointHighlightProvider } from "./JointHighlight";
 import {
@@ -255,8 +257,8 @@ export default function EntitiesGrid() {
   )
     .filter((entity) => matchesShow(entity.entity, show))
     .sort((a: Entity, b: Entity) => {
-      // Sort by principal organ order (the organ each is shown under), then
-      // alphabetically
+      // Sort by principal organ order (the first of each entry's organs),
+      // then alphabetically
       const aOrgan = getShownOrgan(a) ?? "Other";
       const bOrgan = getShownOrgan(b) ?? "Other";
 
@@ -276,10 +278,17 @@ export default function EntitiesGrid() {
       return naturalCompareEntities(a.entity, b.entity);
     });
 
-  // Group entities by principal organ. A body the chart joins to two organs
-  // (PBC, HLPF) is shown once, under the first (getShownOrgan)
+  // A body the chart joins to two organs (PBC, HLPF) is shown once, in a
+  // box of its own between them: just before the later of its organs
+  const jointBodies = visibleEntities.flatMap((entity) => {
+    const organs = getJointBodyOrgans(entity);
+    return organs ? [{ entity, organs }] : [];
+  });
+
+  // Group the other entities by principal organ
   const groupedEntities = visibleEntities.reduce(
     (acc: Record<string, Entity[]>, entity: Entity) => {
+      if (getJointBodyOrgans(entity)) return acc;
       const organ = getShownOrgan(entity) ?? "Other";
       if (!acc[organ]) acc[organ] = [];
       acc[organ].push(entity);
@@ -348,7 +357,40 @@ export default function EntitiesGrid() {
                     (principalOrganConfigs[key]?.principalOrgan === true) ===
                     (group === "organs"),
                 );
-                if (keys.length === 0) return null;
+                // The organs' sections, with each joint body's box just
+                // before the later of its organs
+                const items = [
+                  ...keys.map((key) => ({
+                    order: principalOrganConfigs[key]?.order ?? 999,
+                    node: (
+                      <PrincipalOrganSection
+                        key={key}
+                        groupKey={key}
+                        entities={groupedEntities[key] || []}
+                        onEntityClick={handleEntityClick}
+                        showReviewBorders={showReviewBorders}
+                        forceExpanded={allExpanded}
+                        show={show}
+                      />
+                    ),
+                  })),
+                  ...(group === "organs" ? jointBodies : []).map(
+                    ({ entity, organs }) => ({
+                      order:
+                        (principalOrganConfigs[organs[organs.length - 1]]
+                          ?.order ?? 999) - 0.5,
+                      node: (
+                        <JointBodyBox
+                          key={`joint-${entity.entity}`}
+                          entity={entity}
+                          organs={organs}
+                          onEntityClick={handleEntityClick}
+                        />
+                      ),
+                    }),
+                  ),
+                ].sort((a, b) => a.order - b.order);
+                if (items.length === 0) return null;
                 const headingId = `group-${group}`;
                 return (
                   <section key={group} aria-labelledby={headingId}>
@@ -357,17 +399,7 @@ export default function EntitiesGrid() {
                     </p>
                     <div className={layout.organSectionSpacing}>
                       <AnimatePresence mode="popLayout" initial={false}>
-                        {keys.map((groupKey) => (
-                          <PrincipalOrganSection
-                            key={groupKey}
-                            groupKey={groupKey}
-                            entities={groupedEntities[groupKey] || []}
-                            onEntityClick={handleEntityClick}
-                            showReviewBorders={showReviewBorders}
-                            forceExpanded={allExpanded}
-                            show={show}
-                          />
-                        ))}
+                        {items.map((item) => item.node)}
                       </AnimatePresence>
                     </div>
                   </section>

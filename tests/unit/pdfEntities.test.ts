@@ -28,8 +28,7 @@ import {
   getHiddenHeadingFootnotes,
   getSidebarNotes,
   getChartPlacement,
-  getJointOrgans,
-  getShownOrgan,
+  getJointBodyOrgans,
 } from "@/lib/utils";
 
 const dataIds = new Set(
@@ -198,20 +197,17 @@ describe("bodies under two principal organs (PBC, HLPF)", () => {
     );
   });
 
-  it("is shown once, under the General Assembly, joined to its other organ", () => {
+  it("is shown once, in a box of its own between its two organs", () => {
     const hlpf = getEntityBySlug("hlpf")!;
-    expect(getShownOrgan(pbc())).toBe("General Assembly");
-    expect(getShownOrgan(hlpf)).toBe("General Assembly");
-    expect(getJointOrgans(pbc(), "General Assembly")).toEqual([
+    expect(getJointBodyOrgans(pbc())).toEqual([
+      "General Assembly",
       "Security Council",
     ]);
-    expect(getJointOrgans(hlpf, "General Assembly")).toEqual([
+    expect(getJointBodyOrgans(hlpf)).toEqual([
+      "General Assembly",
       "Economic and Social Council",
     ]);
-    expect(getJointOrgans(pbc(), "Security Council")).toEqual([]);
-    expect(
-      getJointOrgans(getEntityBySlug("unicef")!, "General Assembly"),
-    ).toEqual([]);
+    expect(getJointBodyOrgans(getEntityBySlug("unicef")!)).toBeNull();
     expect(Object.keys(constants)).not.toContain("jointOrganCaption");
   });
 });

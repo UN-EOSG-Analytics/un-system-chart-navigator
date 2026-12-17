@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The PDF-entities version, against the real static export: only PDF items
 // as entries, list cards that open the sidebar, governing bodies inside their
-// entity's sidebar, and PBC/HLPF shown once, joined to their other organ.
+// entity's sidebar, and PBC/HLPF shown once, each in a box between its organs.
 
 const panel = (page: Page) => page.locator("[data-detail-drawer]");
 const section = (page: Page, organ: string) =>
@@ -361,24 +361,47 @@ test.describe("PBC and HLPF, joined to two organs", () => {
   const chip = (page: Page, name: string) =>
     page.getByRole("button", { name: `View details for ${name}`, exact: true });
 
-  test("each is one chip, under the General Assembly, opening one sidebar", async ({
+  const PBC = "Peacebuilding Commission";
+  const HLPF = "High-level Political Forum on Sustainable Development";
+  const order = (page: Page) =>
+    page
+      .locator("[data-organ-section], [data-joint-box]")
+      .evaluateAll((els) =>
+        els.map(
+          (el) =>
+            el.getAttribute("data-organ-section") ??
+            `box:${el.getAttribute("data-joint-box")}`,
+        ),
+      );
+
+  test("each is one chip, in a box of its own between its organs", async ({
     page,
   }) => {
     await page.goto("/");
-    for (const name of [
-      "Peacebuilding Commission",
-      "High-level Political Forum on Sustainable Development",
-    ]) {
+    for (const name of [PBC, HLPF]) {
       await expect(chip(page, name)).toHaveCount(1);
+      // in no organ's box
       await expect(
-        section(page, "General Assembly").getByRole("button", {
-          name: `View details for ${name}`,
-          exact: true,
-        }),
-      ).toBeVisible();
+        page
+          .locator("[data-organ-section]")
+          .getByRole("button", { name: `View details for ${name}` }),
+      ).toHaveCount(0);
     }
+    const sequence = await order(page);
+    expect(sequence.slice(0, 5)).toEqual([
+      "General Assembly",
+      "box:PBC",
+      "Security Council",
+      "box:HLPF",
+      "Economic and Social Council",
+    ]);
+    await expect(
+      page.getByRole("group", {
+        name: `${PBC}, joined to the General Assembly and the Security Council`,
+      }),
+    ).toBeVisible();
     await expect(page.getByText(/One body|Also under/)).toHaveCount(0);
-    await chip(page, "Peacebuilding Commission").click();
+    await chip(page, PBC).click();
     await expect(page).toHaveURL(/entity=pbc/);
     // the sidebar names both organs
     for (const organ of ["General Assembly", "Security Council"])
@@ -387,51 +410,45 @@ test.describe("PBC and HLPF, joined to two organs", () => {
       ).toBeVisible();
   });
 
-  test("collapsed, neither stands under the Security Council or ECOSOC", async ({
+  test("collapsed, the boxes stay; searched, a box stands alone", async ({
     page,
   }) => {
     await page.goto("/?expand=false");
     await expect(
       page.locator("[aria-expanded='false'][aria-controls^='principal-organ']"),
     ).toHaveCount(3);
-    for (const organ of ["Security Council", "Economic and Social Council"])
-      for (const name of [
-        "Peacebuilding Commission",
-        "High-level Political Forum on Sustainable Development",
-      ])
-        await expect(
-          page
-            .locator(`[data-organ-section='${organ}']`)
-            .getByRole("button", { name: `View details for ${name}` }),
-        ).toHaveCount(0);
-    await expect(chip(page, "Peacebuilding Commission")).toHaveCount(1);
+    await expect(chip(page, PBC)).toBeVisible();
+    await expect(chip(page, HLPF)).toBeVisible();
+    await page.goto("/?q=peacebuilding");
+    await expect(chip(page, PBC)).toBeVisible();
+    await expect(chip(page, HLPF)).toHaveCount(0);
   });
 
-  test("hover or focus draws a line to the other organ's tile and marks it", async ({
+  test("hover or focus draws lines to both organs' tiles and marks them", async ({
     page,
   }) => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    const line = page.locator("[data-joint-connector='PBC'] path");
-    const sc = page.locator("[data-organ-tile='Security Council']");
-    const ecosoc = page.locator(
-      "[data-organ-tile='Economic and Social Council']",
-    );
-    await expect(line).toHaveCount(0);
+    const tile = (organ: string) =>
+      page.locator(`[data-organ-tile='${organ}']`);
+    const ga = tile("General Assembly");
+    const sc = tile("Security Council");
+    const ecosoc = tile("Economic and Social Council");
+    const lines = page.locator("[data-joint-connector='PBC'] path");
+    await expect(lines).toHaveCount(0);
     await expect(sc).not.toHaveClass(/outline-un-blue/);
-    await chip(page, "Peacebuilding Commission").hover();
-    await expect(line).toHaveCount(1);
+    await chip(page, PBC).hover();
+    await expect(lines).toHaveCount(2);
+    await expect(ga).toHaveClass(/outline-un-blue/);
     await expect(sc).toHaveClass(/outline-un-blue/);
     await expect(ecosoc).not.toHaveClass(/outline-un-blue/);
     await page.mouse.move(0, 0);
-    await expect(line).toHaveCount(0);
-    await chip(
-      page,
-      "High-level Political Forum on Sustainable Development",
-    ).focus();
+    await expect(lines).toHaveCount(0);
+    await chip(page, HLPF).focus();
     await expect(
       page.locator("[data-joint-connector='HLPF'] path"),
-    ).toHaveCount(1);
+    ).toHaveCount(2);
+    await expect(ga).toHaveClass(/outline-un-blue/);
     await expect(ecosoc).toHaveClass(/outline-un-blue/);
     await expect(sc).not.toHaveClass(/outline-un-blue/);
   });
@@ -474,6 +491,10 @@ test.describe("view control", () => {
     await expect(chipFor(page, "First Committee")).toHaveCSS("opacity", "0.5");
     await expect(chipFor(page, "UNICEF")).toHaveCSS("opacity", "1");
     await expect(chipFor(page, "WORLD BANK GROUP")).toHaveCSS("opacity", "1");
+    // a joint body's box dims with its chip (PBC has no staff entry)
+    await expect(
+      page.locator("[data-joint-box='PBC'] > [data-dimmed]"),
+    ).toHaveCount(1);
     // a list card dims too
     await expect(chipFor(page, "Sanctions Committees").first()).toHaveAttribute(
       "data-dimmed",

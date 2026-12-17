@@ -105,6 +105,13 @@ export const layout = {
 
 // ─── Principal Organ section ──────────────────────────────────────────────────
 
+/** A body joined to two principal organs (PBC, HLPF): its own small box
+ *  between them, as on the Chart (fills and the two-colour accent set
+ *  inline) */
+export const jointBox = {
+  box: "w-fit border-l-[6px] px-3 py-2.5 sm:px-3.5",
+};
+
 export const organSection = {
   /** Entrance animation on the outer wrapper (CSS, so it runs before
    *  hydration; Motion's layout motion takes over after it) */
@@ -215,7 +222,7 @@ export const entityChip = {
   container: "flex flex-wrap gap-1 sm:gap-1.5",
   /** The chip of a body joined to two organs (PBC, HLPF) */
   jointWrapper: "inline-flex min-w-0 items-center rounded-full",
-  /** The tile of its other organ while the chip is hovered or focused */
+  /** The tiles of its organs while the chip is hovered or focused */
   jointTarget: "outline-2 outline-offset-2 outline-un-blue",
   /** The chip whose sidebar is open: a dark ring with a white gap, as the
    *  package's selected treemap tile */
@@ -319,8 +326,8 @@ export const furtherResources = {
   host: `mt-auto pt-1 ${typography.caption}`,
 };
 
-/** The line from the chip of a body joined to two organs (PBC, HLPF) to its
- *  other organ's tile while the chip is hovered or focused: over the chart,
+/** The lines from the chip of a body joined to two organs (PBC, HLPF) to
+ *  its organs' tiles while the chip is hovered or focused: over the chart,
  *  under the controls row (z-30) and the header */
 export const jointConnector = {
   svg: "pointer-events-none fixed inset-0 z-20 h-full w-full overflow-visible",

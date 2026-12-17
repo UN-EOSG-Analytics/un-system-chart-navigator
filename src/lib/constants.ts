@@ -653,10 +653,9 @@ export const categoryDisplayNames: Record<string, string> = {
 /**
  * Headings follow the PDF: a category heading the PDF does not print is not
  * shown, and its items stay as an unheaded row in its place (keys
- * "Organ|Category"). PBC and HLPF stand so, as the unheaded row at the end of
- * the General Assembly's section (shown once, see getShownOrgan); the
- * Security Council and ECOSOC keys keep that heading out of their sidebar
- * paths.
+ * "Organ|Category"). PBC and HLPF are shown in boxes of their own
+ * (`getJointBodyOrgans`); these keys keep their data heading ("Other
+ * Subsidiary Bodies") out of their sidebar paths.
  */
 export const unprintedCategoryHeadings = new Set<string>([
   "General Assembly|Other Subsidiary Bodies",
@@ -733,7 +732,7 @@ export const affiliatedEntities: Record<
  * This creates visual spacing with a blank category header.
  * Only use this for entities that explicitly need to be visually separated.
  */
-export const showEmptyCategoryGap = new Set<string>(["HLPF", "UNPC"]);
+export const showEmptyCategoryGap = new Set<string>(["UNPC"]);
 
 /**
  * Organ-specific display category overrides for entities that should be grouped

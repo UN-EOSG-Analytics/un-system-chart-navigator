@@ -532,35 +532,40 @@ export function getSortedCategories(
 }
 
 /**
- * The one principal organ an entity is shown under: the first of its organs
- * in the chart's order. A body the chart joins to two organs (PBC, HLPF) is
- * shown once, as on the published Chart, under the General Assembly.
+ * The first of an entity's principal organs in the chart's order: the organ
+ * whose section shows it (`EntityGrid`), except for a body joined to two
+ * organs (`getJointBodyOrgans`), which has a box of its own.
  */
 export function getShownOrgan(entity: {
   un_principal_organ: string[] | string | null;
 }): string | null {
+  return getOrgansInChartOrder(entity)?.[0] ?? null;
+}
+
+function getOrgansInChartOrder(entity: {
+  un_principal_organ: string[] | string | null;
+}): string[] | null {
   const organs = normalizePrincipalOrgan(entity.un_principal_organ);
   if (!organs || organs.length === 0) return null;
   return [...organs].sort(
     (a, b) =>
       (principalOrganConfigs[a]?.order ?? 999) -
       (principalOrganConfigs[b]?.order ?? 999),
-  )[0];
+  );
 }
 
 /**
- * The other principal organ(s) of a body the chart joins to two organs (PBC:
- * the Security Council; HLPF: the Economic and Social Council), when its chip
- * is shown under `shownUnder`; empty for every other chip.
+ * The organs of a body the chart joins to two principal organs (PBC: the
+ * General Assembly and the Security Council; HLPF: the General Assembly and
+ * the Economic and Social Council), in the chart's order; null for every
+ * other entry. As on the published Chart, such a body is shown once, in a
+ * box of its own between its organs (`JointBodyBox`), not in an organ's box.
  */
-export function getJointOrgans(
-  entity: { un_principal_organ: string[] | string | null },
-  shownUnder: string,
-): string[] {
-  const organs = normalizePrincipalOrgan(entity.un_principal_organ);
-  if (!organs || organs.length < 2 || getShownOrgan(entity) !== shownUnder)
-    return [];
-  return organs.filter((organ) => organ !== shownUnder);
+export function getJointBodyOrgans(entity: {
+  un_principal_organ: string[] | string | null;
+}): string[] | null {
+  const organs = getOrgansInChartOrder(entity);
+  return organs && organs.length >= 2 ? organs : null;
 }
 
 /**

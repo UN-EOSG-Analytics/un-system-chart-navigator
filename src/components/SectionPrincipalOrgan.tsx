@@ -23,7 +23,6 @@ import {
   getSectionHeadingFootnote,
   getCssColorVar,
   getCssColorVarDark,
-  getJointOrgans,
   getSortedCategories,
   naturalCompareEntities,
   normalizePrincipalOrgan,
@@ -54,7 +53,7 @@ import {
 import { useOpenEntitySlug } from "@/lib/useOpenEntity";
 import { FilterPreviewContext, useDimmed } from "./Filters";
 import { matchesFilter, type Show } from "@/lib/filters";
-import { JointPlacement, useJointTarget } from "./JointHighlight";
+import { useJointTarget } from "./JointHighlight";
 import { entityChip, headingDetails, organSection } from "@/lib/styles";
 
 interface PrincipalOrganSectionProps {
@@ -182,7 +181,7 @@ export default function PrincipalOrganSection({
 
   const isDimmed = useDimmed();
   const preview = useContext(FilterPreviewContext);
-  // The other organ of a hovered body joined to two organs (PBC, HLPF)
+  // An organ of a hovered body joined to two organs (PBC, HLPF)
   const jointTarget = useJointTarget(groupKey);
 
   const openSlug = useOpenEntitySlug();
@@ -540,7 +539,7 @@ export default function PrincipalOrganSection({
                         );
                         const slug = createEntitySlug(entity.entity);
                         const selected = openSlug === slug;
-                        const chip = (
+                        return (
                           <EntityTooltip key={entity.entity} entity={entity}>
                             <ChipButton
                               ref={(el: HTMLButtonElement | null) => {
@@ -579,20 +578,6 @@ export default function PrincipalOrganSection({
                               />
                             </ChipButton>
                           </EntityTooltip>
-                        );
-                        // A body joined to two organs: a line to its other
-                        // organ's tile while hovered or focused
-                        const jointOrgans = getJointOrgans(entity, groupKey);
-                        return jointOrgans.length > 0 ? (
-                          <JointPlacement
-                            key={entity.entity}
-                            id={entity.entity}
-                            organs={jointOrgans}
-                          >
-                            {chip}
-                          </JointPlacement>
-                        ) : (
-                          chip
                         );
                       });
                       // A parent and its affiliated entities: one bar that

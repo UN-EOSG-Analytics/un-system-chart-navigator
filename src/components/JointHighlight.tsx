@@ -6,10 +6,10 @@ import { entityChip, jointConnector } from "@/lib/styles";
 
 /**
  * A body the chart joins to two principal organs (PBC, HLPF) is shown once,
- * under the General Assembly, in the colours of both organs, as on the
- * published Chart. As the Chart's connecting lines do, a line joins its chip
- * to the tile of its other organ while the chip is hovered or focused, and
- * that tile is marked.
+ * in a box of its own between them (`JointBodyBox`), in the colours of both
+ * organs, as on the published Chart. As the Chart's connecting lines do, a
+ * line joins its chip to the tiles of its organs while the chip is hovered
+ * or focused, and those tiles are marked.
  */
 type Active = { id: string; organs: string[] } | null;
 
@@ -33,7 +33,7 @@ export function JointHighlightProvider({
   );
 }
 
-/** Whether the tile of `organ` is the other organ of the hovered body. */
+/** Whether the tile of `organ` is an organ of the hovered body. */
 export function useJointTarget(organ: string): boolean {
   const { active } = useContext(JointHighlightContext);
   return !!active && active.organs.includes(organ);
@@ -41,7 +41,7 @@ export function useJointTarget(organ: string): boolean {
 
 /**
  * The chip of a body joined to two organs: hovering or focusing it draws the
- * line to its other organ(s) (`organs`).
+ * lines to its organs' tiles (`organs`).
  */
 export function JointPlacement({
   id,
@@ -82,7 +82,7 @@ type Point = { x: number; y: number };
 
 /**
  * A curved line from the hovered or focused chip to the tile of each of its
- * other organs, drawn over the page (fixed, under the header and the
+ * organs, drawn over the page (fixed, under the header and the
  * controls row, not clickable). The positions are read every frame while it
  * is shown, so the line follows scrolling and layout motion.
  */
