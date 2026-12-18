@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <Anniversary />
       <main className={layout.homeMain}>
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 sm:gap-3.5">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2.5 sm:gap-3.5">
           <div className={layout.heading}>
             <h1 className={layout.title}>{homeHeading.title}</h1>
             <p className={layout.intro}>{homeHeading.intro}</p>

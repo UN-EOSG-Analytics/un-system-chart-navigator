@@ -101,7 +101,7 @@ export default function DataDownloadBar() {
 
   return (
     <LayoutFollower className="w-full bg-white py-3 sm:py-4 md:py-6 lg:py-8 xl:py-10">
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="flex items-start gap-2 text-base">
           <p className="text-gray-600">Last updated: {lastUpdated}</p>
           <span className="text-gray-400">|</span>

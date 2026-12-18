@@ -92,13 +92,13 @@ html body[data-scroll-locked] {
    the fixed site header) narrows beside the panel only as
    much as needed:
    on wide screens the free margin holds the panel and the page does not
-   move; otherwise the centred column (80rem, max-w-7xl) is pushed just far
+   move; otherwise the centred column (64rem, max-w-5xl) is pushed just far
    enough to keep one page gap clear of the panel. With R the right padding,
    P the panel, p the page padding, C the column and W the width:
    R = clamp(p, 3p + C + 2P - W, P + p). It moves with a short transition. */
 :root {
   --detail-panel-width: clamp(420px, 32vw, 520px);
-  --detail-panel-content-width: 80rem;
+  --detail-panel-content-width: 64rem;
   --page-pad: 1rem;
 }
 @media (width >= 40rem) {

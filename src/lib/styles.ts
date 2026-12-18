@@ -30,7 +30,7 @@ export const appHeader = {
   /** The package header, fixed across the viewport, padded like the page */
   bar: "fixed inset-x-0 top-0 px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Its inner row, as wide as the page column */
-  inner: "max-w-7xl",
+  inner: "max-w-5xl",
 };
 
 /** The package footer, bled out of the body's horizontal padding */
@@ -39,7 +39,7 @@ export const appFooter = {
   /** On the footer itself: the page's padding */
   footer: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Its inner column, as wide as the page column */
-  inner: "max-w-7xl",
+  inner: "max-w-5xl",
 };
 
 // ─── Filter controls bar (fixed below header) ───────────────────────────────
@@ -51,7 +51,7 @@ export const filterControls = {
   bar: "sticky top-(--header-h) z-30 -mx-4 bg-[linear-gradient(to_bottom,white_calc(100%-1.25rem),transparent)] px-4 pt-3 pb-5 sm:-mx-6 sm:px-6 md:-mx-10 md:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16",
   /** Inner flex row */
   inner:
-    "mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
+    "mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap lg:gap-2",
   /** The search field (package SearchInput): the row's height; 16px text on
    *  phones so iOS does not zoom */
   search: "h-10 text-base sm:text-sm",
@@ -88,7 +88,7 @@ export const layout = {
   /** Horizontal page padding — matches header and filter bar */
   pagePadding: "px-4 sm:px-6 md:px-10 lg:px-12 xl:px-16",
   /** Max-width centring container */
-  maxWidth: "mx-auto w-full max-w-7xl",
+  maxWidth: "mx-auto w-full max-w-5xl",
   /** The two groups of sections (principal organs; agencies and related
    *  organizations), apart from each other */
   groups: "space-y-10 sm:space-y-12",
