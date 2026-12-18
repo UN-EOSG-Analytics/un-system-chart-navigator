@@ -28,7 +28,8 @@ const organAccent = (organ: string) => {
 
 /**
  * A body the chart joins to two principal organs (PBC, HLPF), in a box of
- * its own between them, as on the published Chart: the box and the chip in
+ * its own (side by side with the other one, after the General Assembly), as
+ * on the published Chart: the box and the chip in
  * both organs' colours. As the Chart's connecting lines do, hovering or
  * focusing the chip draws a line to both organs' tiles (`JointPlacement`).
  */

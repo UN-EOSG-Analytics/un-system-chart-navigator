@@ -559,7 +559,8 @@ function getOrgansInChartOrder(entity: {
  * General Assembly and the Security Council; HLPF: the General Assembly and
  * the Economic and Social Council), in the chart's order; null for every
  * other entry. As on the published Chart, such a body is shown once, in a
- * box of its own between its organs (`JointBodyBox`), not in an organ's box.
+ * box of its own (`JointBodyBox`, after the General Assembly), not in an
+ * organ's box.
  */
 export function getJointBodyOrgans(entity: {
   un_principal_organ: string[] | string | null;

@@ -57,6 +57,11 @@ export const filterControls = {
   search: "h-10 text-base sm:text-sm",
   /** Row buttons (package Button, outline, lg): icon-only below 1024 px */
   button: "px-3 has-[>svg]:px-3 font-normal",
+  /** The PDF link (package Button, lg): the row's most prominent control,
+   *  UN Blue fill (the AA text shade, white text) and labelled at every
+   *  width. The site maps no `primary` colour, so the fill is set here */
+  pdfButton:
+    "gap-1.5 bg-un-blue-text px-3 font-medium text-white hover:bg-un-blue-shade has-[>svg]:px-3 lg:px-4",
   /** The view control's slot: after the search field from 1024 px, else its own row */
   filters: "order-last flex basis-full lg:order-none lg:basis-auto",
   /** The view control (a radio group), in the look of the package's
@@ -105,10 +110,11 @@ export const layout = {
 
 // ─── Principal Organ section ──────────────────────────────────────────────────
 
-/** A body joined to two principal organs (PBC, HLPF): its own small box
- *  between them, as on the Chart (fills and the two-colour accent set
- *  inline) */
+/** A body joined to two principal organs (PBC, HLPF): its own small box,
+ *  as on the Chart (fills and the two-colour accent set inline); the boxes
+ *  stand side by side in one row after the General Assembly */
 export const jointBox = {
+  row: "flex flex-wrap items-start gap-2 sm:gap-3",
   box: "w-fit border-l-[6px] px-3 py-2.5 sm:px-3.5",
 };
 

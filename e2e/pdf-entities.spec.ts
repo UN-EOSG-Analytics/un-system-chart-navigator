@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The PDF-entities version, against the real static export: only PDF items
 // as entries, list cards that open the sidebar, governing bodies inside their
-// entity's sidebar, and PBC/HLPF shown once, each in a box between its organs.
+// entity's sidebar, and PBC/HLPF shown once, each in a box of its own.
 
 const panel = (page: Page) => page.locator("[data-detail-drawer]");
 const section = (page: Page, organ: string) =>
@@ -374,7 +374,7 @@ test.describe("PBC and HLPF, joined to two organs", () => {
         ),
       );
 
-  test("each is one chip, in a box of its own between its organs", async ({
+  test("each is one chip, in a box of its own; the boxes side by side after the GA", async ({
     page,
   }) => {
     await page.goto("/");
@@ -391,10 +391,16 @@ test.describe("PBC and HLPF, joined to two organs", () => {
     expect(sequence.slice(0, 5)).toEqual([
       "General Assembly",
       "box:PBC",
-      "Security Council",
       "box:HLPF",
+      "Security Council",
       "Economic and Social Council",
     ]);
+    // one row
+    const top = (id: string) =>
+      page
+        .locator(`[data-joint-box='${id}']`)
+        .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    expect(await top("PBC")).toBe(await top("HLPF"));
     await expect(
       page.getByRole("group", {
         name: `${PBC}, joined to the General Assembly and the Security Council`,
@@ -724,15 +730,15 @@ test.describe("footer", () => {
       ),
     ).toBeVisible();
     await expect(page.locator("[data-methodology-note]")).toHaveText(
-      "This webpage is based on the UN System Chart published by the Department of Global Communications (https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf) and may be updated from time to time. Methodology",
+      "This webpage is based on the UN System Chart published by the Department of Global Communications and may be updated from time to time. Methodology",
     );
     await expect(
       page.locator("[data-methodology-note] a", {
-        hasText: "un_system_chart.pdf",
+        hasText: "UN System Chart",
       }),
     ).toHaveAttribute(
       "href",
-      "https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf",
+      "https://www.un.org/delegate/page/un-system-chart",
     );
     await expect(
       page.locator("[data-methodology-note] a", { hasText: "Methodology" }),

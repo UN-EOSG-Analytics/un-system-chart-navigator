@@ -15,9 +15,10 @@ import {
 } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import FilterControls from "./FilterControls";
-import { layout } from "@/lib/styles";
+import { usePresenceExit } from "@/lib/motion";
+import { jointBox, layout } from "@/lib/styles";
 import PrincipalOrganSection from "./SectionPrincipalOrgan";
 import JointBodyBox from "./JointBodyBox";
 import { FilterPreviewContext, FilterStatus } from "./Filters";
@@ -279,11 +280,23 @@ export default function EntitiesGrid() {
     });
 
   // A body the chart joins to two organs (PBC, HLPF) is shown once, in a
-  // box of its own between them: just before the later of its organs
-  const jointBodies = visibleEntities.flatMap((entity) => {
-    const organs = getJointBodyOrgans(entity);
-    return organs ? [{ entity, organs }] : [];
-  });
+  // box of its own; the boxes stand side by side after the first of their
+  // organs (the General Assembly)
+  const jointRowExit = usePresenceExit();
+  // In the order of their other organ, as the Chart reads left to right:
+  // PBC (Security Council), then HLPF (ECOSOC)
+  const organOrder = (organ: string) =>
+    principalOrganConfigs[organ]?.order ?? 999;
+  const jointBodies = visibleEntities
+    .flatMap((entity) => {
+      const organs = getJointBodyOrgans(entity);
+      return organs ? [{ entity, organs }] : [];
+    })
+    .sort(
+      (a, b) =>
+        organOrder(a.organs[a.organs.length - 1]) -
+        organOrder(b.organs[b.organs.length - 1]),
+    );
 
   // Group the other entities by principal organ
   const groupedEntities = visibleEntities.reduce(
@@ -357,8 +370,8 @@ export default function EntitiesGrid() {
                     (principalOrganConfigs[key]?.principalOrgan === true) ===
                     (group === "organs"),
                 );
-                // The organs' sections, with each joint body's box just
-                // before the later of its organs
+                // The organs' sections, with the joint bodies' boxes after
+                // the first of their organs
                 const items = [
                   ...keys.map((key) => ({
                     order: principalOrganConfigs[key]?.order ?? 999,
@@ -374,21 +387,40 @@ export default function EntitiesGrid() {
                       />
                     ),
                   })),
-                  ...(group === "organs" ? jointBodies : []).map(
-                    ({ entity, organs }) => ({
-                      order:
-                        (principalOrganConfigs[organs[organs.length - 1]]
-                          ?.order ?? 999) - 0.5,
-                      node: (
-                        <JointBodyBox
-                          key={`joint-${entity.entity}`}
-                          entity={entity}
-                          organs={organs}
-                          onEntityClick={handleEntityClick}
-                        />
-                      ),
-                    }),
-                  ),
+                  ...(group === "organs" && jointBodies.length > 0
+                    ? [
+                        {
+                          order:
+                            Math.min(
+                              ...jointBodies.map(
+                                ({ organs }) =>
+                                  principalOrganConfigs[organs[0]]?.order ??
+                                  999,
+                              ),
+                            ) + 0.5,
+                          node: (
+                            <motion.div
+                              key="joint-bodies"
+                              layout="position"
+                              exit={jointRowExit}
+                              data-joint-row=""
+                              className={jointBox.row}
+                            >
+                              <AnimatePresence mode="popLayout" initial={false}>
+                                {jointBodies.map(({ entity, organs }) => (
+                                  <JointBodyBox
+                                    key={entity.entity}
+                                    entity={entity}
+                                    organs={organs}
+                                    onEntityClick={handleEntityClick}
+                                  />
+                                ))}
+                              </AnimatePresence>
+                            </motion.div>
+                          ),
+                        },
+                      ]
+                    : []),
                 ].sort((a, b) => a.order - b.order);
                 if (items.length === 0) return null;
                 const headingId = `group-${group}`;

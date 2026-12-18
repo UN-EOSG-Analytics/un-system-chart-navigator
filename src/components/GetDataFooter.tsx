@@ -239,12 +239,12 @@ export default function DataDownloadBar() {
           >
             {methodologyNote.before}
             <a
-              href={methodologyNote.pdfUrl}
+              href={methodologyNote.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all text-un-blue-text hover:underline"
+              className="text-un-blue-text hover:underline"
             >
-              {methodologyNote.pdfUrl}
+              {methodologyNote.linkText}
             </a>
             {methodologyNote.after}{" "}
             <a

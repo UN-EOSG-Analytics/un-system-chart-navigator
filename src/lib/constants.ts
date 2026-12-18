@@ -316,14 +316,15 @@ export const shownThroughCebLine = (parts: string[]) =>
 
 /**
  * Methodological note, a paragraph of its own after the Chart's disclaimer in
- * the footer (wording from review feedback, Dec 2026). The PDF's URL is shown
- * as the text of its link.
+ * the footer (wording from review feedback, Dec 2026). "UN System Chart" is
+ * the link, to the Chart's page on un.org (the URL is not shown).
  */
 export const methodologyNote = {
-  before:
-    "This webpage is based on the UN System Chart published by the Department of Global Communications (",
-  pdfUrl: "https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf",
-  after: ") and may be updated from time to time.",
+  before: "This webpage is based on the ",
+  linkText: "UN System Chart",
+  href: "https://www.un.org/delegate/page/un-system-chart",
+  after:
+    " published by the Department of Global Communications and may be updated from time to time.",
 } as const;
 
 /** Link after the methodological note, to the methodology on the About page */

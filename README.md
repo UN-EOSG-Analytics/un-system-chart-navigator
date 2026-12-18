@@ -104,7 +104,7 @@ This project provides a visual, searchable interface to navigate the UN System C
    pnpm build
    ```
 
-   Outputs a static export to `out/`. Note: the build currently also runs a password-protection step (`scripts/encrypt-site.js`) for pre-release staging — this will be removed before public launch.
+   Outputs a static export to `out/`.
 
 4. **Type check / Lint / Format**
 

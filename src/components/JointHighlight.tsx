@@ -6,7 +6,7 @@ import { entityChip, jointConnector } from "@/lib/styles";
 
 /**
  * A body the chart joins to two principal organs (PBC, HLPF) is shown once,
- * in a box of its own between them (`JointBodyBox`), in the colours of both
+ * in a box of its own (`JointBodyBox`), in the colours of both
  * organs, as on the published Chart. As the Chart's connecting lines do, a
  * line joins its chip to the tiles of its organs while the chip is hovered
  * or focused, and those tiles are marked.

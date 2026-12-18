@@ -430,9 +430,10 @@ describe("headings follow the PDF", () => {
 
 describe("footer", () => {
   it("has a short methodological paragraph of its own", () => {
-    const { before, pdfUrl, after } = constants.methodologyNote;
-    expect(before + pdfUrl + after).toBe(
-      "This webpage is based on the UN System Chart published by the Department of Global Communications (https://www.un.org/sites/un2.un.org/files/un_system_chart.pdf) and may be updated from time to time.",
+    const { before, linkText, after, href } = constants.methodologyNote;
+    expect(before + linkText + after).toBe(
+      "This webpage is based on the UN System Chart published by the Department of Global Communications and may be updated from time to time.",
     );
+    expect(href).toBe("https://www.un.org/delegate/page/un-system-chart");
   });
 });

@@ -410,12 +410,12 @@
     {
       "id": "PBC",
       "pdfItem": "Peacebuilding Commission",
-      "note": "Printed once, joined by lines to General Assembly + Security Council; shown once, in a box of its own between the two organs, joined to both tiles by lines on hover."
+      "note": "Printed once, joined by lines to General Assembly + Security Council; shown once, in a box of its own after the General Assembly (beside HLPF), joined to both tiles by lines on hover."
     },
     {
       "id": "HLPF",
       "pdfItem": "HLPF High-level Political Forum on Sustainable Development",
-      "note": "Printed once, joined by lines to General Assembly + Economic and Social Council; shown once, in a box of its own between the General Assembly and ECOSOC (after the Security Council), joined to both tiles by lines on hover."
+      "note": "Printed once, joined by lines to General Assembly + Economic and Social Council; shown once, in a box of its own after the General Assembly (beside PBC), joined to both tiles by lines on hover."
     },
     {
       "id": "Fifth Committee",
