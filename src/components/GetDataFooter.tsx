@@ -17,7 +17,6 @@ import {
   Link,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import FurtherResources from "./FurtherResources";
 import { Toast } from "./Toast";
 import { LayoutFollower } from "./MotionProvider";
 
@@ -283,7 +282,6 @@ export default function DataDownloadBar() {
               ))}
           </div>
         )}
-        <FurtherResources />
       </div>
     </LayoutFollower>
   );
