@@ -13,6 +13,7 @@ import {
 import {
   getAllEntities,
   getEntityBySlug,
+  getConfiguredGoverningBodies,
   getGoverningBodies,
   getHeadingListPage,
   getOrganDetailsSlug,
@@ -128,9 +129,9 @@ describe("governing bodies live in their entity's sidebar", () => {
       for (const id of governed) {
         const entity = getAllEntities().find((e) => e.entity === id);
         expect(entity, id).toBeDefined();
-        expect(getGoverningBodies(entity!).map((b) => b.entity)).toContain(
-          body,
-        );
+        expect(
+          getConfiguredGoverningBodies(entity!).map((b) => b.entity),
+        ).toContain(body);
       }
   });
 
@@ -141,9 +142,12 @@ describe("governing bodies live in their entity's sidebar", () => {
     expect(getEntityBySlug(resolveEntityAlias("tdb"))?.entity).toBe("UNCTAD");
   });
 
-  it("are found by search, returning the governed entity", () => {
+  it("are hidden while the flag is off: not in sidebars, not in search", () => {
+    expect(constants.featureFlags.governingBodies).toBe(false);
+    const unicef = getAllEntities().find((e) => e.entity === "UNICEF")!;
+    expect(getGoverningBodies(unicef)).toEqual([]);
     const hits = searchEntities("executive board").map((e) => e.entity);
-    expect(hits).toEqual(expect.arrayContaining(["UNICEF", "WFP", "UNDP"]));
+    expect(hits).not.toContain("UNICEF");
     expect(hits).not.toContain("UNICEF EB");
   });
 });

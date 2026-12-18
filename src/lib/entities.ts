@@ -158,9 +158,16 @@ export const isShownOnMobile = (entity: Entity): boolean =>
 
 /**
  * Governing bodies of an entity (from `governingBodies` in constants), as
- * data records, in config order.
+ * data records, in config order. None while `featureFlags.governingBodies`
+ * is off: the sidebar and search then show none.
  */
 export function getGoverningBodies(entity: Entity): Entity[] {
+  if (!featureFlags.governingBodies) return [];
+  return getConfiguredGoverningBodies(entity);
+}
+
+/** The configured governing bodies of an entity, whatever the flag. */
+export function getConfiguredGoverningBodies(entity: Entity): Entity[] {
   return Object.entries(governingBodies)
     .filter(([, governed]) => governed.includes(entity.entity))
     .map(([id]) => allDataEntities.find((e) => e.entity === id))

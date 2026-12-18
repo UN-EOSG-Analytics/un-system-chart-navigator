@@ -105,21 +105,19 @@ export default function FilterControls({
           </div>
         )}
 
-        {/* PDF Version link — at the end of the row, the one filled
-            (primary) button, with its label at every width */}
+        {/* PDF Version link — at the end of the row */}
         <a
           href="https://www.un.org/delegate/page/un-system-chart"
           target="_blank"
           rel="noopener noreferrer"
           className={cn(
-            buttonVariants({ variant: "default", size: "lg" }),
-            filterControls.pdfButton,
+            buttonVariants({ variant: "outline", size: "lg" }),
+            filterControls.button,
             "ms-auto",
           )}
           aria-label="View PDF version of the UN System Chart"
         >
           <FileText />
-          <span className="lg:hidden">PDF</span>
           <span className="hidden lg:inline">See PDF version →</span>
         </a>
       </div>

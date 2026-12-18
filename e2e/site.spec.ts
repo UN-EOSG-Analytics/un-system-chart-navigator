@@ -184,12 +184,10 @@ test.describe("entity panel (package DetailDrawer)", () => {
     await expect(chip).toBeFocused();
   });
 
-  test("keeps its content: governing body, CEB line, list disclaimer", async ({
-    page,
-  }) => {
+  test("keeps its content: CEB line, list disclaimer", async ({ page }) => {
     await page.goto("/?entity=unicef&show=ceb");
     const panel = page.locator("[data-detail-drawer]");
-    await expect(panel).toContainText("Governing body");
+    await expect(panel).not.toContainText("Governing body");
     await expect(panel.locator("[data-filter-lines=ceb]")).toBeVisible();
     await page.goto("/?entity=sanctions-committees");
     await expect(

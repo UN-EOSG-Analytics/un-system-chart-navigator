@@ -61,6 +61,11 @@ export interface PlaceholderEntity {
 export const featureFlags = {
   contribute: false,
   pdfEntitiesOnly: true,
+  /** Governing bodies in the governed entity's sidebar and in search
+   *  (`governingBodies`). Off for now: the mappings are incomplete (no
+   *  UN-Women, UNHCR, UNODC, UNCDF/UNV, UNIDIR) and unsourced. While off,
+   *  the bodies stay off the chart and their old slugs still resolve. */
+  governingBodies: false,
 } as const;
 
 /**

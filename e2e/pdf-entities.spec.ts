@@ -326,13 +326,16 @@ test.describe("World Bank Group institutions", () => {
 });
 
 test.describe("governing bodies", () => {
-  test("appear in the governed entity's sidebar", async ({ page }) => {
+  test("are hidden for now: not in the governed entity's sidebar", async ({
+    page,
+  }) => {
     await page.goto("/?entity=unicef");
     const p = panel(page);
-    await expect(p.getByText("Governing body", { exact: true })).toBeVisible();
+    await expect(p.getByText(/United Nations Children/).first()).toBeVisible();
+    await expect(p.getByText(/Governing bod/)).toHaveCount(0);
     await expect(
-      p.getByText("Executive Board of the United Nations Children's Fund"),
-    ).toBeVisible();
+      p.getByText(/Executive Board of the United Nations/),
+    ).toHaveCount(0);
   });
 
   test("are not chips on the chart", async ({ page }) => {
