@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
+import Script from "next/script";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -103,6 +104,12 @@ export default function RootLayout({
           <ModalHandler />
         </Suspense>
         <GoogleAnalytics gaId="G-E7KQ0BSP9Z" />
+        <Script
+          src="https://cloud.umami.is/script.js"
+          data-website-id="5e7a20af-525e-4d02-b457-3c35cc9b55bb"
+          data-domains="systemchart.un.org"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
