@@ -34,7 +34,7 @@
     "@radix-ui/react-tabs": "^1.2.4",
     "@radix-ui/react-tooltip": "^1.4.4",
     "@sentry/nextjs": "^11.28.0",
-    "@un-eosg/ui": "git+https://github.com/UN-EOSG-Analytics/ui.git#79c4b7b49fca0f516f2cea8972afc4428389a8a5",
+    "@un-eosg/ui": "git+https://github.com/UN-EOSG-Analytics/ui.git#1aa9a8da7baa845c5d0f99775b6a756130aa8218",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.91.0",
